@@ -25,6 +25,7 @@ A person has one role in each organization and may differ between organizations.
 | Record | Admin | Manager | Member |
 |---|---|---|---|
 | Members of the organization | all | all | name and role only |
+| Teams and who is in them | all | all | all |
 | Project and its tasks | all | where they are a member | where they are a member |
 | Assessment | all | where they are a participant | where they are a participant |
 | Finding | all | participant, owner, or linked to their project | participant, owner, or linked to their project |
@@ -43,7 +44,9 @@ Membership in a project comes from being added directly or through a team.
 | Change organization settings | yes | no | no |
 | Create a project | yes | yes | no |
 | Edit, complete, archive, restore a project | yes | yes | no |
-| Manage teams and project members | yes | yes | no |
+| Manage project members | yes | yes | no |
+| Create a team | yes | yes | no |
+| Change or delete a team | yes | teams they belong to | no |
 | Create, assign, reschedule a task | yes | yes | no |
 | Change a task's status | yes | yes | own |
 | Comment | yes | yes | yes |

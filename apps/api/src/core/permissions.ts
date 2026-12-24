@@ -8,6 +8,16 @@ const matrix = {
   'member.details': ['admin', 'manager'],
   'member.manage': ['admin'],
   'invitation.manage': ['admin'],
+  // A manager may change only the teams they belong to: modules/teams.
+  'team.list': ['admin', 'manager', 'member'],
+  'team.manage': ['admin', 'manager'],
+  // For the records below, seeing the project comes first: modules/projects/access.ts.
+  'project.read': ['admin', 'manager', 'member'],
+  'project.create': ['admin', 'manager'],
+  'project.manage': ['admin', 'manager'],
+  'task.read': ['admin', 'manager', 'member'],
+  'task.manage': ['admin', 'manager'],
+  'comment.write': ['admin', 'manager', 'member'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof matrix;

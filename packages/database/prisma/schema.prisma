@@ -22,6 +22,32 @@ enum Role {
   @@map("role")
 }
 
+enum ProjectStatus {
+  active
+  completed
+  archived
+
+  @@map("project_status")
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  in_review
+  done
+
+  @@map("task_status")
+}
+
+enum Priority {
+  low
+  normal
+  high
+  urgent
+
+  @@map("priority")
+}
+
 enum SessionStage {
   setup
   code
@@ -33,14 +59,14 @@ enum SessionStage {
 // ---------- Accounts: shared by all organizations ----------
 
 model User {
-  id              String        @id @default(uuid(7)) @db.Uuid
-  email           String        @unique
+  id              String          @id @default(uuid(7)) @db.Uuid
+  email           String          @unique
   name            String
-  passwordHash    String?       @map("password_hash")
-  status          AccountStatus @default(active)
-  isPlatformAdmin Boolean       @default(false) @map("is_platform_admin")
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  passwordHash    String?         @map("password_hash")
+  status          AccountStatus   @default(active)
+  isPlatformAdmin Boolean         @default(false) @map("is_platform_admin")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions        Session[]
   tokens          OneTimeToken[]
   totp            TotpCredential?
@@ -123,35 +149,42 @@ model RateLimit {
 // ---------- Tenant tables: row-level security applies ----------
 
 model Organization {
-  id           String        @id @default(uuid(7)) @db.Uuid
-  name         String
-  slug         String        @unique
-  timeZone     String        @default("UTC") @map("time_zone")
-  status       AccountStatus @default(active)
-  activatedAt  DateTime?     @map("activated_at") @db.Timestamptz(3) // when the first person joined
-  version      Int           @default(1)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
-  memberships  Membership[]
-  invitations  Invitation[]
-  auditEvents  AuditEvent[]
+  id          String        @id @default(uuid(7)) @db.Uuid
+  name        String
+  slug        String        @unique
+  timeZone    String        @default("UTC") @map("time_zone")
+  status      AccountStatus @default(active)
+  activatedAt DateTime?     @map("activated_at") @db.Timestamptz(3) // when the first person joined
+  version     Int           @default(1)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships Membership[]
+  invitations Invitation[]
+  auditEvents AuditEvent[]
+  teams       Team[]
+  projects    Project[]
 
   @@map("organization")
 }
 
 model Membership {
-  id             String        @id @default(uuid(7)) @db.Uuid
-  organizationId String        @map("organization_id") @db.Uuid
-  userId         String        @map("user_id") @db.Uuid
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
   role           Role
-  status         AccountStatus @default(active)
-  version        Int           @default(1)
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
-  organization   Organization  @relation(fields: [organizationId], references: [id])
-  user           User          @relation(fields: [userId], references: [id])
+  status         AccountStatus   @default(active)
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
   sentInvites    Invitation[]
   auditEvents    AuditEvent[]
+  teams          TeamMember[]
+  projects       ProjectMember[]
+  ledProjects    Project[]
+  tasks          Task[]
+  comments       Comment[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, userId])
@@ -195,4 +228,127 @@ model AuditEvent {
   @@index([organizationId, at])
   @@index([organizationId, recordType, recordId])
   @@map("audit_event")
+}
+
+model Team {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  name           String
+  version        Int           @default(1)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  members        TeamMember[]
+  projects       ProjectTeam[]
+
+  @@unique([organizationId, id])
+  @@map("team")
+}
+
+model TeamMember {
+  organizationId String     @map("organization_id") @db.Uuid
+  teamId         String     @map("team_id") @db.Uuid
+  membershipId   String     @map("membership_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  team           Team       @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  membership     Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+
+  @@id([organizationId, teamId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("team_member")
+}
+
+model Project {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  slug           String // made from the first name and never changed, so links keep working
+  name           String
+  summary        String          @default("")
+  leadId         String          @map("lead_id") @db.Uuid
+  status         ProjectStatus   @default(active)
+  endsOn         DateTime?       @map("ends_on") @db.Date
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  lead           Membership      @relation(fields: [organizationId, leadId], references: [organizationId, id])
+  members        ProjectMember[]
+  teams          ProjectTeam[]
+  tasks          Task[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, slug])
+  @@index([organizationId, status, name])
+  @@map("project")
+}
+
+model ProjectMember {
+  organizationId String     @map("organization_id") @db.Uuid
+  projectId      String     @map("project_id") @db.Uuid
+  membershipId   String     @map("membership_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  project        Project    @relation(fields: [organizationId, projectId], references: [organizationId, id])
+  membership     Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+
+  @@id([organizationId, projectId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("project_member")
+}
+
+model ProjectTeam {
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  teamId         String   @map("team_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  project        Project  @relation(fields: [organizationId, projectId], references: [organizationId, id])
+  team           Team     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([organizationId, projectId, teamId])
+  @@index([organizationId, teamId])
+  @@map("project_team")
+}
+
+model Task {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  projectId      String     @map("project_id") @db.Uuid
+  title          String
+  description    String     @default("")
+  ownerId        String     @map("owner_id") @db.Uuid
+  status         TaskStatus @default(todo)
+  priority       Priority   @default(normal)
+  startsOn       DateTime   @map("starts_on") @db.Date
+  endsOn         DateTime   @map("ends_on") @db.Date
+  doneAt         DateTime?  @map("done_at") @db.Timestamptz(3)
+  version        Int        @default(1)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project    @relation(fields: [organizationId, projectId], references: [organizationId, id])
+  owner          Membership @relation(fields: [organizationId, ownerId], references: [organizationId, id])
+  comments       Comment[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, projectId, status])
+  @@index([organizationId, ownerId, status])
+  @@index([organizationId, endsOn, id])
+  @@map("task")
+}
+
+model Comment {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  taskId         String     @map("task_id") @db.Uuid
+  authorId       String     @map("author_id") @db.Uuid
+  body           String // emptied when deleted
+  editedAt       DateTime?  @map("edited_at") @db.Timestamptz(3)
+  deletedAt      DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  version        Int        @default(1)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  task           Task       @relation(fields: [organizationId, taskId], references: [organizationId, id])
+  author         Membership @relation(fields: [organizationId, authorId], references: [organizationId, id])
+
+  @@unique([organizationId, id])
+  @@index([organizationId, taskId, createdAt])
+  @@map("comment")
 }

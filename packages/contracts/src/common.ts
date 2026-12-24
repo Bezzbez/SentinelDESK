@@ -32,6 +32,25 @@ export const Name = z
     (name) => !/^sentineldesk/i.test(name.normalize('NFKC').replace(/\s/g, '')),
     'This name is reserved. Choose another one.',
   );
+/** Several lines are fine. A null character or half a character cannot be stored. */
+export const longText = (most: number) =>
+  z
+    .string()
+    .trim()
+    .max(most, `Use at most ${most.toLocaleString('en')} characters.`)
+    .refine(
+      (text) => text.isWellFormed() && !text.includes('\0'),
+      'Remove the unreadable characters.',
+    );
+/** Titles stay inside the app, so unlike names they may mention a link or the product. */
+export const Title = z
+  .string()
+  .trim()
+  .min(1, 'Enter a title.')
+  .max(200, 'Use at most 200 characters.')
+  .refine((title) => !hidden.test(title), 'Remove line breaks and invisible characters.');
+/** A date without a time. */
+export const Day = z.iso.date('Choose a date.');
 export const Slug = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lower-case letters, numbers and hyphens.')

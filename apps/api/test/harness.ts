@@ -1,10 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { Role } from '@sentineldesk/contracts';
+import type { Role, TaskStatus } from '@sentineldesk/contracts';
 import { createDatabase } from '@sentineldesk/database';
 import { pino } from 'pino';
 import request from 'supertest';
 import { createApp } from '../src/core/app';
 import { loadConfig } from '../src/core/config';
+import { fromDay, toDay } from '../src/core/dates';
 import { createLimits } from '../src/core/limits';
 import type { Mail } from '../src/core/mail';
 import { startSession } from '../src/core/sessions';
@@ -100,8 +101,63 @@ export function createHarness() {
     return { user, client, membershipId: membership?.id ?? '' };
   };
 
+  /** A project led by `lead`, who is its only member unless others are named. */
+  const createProject = async (
+    org: Org,
+    lead: { membershipId: string },
+    members: { membershipId: string }[] = [],
+  ) => {
+    const id = randomUUID();
+    const ids = new Set([lead, ...members].map((person) => person.membershipId));
+    return db.forOrganization(org.id, async (t) => {
+      const project = await t.project.create({
+        data: {
+          id,
+          organizationId: org.id,
+          slug: `project-${id.slice(0, 8)}`,
+          name: `Project ${id.slice(0, 8)}`,
+          leadId: lead.membershipId,
+        },
+      });
+      await t.projectMember.createMany({
+        data: [...ids].map((membershipId) => ({
+          organizationId: org.id,
+          projectId: id,
+          membershipId,
+        })),
+      });
+      return project;
+    });
+  };
+
+  /** Dates are days from today: a task with endsIn -1 is late. */
+  const createTask = (
+    org: Org,
+    project: { id: string },
+    owner: { membershipId: string },
+    { startsIn = -7, endsIn = 7, status = 'todo' as TaskStatus, title = 'Sample task' } = {},
+  ) => {
+    const day = (offset: number) => fromDay(toDay(new Date(Date.now() + offset * 86_400_000)));
+    return db.forOrganization(org.id, (t) =>
+      t.task.create({
+        data: {
+          organizationId: org.id,
+          projectId: project.id,
+          title,
+          ownerId: owner.membershipId,
+          status,
+          doneAt: status === 'done' ? new Date() : null,
+          startsOn: day(startsIn),
+          endsOn: day(endsIn),
+        },
+      }),
+    );
+  };
+
   return {
     app,
+    createProject,
+    createTask,
     db,
     ownerDb,
     limits,

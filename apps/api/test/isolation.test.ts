@@ -7,18 +7,38 @@ const h = createHarness();
 let a: Org, b: Org;
 let adminA: Awaited<ReturnType<typeof h.createPerson>>;
 let memberB: Awaited<ReturnType<typeof h.createPerson>>;
+/** Records of B that A must not reach, and the same parts of a path in A's own organization. */
+let slugB = '';
+const idsB: Record<string, string> = {};
 const raw = new pg.Client({ connectionString: process.env.DATABASE_URL });
 
 beforeAll(async () => {
   [a, b] = await Promise.all([h.createOrg(), h.createOrg()]);
   adminA = await h.createPerson(a, 'admin');
   memberB = await h.createPerson(b, 'member');
+  const projectB = await h.createProject(b, memberB);
+  const taskB = await h.createTask(b, projectB, memberB);
+  slugB = projectB.slug;
+  await h.db.forOrganization(b.id, async (t) => {
+    const team = await t.team.create({ data: { organizationId: b.id, name: 'Team of B' } });
+    const comment = await t.comment.create({
+      data: { organizationId: b.id, taskId: taskB.id, authorId: memberB.membershipId, body: 'x' },
+    });
+    Object.assign(idsB, { teams: team.id, tasks: taskB.id, comments: comment.id });
+  });
   await raw.connect();
 });
 afterAll(async () => {
   await raw.end();
   await h.close();
 });
+
+/** Fills in a path with records that exist, but in B. */
+const pathTo = (path: string, org: string) =>
+  path
+    .replace(':org', org)
+    .replace(':project', slugB)
+    .replace(':id', idsB[path.split('/')[3] ?? ''] ?? memberB.membershipId);
 
 const asOrg = async (id: string | null, sql: string, values: unknown[] = []) => {
   await raw.query('BEGIN');
@@ -32,7 +52,17 @@ const asOrg = async (id: string | null, sql: string, values: unknown[] = []) => 
 
 describe('the database, as the API user', () => {
   it('shows nothing when no organization is set', async () => {
-    for (const table of ['organization', 'membership', 'invitation', 'audit_event'])
+    for (const table of [
+      'organization',
+      'membership',
+      'invitation',
+      'audit_event',
+      'team',
+      'project',
+      'project_member',
+      'task',
+      'comment',
+    ])
       expect((await asOrg(null, `select * from ${table}`)).rowCount, table).toBe(0);
   });
 
@@ -114,13 +144,35 @@ describe('the database, as the API user', () => {
   });
 });
 
-/** A body each route accepts, so that the record is what fails. New routes with :id must be added. */
+const anyId = '00000000-0000-4000-8000-000000000000';
+/** A body each route accepts, so that the record is what fails. New record routes must be added. */
 const validBody: Record<string, object | undefined> = {
   'PATCH /orgs/:org/members/:id': { role: 'member', version: 1 },
   'POST /orgs/:org/members/:id/suspend': undefined,
   'POST /orgs/:org/members/:id/restore': undefined,
   'POST /orgs/:org/members/:id/end-sessions': undefined,
   'POST /orgs/:org/invitations/:id/revoke': undefined,
+  'PATCH /orgs/:org/teams/:id': { name: 'New name', version: 1 },
+  'POST /orgs/:org/teams/:id/members': { add: [], remove: [] },
+  'DELETE /orgs/:org/teams/:id': undefined,
+  'GET /orgs/:org/projects/:project': undefined,
+  'PATCH /orgs/:org/projects/:project': { name: 'New name', version: 1 },
+  'POST /orgs/:org/projects/:project/access': {},
+  'POST /orgs/:org/projects/:project/status': { status: 'completed', version: 1 },
+  'POST /orgs/:org/projects/:project/tasks': {
+    title: 'A task',
+    ownerId: anyId,
+    startsOn: '2026-01-01',
+    endsOn: '2026-01-02',
+  },
+  'GET /orgs/:org/tasks/:id': undefined,
+  'PATCH /orgs/:org/tasks/:id': { title: 'New title', version: 1 },
+  'POST /orgs/:org/tasks/:id/status': { status: 'in_progress', version: 1 },
+  'GET /orgs/:org/tasks/:id/history': undefined,
+  'GET /orgs/:org/tasks/:id/comments': undefined,
+  'POST /orgs/:org/tasks/:id/comments': { body: 'Hello' },
+  'PATCH /orgs/:org/comments/:id': { body: 'Hello', version: 1 },
+  'DELETE /orgs/:org/comments/:id': undefined,
 };
 
 describe('every route', () => {
@@ -129,7 +181,7 @@ describe('every route', () => {
   it.each(inOrg.map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const))(
     '%s hides another organization',
     async (_name, { endpoint }) => {
-      const path = endpoint.path.replace(':org', b.slug).replace(':id', memberB.membershipId);
+      const path = pathTo(endpoint.path, b.slug);
       const res = await adminA.client.call(endpoint.method, path);
       expect(res.status).toBe(404);
       const missing = await adminA.client.call(
@@ -142,11 +194,11 @@ describe('every route', () => {
 
   it.each(
     inOrg
-      .filter((r) => r.endpoint.path.includes(':id'))
+      .filter((r) => /:(id|project)/.test(r.endpoint.path))
       .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
   )("%s hides another organization's record", async (name, { endpoint }) => {
     expect(Object.keys(validBody), 'add a valid body for this route').toContain(name);
-    const path = endpoint.path.replace(':org', a.slug).replace(':id', memberB.membershipId);
+    const path = pathTo(endpoint.path, a.slug);
     expect((await adminA.client.call(endpoint.method, path, validBody[name])).status).toBe(404);
   });
 
@@ -155,7 +207,7 @@ describe('every route', () => {
       .filter((r) => r.access !== 'public')
       .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
   )('%s needs a session', async (_name, { endpoint }) => {
-    const path = endpoint.path.replace(':org', a.slug).replace(':id', memberB.membershipId);
+    const path = pathTo(endpoint.path, a.slug);
     expect((await h.newClient().call(endpoint.method, path)).status).toBe(401);
   });
 
@@ -164,7 +216,7 @@ describe('every route', () => {
       .filter((r) => r.endpoint.method !== 'GET')
       .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
   )('%s refuses requests from other sites', async (_name, { endpoint }) => {
-    const path = endpoint.path.replace(':org', a.slug).replace(':id', memberB.membershipId);
+    const path = pathTo(endpoint.path, a.slug);
     const wrong: Record<string, string>[] = [
       { Origin: 'https://evil.example' },
       { 'X-SentinelDesk': '' },

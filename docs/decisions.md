@@ -72,3 +72,11 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D23. Only the database owner can create platform admins.** The API's database user is refused by a trigger, so `pnpm admin:create` needs `DATABASE_OWNER_URL`. *Why:* a mistake in the API can then never grant this.
 
 **D24. Fixed versions of two packages inside Prisma's tools.** `effect` and `mysql2` had published security problems. The overrides in `pnpm-workspace.yaml` go away when Prisma updates.
+
+**D25. How projects end and return.** Active → Completed → Archived, and either one can go back to Active. A project may be completed with unfinished tasks, because some work is dropped, but the screen says how many. Nothing inside a project that is not active can change.
+
+**D26. A manager changes only the teams they belong to.** Admins change all teams. *Why:* a team gives access to its projects. A manager who could edit any team could add themself to one and see projects that are hidden from them.
+
+**D27. Losing access leaves tasks where they are.** A task keeps its owner when that person is suspended or leaves the project, and is marked so a manager can reassign it. *Why:* silently moving or blocking work would hide the problem.
+
+**D28. Task flow in detail.** One step forward or back; Done goes back to In progress. A task's owner may finish it themself. Deleted comments are emptied, and the task's history keeps only the fact that one was deleted.

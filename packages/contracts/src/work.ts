@@ -1,0 +1,331 @@
+import { z } from 'zod';
+import { Day, Id, longText, Name, Slug, Timestamp, Title, Version } from './common';
+import { endpoint } from './endpoint';
+
+const Org = z.strictObject({ org: Slug });
+const OrgRecord = z.strictObject({ org: Slug, id: Id });
+const OrgProject = z.strictObject({ org: Slug, project: Slug });
+const Summary = longText(300);
+const Description = longText(10_000);
+const Ids = z.array(Id).max(100);
+
+/** A page of a list. Send `next` back as `cursor` to get the following one; null means the end. */
+const Paging = {
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+};
+const Next = z.string().nullable();
+
+/** `active` is false for someone who is suspended or, for a task owner, has lost access to the project. */
+export const Person = z.strictObject({ id: Id, name: z.string(), active: z.boolean() });
+export type Person = z.infer<typeof Person>;
+
+// ---------- Teams ----------
+
+export const Team = z.strictObject({
+  id: Id,
+  name: z.string(),
+  members: z.array(Person),
+  version: Version,
+});
+export type Team = z.infer<typeof Team>;
+
+export const teams = {
+  list: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/teams',
+    params: Org,
+    response: z.strictObject({ teams: z.array(Team) }),
+  }),
+  /** The creator becomes a member. */
+  create: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/teams',
+    params: Org,
+    body: z.strictObject({ name: Name, memberIds: Ids.default([]) }),
+    response: Team,
+  }),
+  rename: endpoint({
+    method: 'PATCH',
+    path: '/orgs/:org/teams/:id',
+    params: OrgRecord,
+    body: z.strictObject({ name: Name, version: Version }),
+    response: Team,
+  }),
+  changeMembers: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/teams/:id/members',
+    params: OrgRecord,
+    body: z.strictObject({ add: Ids.default([]), remove: Ids.default([]) }),
+    response: Team,
+  }),
+  /** Its people lose the access that came only from this team. */
+  remove: endpoint({ method: 'DELETE', path: '/orgs/:org/teams/:id', params: OrgRecord }),
+};
+
+// ---------- Projects ----------
+
+export const ProjectStatus = z.enum(['active', 'completed', 'archived']);
+export type ProjectStatus = z.infer<typeof ProjectStatus>;
+
+export const Project = z.strictObject({
+  id: Id,
+  slug: Slug,
+  name: z.string(),
+  summary: z.string(),
+  lead: Person,
+  status: ProjectStatus,
+  endsOn: Day.nullable(),
+  /** Worked out by the API: an active project with a late task. */
+  atRisk: z.boolean(),
+  tasks: z.strictObject({ total: z.int(), done: z.int(), late: z.int() }),
+  version: Version,
+});
+export type Project = z.infer<typeof Project>;
+
+export const ProjectDetails = Project.extend({
+  /** Added directly. */
+  members: z.array(Person),
+  teams: z.array(z.strictObject({ id: Id, name: z.string() })),
+  /** Everyone who can own a task here: admins, direct members and people in its teams. */
+  people: z.array(Person),
+});
+export type ProjectDetails = z.infer<typeof ProjectDetails>;
+
+export const projects = {
+  /** Ordered by name. */
+  list: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/projects',
+    params: Org,
+    query: z.strictObject({ status: ProjectStatus.default('active'), ...Paging }),
+    response: z.strictObject({ projects: z.array(Project), next: Next }),
+  }),
+  /** The creator and the lead become members. */
+  create: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/projects',
+    params: Org,
+    body: z.strictObject({
+      name: Name,
+      summary: Summary.default(''),
+      leadId: Id,
+      endsOn: Day.nullable().default(null),
+      memberIds: Ids.default([]),
+      teamIds: Ids.default([]),
+    }),
+    response: ProjectDetails,
+  }),
+  get: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/projects/:project',
+    params: OrgProject,
+    response: ProjectDetails,
+  }),
+  update: endpoint({
+    method: 'PATCH',
+    path: '/orgs/:org/projects/:project',
+    params: OrgProject,
+    body: z.strictObject({
+      name: Name.optional(),
+      summary: Summary.optional(),
+      leadId: Id.optional(),
+      endsOn: Day.nullable().optional(),
+      version: Version,
+    }),
+    response: ProjectDetails,
+  }),
+  changeAccess: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/projects/:project/access',
+    params: OrgProject,
+    body: z.strictObject({
+      addMembers: Ids.default([]),
+      removeMembers: Ids.default([]),
+      addTeams: Ids.default([]),
+      removeTeams: Ids.default([]),
+    }),
+    response: ProjectDetails,
+  }),
+  /** active to completed, completed to archived, and back to active from either. */
+  changeStatus: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/projects/:project/status',
+    params: OrgProject,
+    body: z.strictObject({ status: ProjectStatus, version: Version }),
+    response: ProjectDetails,
+  }),
+};
+
+// ---------- Tasks ----------
+
+export const TaskStatus = z.enum(['todo', 'in_progress', 'in_review', 'done']);
+export type TaskStatus = z.infer<typeof TaskStatus>;
+export const Priority = z.enum(['low', 'normal', 'high', 'urgent']);
+export type Priority = z.infer<typeof Priority>;
+
+/** Shared so that the interface offers exactly the steps the API accepts. */
+export const nextStatuses: Record<TaskStatus, readonly TaskStatus[]> = {
+  todo: ['in_progress'],
+  in_progress: ['in_review', 'todo'],
+  in_review: ['done', 'in_progress'],
+  done: ['in_progress'],
+};
+
+export const Task = z.strictObject({
+  id: Id,
+  project: z.strictObject({ slug: Slug, name: z.string(), status: ProjectStatus }),
+  title: z.string(),
+  owner: Person,
+  status: TaskStatus,
+  priority: Priority,
+  startsOn: Day,
+  endsOn: Day,
+  /** Unfinished, in an active project, and past its end date in the organization's time zone. */
+  late: z.boolean(),
+  version: Version,
+});
+export type Task = z.infer<typeof Task>;
+
+export const TaskDetails = Task.extend({
+  description: z.string(),
+  doneAt: Timestamp.nullable(),
+});
+export type TaskDetails = z.infer<typeof TaskDetails>;
+
+export const HistoryEvent = z.strictObject({
+  id: Id,
+  at: Timestamp,
+  actor: z.string(),
+  action: z.string(),
+  /** Field name to its old and new value, with people already written as names. */
+  changes: z.record(
+    z.string(),
+    z.strictObject({ from: z.string().nullable(), to: z.string().nullable() }),
+  ),
+});
+export type HistoryEvent = z.infer<typeof HistoryEvent>;
+
+const inOrder = (task: { startsOn?: string | undefined; endsOn?: string | undefined }) =>
+  !task.startsOn || !task.endsOn || task.startsOn <= task.endsOn;
+export const wrongOrder = 'The end date must not be before the start date.';
+
+export const tasks = {
+  /** Ordered by end date. Only tasks of projects the person can see. */
+  list: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/tasks',
+    params: Org,
+    query: z.strictObject({
+      project: Slug.optional(),
+      /** A member's id, or "me". */
+      owner: z.union([z.literal('me'), Id]).optional(),
+      status: TaskStatus.optional(),
+      /** true leaves out tasks that are done. */
+      unfinished: z.stringbool().optional(),
+      priority: Priority.optional(),
+      late: z.stringbool().optional(),
+      /** Part of the title. */
+      search: longText(120).optional(),
+      ...Paging,
+    }),
+    response: z.strictObject({ tasks: z.array(Task), next: Next }),
+  }),
+  create: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/projects/:project/tasks',
+    params: OrgProject,
+    body: z
+      .strictObject({
+        title: Title,
+        description: Description.default(''),
+        ownerId: Id,
+        priority: Priority.default('normal'),
+        startsOn: Day,
+        endsOn: Day,
+      })
+      .refine(inOrder, { path: ['endsOn'], message: wrongOrder }),
+    response: TaskDetails,
+  }),
+  get: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/tasks/:id',
+    params: OrgRecord,
+    response: TaskDetails,
+  }),
+  update: endpoint({
+    method: 'PATCH',
+    path: '/orgs/:org/tasks/:id',
+    params: OrgRecord,
+    body: z
+      .strictObject({
+        title: Title.optional(),
+        description: Description.optional(),
+        ownerId: Id.optional(),
+        priority: Priority.optional(),
+        startsOn: Day.optional(),
+        endsOn: Day.optional(),
+        version: Version,
+      })
+      .refine(inOrder, { path: ['endsOn'], message: wrongOrder }),
+    response: TaskDetails,
+  }),
+  changeStatus: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/tasks/:id/status',
+    params: OrgRecord,
+    body: z.strictObject({ status: TaskStatus, version: Version }),
+    response: TaskDetails,
+  }),
+  /** Newest first. */
+  history: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/tasks/:id/history',
+    params: OrgRecord,
+    query: z.strictObject(Paging),
+    response: z.strictObject({ events: z.array(HistoryEvent), next: Next }),
+  }),
+};
+
+// ---------- Comments ----------
+
+const CommentText = longText(5_000).refine((text) => text !== '', 'Write something first.');
+
+export const Comment = z.strictObject({
+  id: Id,
+  author: Person,
+  /** null when it was deleted. */
+  body: z.string().nullable(),
+  createdAt: Timestamp,
+  edited: z.boolean(),
+  /** Only the author can change it. */
+  mine: z.boolean(),
+  version: Version,
+});
+export type Comment = z.infer<typeof Comment>;
+
+export const comments = {
+  /** Oldest first. */
+  list: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/tasks/:id/comments',
+    params: OrgRecord,
+    query: z.strictObject(Paging),
+    response: z.strictObject({ comments: z.array(Comment), next: Next }),
+  }),
+  add: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/tasks/:id/comments',
+    params: OrgRecord,
+    body: z.strictObject({ body: CommentText }),
+    response: Comment,
+  }),
+  edit: endpoint({
+    method: 'PATCH',
+    path: '/orgs/:org/comments/:id',
+    params: OrgRecord,
+    body: z.strictObject({ body: CommentText, version: Version }),
+    response: Comment,
+  }),
+  remove: endpoint({ method: 'DELETE', path: '/orgs/:org/comments/:id', params: OrgRecord }),
+};
