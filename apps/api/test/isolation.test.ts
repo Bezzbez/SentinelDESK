@@ -1,0 +1,176 @@
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { routes } from '../src/routes';
+import { createHarness, type Org } from './harness';
+
+const h = createHarness();
+let a: Org, b: Org;
+let adminA: Awaited<ReturnType<typeof h.createPerson>>;
+let memberB: Awaited<ReturnType<typeof h.createPerson>>;
+const raw = new pg.Client({ connectionString: process.env.DATABASE_URL });
+
+beforeAll(async () => {
+  [a, b] = await Promise.all([h.createOrg(), h.createOrg()]);
+  adminA = await h.createPerson(a, 'admin');
+  memberB = await h.createPerson(b, 'member');
+  await raw.connect();
+});
+afterAll(async () => {
+  await raw.end();
+  await h.close();
+});
+
+const asOrg = async (id: string | null, sql: string, values: unknown[] = []) => {
+  await raw.query('BEGIN');
+  try {
+    if (id) await raw.query(`select set_config('app.org_id', $1, true)`, [id]);
+    return await raw.query(sql, values);
+  } finally {
+    await raw.query('ROLLBACK');
+  }
+};
+
+describe('the database, as the API user', () => {
+  it('shows nothing when no organization is set', async () => {
+    for (const table of ['organization', 'membership', 'invitation', 'audit_event'])
+      expect((await asOrg(null, `select * from ${table}`)).rowCount, table).toBe(0);
+  });
+
+  it('shows one organization to a query without a filter', async () => {
+    const { rows } = await asOrg(a.id, 'select distinct organization_id from membership');
+    expect(rows).toEqual([{ organization_id: a.id }]);
+    expect(
+      (await h.db.forOrganization(a.id, (t) => t.organization.findMany())).map((o) => o.id),
+    ).toEqual([a.id]);
+  });
+
+  it('forgets the organization when the transaction ends', async () => {
+    await h.db.forOrganization(a.id, (t) => t.membership.findMany());
+    const rows = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        h.db.forPlatform((t) =>
+          (
+            t as unknown as { membership: { findMany(): Promise<unknown[]> } }
+          ).membership.findMany(),
+        ),
+      ),
+    );
+    expect(rows.flat()).toEqual([]);
+  });
+
+  it('refuses to write into another organization', async () => {
+    await expect(
+      asOrg(
+        a.id,
+        `insert into membership (id, organization_id, user_id, role, updated_at) values (gen_random_uuid(), $1, $2, 'admin', now())`,
+        [b.id, adminA.user.id],
+      ),
+    ).rejects.toThrow(/row-level security/);
+    const changed = await asOrg(a.id, `update membership set role = 'admin' where id = $1`, [
+      memberB.membershipId,
+    ]);
+    expect(changed.rowCount).toBe(0);
+  });
+
+  it('refuses links across organizations', async () => {
+    await expect(
+      asOrg(
+        a.id,
+        `insert into audit_event (id, organization_id, actor_id, actor_name, action, record_type, record_id, request_id) values (gen_random_uuid(), $1, $2, 'x', 'x', 'x', gen_random_uuid(), 'x')`,
+        [a.id, memberB.membershipId],
+      ),
+    ).rejects.toThrow(/foreign key/);
+  });
+
+  it('never changes or removes event rows', async () => {
+    for (const table of ['audit_event', 'security_event'])
+      for (const sql of [
+        `update ${table} set request_id = 'x'`,
+        `delete from ${table}`,
+        `truncate ${table}`,
+      ])
+        await expect(asOrg(a.id, sql), sql).rejects.toThrow(/permission denied/);
+  });
+
+  it('has no special powers', async () => {
+    const { rows } = await asOrg(
+      null,
+      `select rolsuper, rolbypassrls, rolcreatedb, rolcreaterole from pg_roles where rolname = current_user`,
+    );
+    expect(rows).toEqual([
+      { rolsuper: false, rolbypassrls: false, rolcreatedb: false, rolcreaterole: false },
+    ]);
+    await expect(asOrg(null, 'create table x (id int)')).rejects.toThrow(/permission denied/);
+  });
+
+  it('protects every table that has an organization', async () => {
+    const { rows } = await asOrg(
+      null,
+      `
+      select c.relname from pg_class c join pg_attribute t on t.attrelid = c.oid and t.attname = 'organization_id'
+      where c.relkind = 'r' and c.relnamespace = 'public'::regnamespace and not c.relrowsecurity`,
+    );
+    expect(rows).toEqual([]);
+  });
+});
+
+/** A body each route accepts, so that the record is what fails. New routes with :id must be added. */
+const validBody: Record<string, object | undefined> = {
+  'PATCH /orgs/:org/members/:id': { role: 'member', version: 1 },
+  'POST /orgs/:org/members/:id/suspend': undefined,
+  'POST /orgs/:org/members/:id/restore': undefined,
+  'POST /orgs/:org/members/:id/end-sessions': undefined,
+  'POST /orgs/:org/invitations/:id/revoke': undefined,
+};
+
+describe('every route', () => {
+  const inOrg = routes.filter((r) => typeof r.access === 'object');
+
+  it.each(inOrg.map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const))(
+    '%s hides another organization',
+    async (_name, { endpoint }) => {
+      const path = endpoint.path.replace(':org', b.slug).replace(':id', memberB.membershipId);
+      const res = await adminA.client.call(endpoint.method, path);
+      expect(res.status).toBe(404);
+      const missing = await adminA.client.call(
+        endpoint.method,
+        path.replace(b.slug, 'no-such-org'),
+      );
+      expect({ ...missing.body.error, requestId: 0 }).toEqual({ ...res.body.error, requestId: 0 });
+    },
+  );
+
+  it.each(
+    inOrg
+      .filter((r) => r.endpoint.path.includes(':id'))
+      .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
+  )("%s hides another organization's record", async (name, { endpoint }) => {
+    expect(Object.keys(validBody), 'add a valid body for this route').toContain(name);
+    const path = endpoint.path.replace(':org', a.slug).replace(':id', memberB.membershipId);
+    expect((await adminA.client.call(endpoint.method, path, validBody[name])).status).toBe(404);
+  });
+
+  it.each(
+    routes
+      .filter((r) => r.access !== 'public')
+      .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
+  )('%s needs a session', async (_name, { endpoint }) => {
+    const path = endpoint.path.replace(':org', a.slug).replace(':id', memberB.membershipId);
+    expect((await h.newClient().call(endpoint.method, path)).status).toBe(401);
+  });
+
+  it.each(
+    routes
+      .filter((r) => r.endpoint.method !== 'GET')
+      .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
+  )('%s refuses requests from other sites', async (_name, { endpoint }) => {
+    const path = endpoint.path.replace(':org', a.slug).replace(':id', memberB.membershipId);
+    const wrong: Record<string, string>[] = [
+      { Origin: 'https://evil.example' },
+      { 'X-SentinelDesk': '' },
+      { 'Content-Type': 'text/plain' },
+    ];
+    for (const header of wrong)
+      expect((await adminA.client.call(endpoint.method, path, undefined, header)).status).toBe(403);
+  });
+});

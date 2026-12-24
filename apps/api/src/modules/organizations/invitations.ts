@@ -1,0 +1,251 @@
+import type { auth, BodyOf, Invitation, ResponseOf, Role } from '@sentineldesk/contracts';
+import type { TenantDb } from '@sentineldesk/database';
+import { hashToken, newToken } from '../../core/crypto';
+import { AppError, conflict, invalid, notFound } from '../../core/errors';
+import type { AuditEntry, Base, CurrentSession } from '../../core/route';
+import { assertGoodPassword, hashPassword } from '../auth/passwords';
+import * as repo from './repository';
+import type { InvitationRow } from './repository';
+import { isOpen, revoke } from './revoke-invitation';
+import { checkCallerAgain, lockActive, type OrganizationContext } from './service';
+
+const sevenDays = 7 * 24 * 60 * 60 * 1000;
+const replaced = 'Replaced by a new invitation';
+
+const present = (invitation: InvitationRow, invitedBy: string | null): Invitation => ({
+  id: invitation.id,
+  email: invitation.email,
+  role: invitation.role,
+  invitedBy,
+  createdAt: invitation.createdAt.toISOString(),
+  expiresAt: invitation.expiresAt.toISOString(),
+});
+
+export async function listInvitations(
+  c: OrganizationContext,
+): Promise<{ invitations: Invitation[] }> {
+  const rows = await repo.listInvitations(c.tenant, c.organization.id);
+  return { invitations: rows.map((row) => present(row, row.invitedBy?.user.name ?? null)) };
+}
+
+/** Also used when the platform creates an organization, so it needs less than a member's request. */
+export interface Sender extends Pick<
+  OrganizationContext,
+  'tenant' | 'audit' | 'after' | 'mail' | 'config'
+> {
+  organization: { id: string; name: string };
+  /** Null for the platform. */
+  invitedBy: { id: string; name: string } | null;
+}
+
+export async function sendInvitation(
+  { tenant, audit, after, mail, config, organization, invitedBy }: Sender,
+  { email, role }: { email: string; role: Role },
+): Promise<Invitation> {
+  const token = newToken();
+  const invitation = await repo.createInvitation(tenant, {
+    organizationId: organization.id,
+    email,
+    role,
+    tokenHash: hashToken(token),
+    invitedById: invitedBy?.id ?? null,
+    expiresAt: new Date(Date.now() + sevenDays),
+  });
+  await audit({
+    action: 'invitation.sent',
+    recordType: 'invitation',
+    recordId: invitation.id,
+    changes: { email: { from: null, to: email }, role: { from: null, to: role } },
+  });
+
+  // After the #, so browsers never send it and it stays out of server logs.
+  const link = `${config.WEB_ORIGIN}/invitation#${token}`;
+  after(() =>
+    mail({
+      to: email,
+      subject: 'Your invitation to SentinelDesk',
+      text: [
+        `${invitedBy?.name ?? 'SentinelDesk'} invited you to join ${organization.name} as ${role === 'admin' ? 'an' : 'a'} ${role}.`,
+        `Open this link to accept:\n${link}`,
+        'The link works once and stops working after 7 days. If you did not expect this, you can ignore it.',
+      ].join('\n\n'),
+    }),
+  );
+  return present(invitation, invitedBy?.name ?? null);
+}
+
+export async function invite(
+  c: OrganizationContext,
+  wanted: { email: string; role: Role },
+): Promise<Invitation> {
+  await lockActive(c);
+  await checkCallerAgain(c, 'invitation.manage');
+  const member = await repo.findMemberByEmail(c.tenant, c.organization.id, wanted.email);
+  if (member?.status === 'suspended')
+    throw conflict(
+      'MEMBER_SUSPENDED',
+      'This person is suspended in this organization. Restore them instead of inviting them again.',
+    );
+  if (member) throw conflict('ALREADY_MEMBER', 'This person is already a member.');
+
+  await c.limits.use('inviteOrganization', c.organization.id);
+  const previous = await repo.findWaitingInvitation(c.tenant, c.organization.id, wanted.email);
+  if (previous) await revoke(c, previous, replaced);
+  return sendInvitation(
+    { ...c, invitedBy: { id: c.membership.id, name: c.session.user.name } },
+    wanted,
+  );
+}
+
+/** For the platform, before anyone has joined: the new link becomes the only one that works. */
+export async function replaceAllInvitations(sender: Sender, wanted: { email: string; role: Role }) {
+  const waiting = await repo.findAllWaitingInvitations(sender.tenant, sender.organization.id);
+  for (const invitation of waiting) await revoke(sender, invitation, replaced);
+  await sendInvitation(sender, wanted);
+}
+
+export async function revokeInvitation(c: OrganizationContext, id: string): Promise<void> {
+  await lockActive(c);
+  await checkCallerAgain(c, 'invitation.manage');
+  const invitation = await repo.findInvitation(c.tenant, c.organization.id, id);
+  if (!invitation) throw notFound();
+  if (invitation.acceptedAt)
+    throw conflict(
+      'INVITATION_ACCEPTED',
+      'This invitation was already accepted. Suspend the member instead.',
+    );
+  if (isOpen(invitation)) await revoke(c, invitation);
+}
+
+// ---------- For the person who received the link ----------
+
+type PublicContext = Omit<Base<unknown>, 'params' | 'query' | 'body'> & {
+  session: CurrentSession | null;
+};
+
+/** The same answer for every reason, so a stranger learns nothing by trying links. */
+const linkIsDead = () =>
+  new AppError(
+    404,
+    'INVITATION_INVALID',
+    'This invitation no longer works. Ask the person who invited you to send a new one.',
+  );
+/** docs/permissions.md: the platform must not get into an organization by itself. */
+export const platformStaysOut = () =>
+  conflict(
+    'PLATFORM_ADMIN',
+    'This email belongs to a platform admin, who cannot be the first admin of an organization.',
+  );
+const signInFirst = () =>
+  new AppError(
+    401,
+    'SIGN_IN_TO_ACCEPT',
+    'This email already has an account. Sign in with it to accept the invitation.',
+  );
+
+async function readInvitation({ db, limits, network }: PublicContext, token: string) {
+  await limits.use('tokenIp', network);
+  const hash = hashToken(token);
+  const invitation = await db.forInvitation(hash, (own) => repo.findInvitationByToken(own, hash));
+  if (!invitation || !isOpen(invitation)) throw linkIsDead();
+  const organization = await db.forOrganization(invitation.organizationId, (tenant) =>
+    repo.findOrganization(tenant, invitation.organizationId),
+  );
+  if (organization?.status !== 'active') throw linkIsDead();
+  const account = await db.accounts.user.findUnique({
+    where: { email: invitation.email },
+    select: { id: true },
+  });
+  return { invitation, organization, hasAccount: account !== null };
+}
+
+export async function openInvitation(
+  c: PublicContext,
+  token: string,
+): Promise<ResponseOf<typeof auth.openInvitation>> {
+  const { invitation, organization, hasAccount } = await readInvitation(c, token);
+  return {
+    organization: organization.name,
+    email: invitation.email,
+    role: invitation.role,
+    hasAccount,
+  };
+}
+
+type AcceptBody = BodyOf<typeof auth.acceptInvitation>;
+interface NewAccount {
+  name: string;
+  email: string;
+  passwordHash: string;
+}
+
+/** Hashing is slow on purpose, so it happens before the organization is locked. */
+async function prepareAccount(
+  { name, password }: AcceptBody,
+  email: string,
+  organization: string,
+): Promise<NewAccount> {
+  if (!name || !password)
+    throw invalid('Check the highlighted fields.', {
+      ...(!name && { name: 'Enter a name.' }),
+      ...(!password && { password: 'Choose a password.' }),
+    });
+  assertGoodPassword(password, [organization, name, email]);
+  return { name, email, passwordHash: await hashPassword(password) };
+}
+
+function signedInAs(session: CurrentSession | null, email: string) {
+  if (session?.stage !== 'full' || session.user.email !== email) throw signInFirst();
+  return session.user;
+}
+
+export async function acceptInvitation(
+  c: PublicContext,
+  body: AcceptBody,
+): Promise<{ slug: string }> {
+  const { invitation, organization, hasAccount } = await readInvitation(c, body.token);
+  const existing = hasAccount ? signedInAs(c.session, invitation.email) : null;
+  // Only the platform sends invitations without a member's name on them.
+  if (existing?.isPlatformAdmin && !invitation.invitedById) throw platformStaysOut();
+  const fresh = existing ? null : await prepareAccount(body, invitation.email, organization.name);
+
+  return c.db.forOrganization(organization.id, async (tenant) => {
+    // Read again under the lock: a parallel accept, a revoke or a suspension may have won.
+    const current = await repo.lockOrganization(tenant, organization.id);
+    const still = await repo.findInvitation(tenant, organization.id, invitation.id);
+    if (current?.status !== 'active' || !still || !isOpen(still)) throw linkIsDead();
+
+    const user = existing ?? (fresh && (await repo.createAccount(tenant, fresh)));
+    if (!user) throw signInFirst();
+    await join(tenant, still, user, c.requestId);
+    return { slug: current.slug };
+  });
+}
+
+async function join(
+  tenant: TenantDb,
+  { id, organizationId, email, role }: InvitationRow,
+  user: { id: string; name: string },
+  requestId: string,
+) {
+  const already = await repo.findMemberByEmail(tenant, organizationId, email);
+  if (already?.status === 'suspended') throw linkIsDead();
+  if (already) throw conflict('ALREADY_MEMBER', 'You are already a member of this organization.');
+
+  const member = await repo.createMember(tenant, { organizationId, userId: user.id, role });
+  await repo.markActivated(tenant, organizationId);
+  await repo.closeInvitation(tenant, id, { acceptedAt: new Date() });
+  const entry: AuditEntry = {
+    action: 'invitation.accepted',
+    recordType: 'invitation',
+    recordId: id,
+    changes: { status: { from: 'open', to: 'accepted' }, role: { from: null, to: role } },
+  };
+  await repo.recordEvent(
+    tenant,
+    organizationId,
+    { id: member.id, name: user.name },
+    requestId,
+    entry,
+  );
+}

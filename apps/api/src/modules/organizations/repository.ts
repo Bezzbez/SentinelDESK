@@ -1,0 +1,167 @@
+import type { Role } from '@sentineldesk/contracts';
+import type { Prisma, TenantDb } from '@sentineldesk/database';
+import type { AuditEntry } from '../../core/route';
+
+const person = { user: { select: { name: true, email: true } } } as const;
+const stillWaiting = { acceptedAt: null, revokedAt: null } as const;
+
+export const findOrganization = (db: TenantDb, id: string) =>
+  db.organization.findUnique({ where: { id } });
+
+/**
+ * Makes other changes to this organization wait until this transaction ends.
+ * Take it before any other lock, so two requests can never wait for each other.
+ */
+export async function lockOrganization(db: TenantDb, id: string) {
+  await db.$queryRaw`select id from organization where id = ${id}::uuid for update`;
+  return findOrganization(db, id);
+}
+
+export const updateOrganization = (
+  db: TenantDb,
+  id: string,
+  data: Prisma.OrganizationUpdateInput,
+) => db.organization.update({ where: { id }, data: { ...data, version: { increment: 1 } } });
+
+/** Remembers that someone has joined. Set once and never cleared. */
+export const markActivated = (db: TenantDb, id: string) =>
+  db.organization.updateMany({
+    where: { id, activatedAt: null },
+    data: { activatedAt: new Date() },
+  });
+
+/** Counts suspended people too: anyone who ever joined. */
+export const hasMembers = async (db: TenantDb, organizationId: string) =>
+  (await db.membership.count({ where: { organizationId } })) > 0;
+
+export const listMembers = (
+  db: TenantDb,
+  organizationId: string,
+  { withSuspended }: { withSuspended: boolean },
+) =>
+  db.membership.findMany({
+    where: { organizationId, ...(!withSuspended && { status: 'active' }) },
+    include: person,
+    orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+  });
+
+export const findMember = (db: TenantDb, organizationId: string, id: string) =>
+  db.membership.findUnique({
+    where: { organizationId_id: { organizationId, id } },
+    include: person,
+  });
+export type MemberRow = NonNullable<Awaited<ReturnType<typeof findMember>>>;
+
+export const findMemberByEmail = (db: TenantDb, organizationId: string, email: string) =>
+  db.membership.findFirst({ where: { organizationId, user: { email } } });
+
+export const countOtherAdmins = (db: TenantDb, organizationId: string, id: string) =>
+  db.membership.count({
+    where: {
+      organizationId,
+      id: { not: id },
+      role: 'admin',
+      status: 'active',
+      user: { status: 'active' },
+    },
+  });
+
+export const createMember = (
+  db: TenantDb,
+  data: { organizationId: string; userId: string; role: Role },
+) => db.membership.create({ data });
+
+export const updateMember = (
+  db: TenantDb,
+  organizationId: string,
+  id: string,
+  data: { role?: Role; status?: MemberRow['status'] },
+) =>
+  db.membership.update({
+    where: { organizationId_id: { organizationId, id } },
+    data: { ...data, version: { increment: 1 } },
+    include: person,
+  });
+
+/** When each person last used any session. */
+export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<string, Date | null>> {
+  const rows = await db.session.groupBy({
+    by: ['userId'],
+    where: { userId: { in: userIds } },
+    _max: { lastUsedAt: true },
+  });
+  return new Map(rows.map((row) => [row.userId, row._max.lastUsedAt]));
+}
+
+export const countLiveSessions = (db: TenantDb, userId: string) =>
+  db.session.count({ where: { userId, revokedAt: null, expiresAt: { gt: new Date() } } });
+
+export const listInvitations = (db: TenantDb, organizationId: string) =>
+  db.invitation.findMany({
+    where: { organizationId, ...stillWaiting, expiresAt: { gt: new Date() } },
+    include: { invitedBy: { include: { user: { select: { name: true } } } } },
+    orderBy: { createdAt: 'desc' },
+  });
+
+export const findInvitation = (db: TenantDb, organizationId: string, id: string) =>
+  db.invitation.findFirst({ where: { organizationId, id } });
+export type InvitationRow = NonNullable<Awaited<ReturnType<typeof findInvitation>>>;
+
+/** Includes an expired one, because it still holds the place of the one open invitation. */
+export const findWaitingInvitation = (db: TenantDb, organizationId: string, email: string) =>
+  db.invitation.findFirst({ where: { organizationId, email, ...stillWaiting } });
+
+export const findAllWaitingInvitations = (db: TenantDb, organizationId: string) =>
+  db.invitation.findMany({ where: { organizationId, ...stillWaiting } });
+
+export const findWaitingInvitationsFrom = (
+  db: TenantDb,
+  organizationId: string,
+  invitedById: string,
+) => db.invitation.findMany({ where: { organizationId, invitedById, ...stillWaiting } });
+
+export const findInvitationByToken = (
+  db: Pick<TenantDb, 'invitation'>,
+  tokenHash: Uint8Array<ArrayBuffer>,
+) => db.invitation.findUnique({ where: { tokenHash } });
+
+export const createInvitation = (db: TenantDb, data: Prisma.InvitationUncheckedCreateInput) =>
+  db.invitation.create({ data });
+
+export const closeInvitation = (
+  db: TenantDb,
+  id: string,
+  data: { acceptedAt: Date } | { revokedAt: Date },
+) => db.invitation.update({ where: { id }, data });
+
+/** Null when the email got an account in the meantime. */
+export async function createAccount(
+  db: TenantDb,
+  data: { name: string; email: string; passwordHash: string },
+) {
+  const [user] = await db.user.createManyAndReturn({ data, skipDuplicates: true });
+  return user ?? null;
+}
+
+/** For events outside a member's own request. The actor is null for the platform. */
+export async function recordEvent(
+  db: TenantDb,
+  organizationId: string,
+  actor: { id: string; name: string } | null,
+  requestId: string,
+  { action, recordType, recordId, changes, reason }: AuditEntry,
+) {
+  await db.auditEvent.create({
+    data: {
+      organizationId,
+      actorId: actor?.id ?? null,
+      actorName: actor?.name ?? 'SentinelDesk platform',
+      action,
+      recordType,
+      recordId,
+      changes: (changes ?? {}) as Prisma.InputJsonObject,
+      reason: reason ?? null,
+      requestId,
+    },
+  });
+}

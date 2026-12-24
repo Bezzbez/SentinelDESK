@@ -1,0 +1,78 @@
+import type { Database } from '@sentineldesk/database';
+import type { Mail } from '../../core/mail';
+
+/** Active memberships in active organizations. */
+export const membershipsOf = (db: Database, userId: string) =>
+  db.forUser(userId, (own) =>
+    own.membership.findMany({
+      where: { userId, status: 'active', organization: { status: 'active' } },
+      include: { organization: true },
+      orderBy: { organization: { name: 'asc' } },
+    }),
+  );
+
+/** What someone who knows this person would guess first. */
+export async function guessableWords(
+  db: Database,
+  user: { id: string; name: string; email: string },
+) {
+  const memberships = await membershipsOf(db, user.id);
+  return [user.name, user.email, ...memberships.map((m) => m.organization.name)];
+}
+
+export const passwordChangedMail = (to: string, webOrigin: string): Mail => ({
+  to,
+  subject: 'Your SentinelDesk password was changed',
+  text: [
+    'Your password was just changed, and your other devices were signed out.',
+    '',
+    `If you did not do this, choose a new password now: ${webOrigin}/reset`,
+    '',
+  ].join('\n'),
+});
+
+export const manyWrongPasswordsMail = (to: string, webOrigin: string): Mail => ({
+  to,
+  subject: 'Many wrong passwords for your SentinelDesk account',
+  text: [
+    'Someone entered many wrong passwords for your account today. They did not get in.',
+    '',
+    `If it was not you and your password is short or used elsewhere, choose a new one: ${webOrigin}/reset`,
+    '',
+  ].join('\n'),
+});
+
+export const wrongCodesMail = (to: string, webOrigin: string): Mail => ({
+  to,
+  subject: 'Someone may know your SentinelDesk password',
+  text: [
+    'Someone entered your correct password, and then several wrong codes. They did not get in.',
+    '',
+    `If it was not you, choose a new password now: ${webOrigin}/reset`,
+    '',
+  ].join('\n'),
+});
+
+export const factorAddedMail = (to: string, webOrigin: string): Mail => ({
+  to,
+  subject: 'An authenticator app was added to your SentinelDesk account',
+  text: [
+    'An authenticator app was just added to your account. Signing in now needs its code.',
+    '',
+    `If it was not you, tell an admin of your organization at once and choose a new password: ${webOrigin}/reset`,
+    '',
+  ].join('\n'),
+});
+
+export const resetMail = (to: string, link: string): Mail => ({
+  to,
+  subject: 'Choose a new SentinelDesk password',
+  text: [
+    'Someone asked to reset your SentinelDesk password. To choose a new one, open this link:',
+    '',
+    link,
+    '',
+    'It works once and for 10 minutes. If you did not ask for this, ignore this email. Your password stays the same.',
+    '',
+  ].join('\n'),
+});
