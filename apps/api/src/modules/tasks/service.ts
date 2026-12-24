@@ -22,7 +22,7 @@ import {
   requireActive,
   visibleTo,
 } from '../projects/access';
-import { type Changes, toPerson } from '../teams/people';
+import { type Changes, replaced, toPerson } from '../teams/people';
 import { placeOf, toPlace } from './place';
 import * as repo from './repository';
 import type { TaskRow } from './repository';
@@ -36,7 +36,7 @@ const auditTask = (c: Context, action: string, taskId: string, changes: Changes)
 // ---------- Reading ----------
 
 async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise<Task[]> {
-  const ownerHasAccess = await ownersWithAccess(c.tenant, c.organization.id, rows);
+  const withAccess = await ownersWithAccess(c.tenant, c.organization.id, rows);
   return rows.map((task) => ({
     id: task.id,
     project: {
@@ -45,7 +45,7 @@ async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise
       status: task.project.status,
     },
     title: task.title,
-    owner: { ...toPerson(task.owner), active: ownerHasAccess(task) },
+    owner: { ...toPerson(task.owner), active: withAccess.has(task.id) },
     status: task.status,
     priority: task.priority,
     startsOn: toDay(task.startsOn),
@@ -122,7 +122,7 @@ export async function createTask(
   });
   await auditTask(c, 'task.created', task.id, {
     title: { from: null, to: body.title },
-    owner: { from: null, to: owner.user.name },
+    owner: replaced([], [toPerson(owner)]),
     priority: { from: null, to: body.priority },
     startsOn: { from: null, to: startsOn },
     endsOn: { from: null, to: endsOn },
@@ -157,7 +157,7 @@ export async function updateTask(
   // Someone who lost access may stay the owner, but cannot become one.
   if (wanted.ownerId !== undefined && wanted.ownerId !== before.ownerId) {
     const owner = await findOwner(c, before.projectId, wanted.ownerId);
-    changes.owner = { from: before.owner.user.name, to: owner.user.name };
+    changes.owner = replaced([toPerson(before.owner)], [toPerson(owner)]);
   }
   const startsOn = wanted.startsOn ?? now.startsOn;
   const endsOn = wanted.endsOn ?? now.endsOn;

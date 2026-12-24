@@ -203,7 +203,10 @@ export type TaskDetails = z.infer<typeof TaskDetails>;
 export const HistoryEvent = z.strictObject({
   id: Id,
   at: Timestamp,
+  /** Their name at that moment. */
   actor: z.string(),
+  /** Their name today, if it is another one. */
+  actorNow: z.string().nullable(),
   action: z.string(),
   /** Field name to its old and new value, with people already written as names. */
   changes: z.record(

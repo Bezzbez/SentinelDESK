@@ -17,7 +17,7 @@ import {
   difference,
   findPeople,
   findTeams,
-  namesOf,
+  replaced,
   shownTo,
   toPerson,
 } from '../teams/people';
@@ -25,6 +25,7 @@ import {
   type Caller,
   type Context,
   currentCaller,
+  holdAccess,
   openProject,
   requireActive,
   visibleTo,
@@ -121,6 +122,7 @@ export async function createProject(
   c: Context,
   body: BodyOf<typeof projects.create>,
 ): Promise<ProjectDetails> {
+  await holdAccess(c);
   const caller = await currentCaller(c);
   if (!can(caller.role, 'project.create')) throw notAllowed();
   const { name, summary, endsOn } = body;
@@ -142,10 +144,10 @@ export async function createProject(
   await auditProject(c, 'project.created', id, {
     name: { from: null, to: name },
     ...(summary && { summary: { from: null, to: summary } }),
-    lead: { from: null, to: lead!.name },
+    lead: replaced([], [lead!]),
     ...(endsOn && { endsOn: { from: null, to: endsOn } }),
-    members: { from: null, to: namesOf(created.members) },
-    ...(teams.length && { teams: { from: null, to: namesOf(teams) } }),
+    members: replaced([], created.members),
+    ...(teams.length && { teams: replaced([], teams) }),
   });
   return created;
 }
@@ -174,10 +176,10 @@ export async function updateProject(
   const [lead] =
     leadId && leadId.toLowerCase() !== before.leadId ? await findPeople(c, 'leadId', [leadId]) : [];
   if (lead) {
-    changes.lead = { from: before.lead.user.name, to: lead.name };
+    changes.lead = replaced([toPerson(before.lead)], [lead]);
     const { added } = difference(membersOf(before), [lead], [], 'leadId');
     await repo.addMembers(c.tenant, c.organization.id, project.id, ids(added));
-    if (added.length) changes.members = { from: null, to: lead.name };
+    if (added.length) changes.members = replaced([], [lead]);
   }
   if (!Object.keys(changes).length) return details(c, project.id);
 
@@ -218,8 +220,7 @@ export async function changeAccess(
 
   const changes: Changes = {};
   for (const [field, { added, removed }] of Object.entries({ members, teams }))
-    if (added.length || removed.length)
-      changes[field] = { from: namesOf(removed), to: namesOf(added) };
+    if (added.length || removed.length) changes[field] = replaced(removed, added);
   if (!Object.keys(changes).length) return details(c, project.id);
 
   await repo.addMembers(c.tenant, c.organization.id, project.id, ids(members.added));

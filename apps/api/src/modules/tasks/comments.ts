@@ -17,8 +17,8 @@ const presentComment = (c: Context, comment: CommentRow): Comment => ({
 });
 
 /** Recorded on the task, so its history finds it. Never with the text. */
-const auditComment = (c: Context, action: string, taskId: string) =>
-  c.audit({ action, recordType: 'task', recordId: taskId });
+const auditComment = (c: Context, action: string, { id, taskId }: CommentRow) =>
+  c.audit({ action, recordType: 'task', recordId: taskId, changes: { commentId: id } });
 
 export async function listComments(
   c: Context,
@@ -50,7 +50,7 @@ export async function addComment(
     authorId: c.membership.id,
     body,
   });
-  await auditComment(c, 'comment.added', taskId);
+  await auditComment(c, 'comment.added', comment);
   return presentComment(c, comment);
 }
 
@@ -79,7 +79,7 @@ export async function editComment(
     body,
     editedAt: new Date(),
   });
-  await auditComment(c, 'comment.edited', comment.taskId);
+  await auditComment(c, 'comment.edited', comment);
   return presentComment(c, after);
 }
 
@@ -87,5 +87,5 @@ export async function deleteComment(c: Context, id: string): Promise<void> {
   const comment = await openOwnComment(c, id);
   if (comment.deletedAt) return;
   await repo.updateComment(c.tenant, c.organization.id, id, { body: '', deletedAt: new Date() });
-  await auditComment(c, 'comment.deleted', comment.taskId);
+  await auditComment(c, 'comment.deleted', comment);
 }

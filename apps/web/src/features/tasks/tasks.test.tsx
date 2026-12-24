@@ -46,7 +46,14 @@ test('filters go to the address and back, and nonsense in it is ignored', () => 
 
 test('the history reads as sentences', () => {
   const words = (action: string, changes: HistoryEvent['changes'] = {}) =>
-    historyWords({ id: id(1), at: '2026-12-24T10:00:00.000Z', actor: 'Mara', action, changes });
+    historyWords({
+      id: id(1),
+      at: '2026-12-24T10:00:00.000Z',
+      actor: 'Mara',
+      actorNow: null,
+      action,
+      changes,
+    });
   expect(words('task.created', { title: { from: null, to: 'A' } })).toBe('created the task');
   expect(words('task.status_changed', { status: { from: 'todo', to: 'in_progress' } })).toBe(
     'changed the status from To do to In progress',
@@ -287,6 +294,24 @@ test('a step that someone else took first is explained, and the task is shown as
   fireEvent.click(await screen.findByRole('button', { name: 'Start the task' }));
   await screen.findByText(/Someone else changed this task first/);
   await screen.findByRole('button', { name: 'Send to review' });
+});
+
+test('the history says when someone has another name today', async () => {
+  const event = {
+    id: id(1),
+    at: '2026-12-24T10:00:00.000Z',
+    actor: 'Mara Lindqvist',
+    actorNow: 'Jun Park',
+    action: 'comment.added',
+    changes: {},
+  };
+  renderTask('member', {
+    [`GET ${address}/history?limit=20`]: json({ events: [event], next: null }),
+  });
+  const name = await screen.findByText('Mara Lindqvist');
+  expect(name.closest('li')!.textContent).toContain(
+    'Mara Lindqvist (now called Jun Park) added a comment.',
+  );
 });
 
 test('comments: text stays text, only my own can change, deleted ones say so', async () => {

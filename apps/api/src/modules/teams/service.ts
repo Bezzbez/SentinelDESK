@@ -1,8 +1,8 @@
 import type { BodyOf, Team, teams } from '@sentineldesk/contracts';
-import { notAllowed, notFound, stale } from '../../core/errors';
+import { conflict, notAllowed, notFound, stale } from '../../core/errors';
 import { can } from '../../core/permissions';
 import { type Context, currentCaller } from '../projects/access';
-import { type Changes, difference, findPeople, namesOf, shownTo, toPerson } from './people';
+import { type Changes, difference, findPeople, replaced, shownTo, toPerson } from './people';
 import * as repo from './repository';
 import type { TeamRow } from './repository';
 
@@ -22,12 +22,21 @@ export async function listTeams(c: Context): Promise<{ teams: Team[] }> {
   return { teams: teams.map((team) => ({ ...team, members: shownTo(c, team.members) })) };
 }
 
+/** Enough for any real organization, and few enough to send as one list. */
+const most = { teams: 200, people: 200 };
+
 export async function createTeam(
   c: Context,
   { name, memberIds }: BodyOf<typeof teams.create>,
 ): Promise<Team> {
+  await repo.lockAccess(c.tenant, c.organization.id);
   const caller = await currentCaller(c);
   if (!can(caller.role, 'team.manage')) throw notAllowed();
+  if ((await repo.countTeams(c.tenant, c.organization.id)) >= most.teams)
+    throw conflict(
+      'TOO_MANY_TEAMS',
+      `An organization can have ${most.teams} teams. Delete one that nobody needs first.`,
+    );
   const people = await findPeople(c, 'memberIds', memberIds);
 
   const { id } = await repo.createTeam(c.tenant, c.organization.id, name);
@@ -36,7 +45,7 @@ export async function createTeam(
   const team = await repo.lockTeam(c.tenant, c.organization.id, id);
   await auditTeam(c, 'team.created', id, {
     name: { from: null, to: name },
-    members: { from: null, to: namesOf(membersOf(team!)) },
+    members: replaced([], membersOf(team!)),
   });
   return present(team!);
 }
@@ -47,6 +56,7 @@ export async function createTeam(
  * read after the lock, because both may have changed while this request waited.
  */
 async function openTeam(c: Context, id: string): Promise<TeamRow> {
+  await repo.lockAccess(c.tenant, c.organization.id);
   const team = await repo.lockTeam(c.tenant, c.organization.id, id);
   const caller = await currentCaller(c);
   if (!team) throw notFound();
@@ -83,25 +93,37 @@ export async function changeMembers(
     'remove',
   );
   if (!added.length && !removed.length) return present(team);
+  if (added.length && team.members.length + added.length - removed.length > most.people)
+    throw conflict(
+      'TEAM_FULL',
+      `A team can have ${most.people} people. Make a second team for the others.`,
+    );
 
   const ids = (people: { id: string }[]) => people.map((person) => person.id);
   await repo.addMembers(c.tenant, c.organization.id, id, ids(added));
   await repo.removeMembers(c.tenant, c.organization.id, id, ids(removed));
   const after = await repo.updateTeam(c.tenant, c.organization.id, id);
   await auditTeam(c, 'team.members_changed', id, {
-    members: { from: namesOf(removed), to: namesOf(added) },
+    members: replaced(removed, added),
   });
   return present(after);
 }
 
 export async function deleteTeam(c: Context, id: string): Promise<void> {
   const team = await openTeam(c, id);
-  // The links to its projects go with the team, so this event is the only trace of them.
   const projects = await repo.listProjectsOf(c.tenant, c.organization.id, id);
   await repo.deleteTeam(c.tenant, c.organization.id, id);
   await auditTeam(c, 'team.deleted', id, {
     name: { from: team.name, to: null },
-    members: { from: namesOf(membersOf(team)), to: null },
-    projects: { from: namesOf(projects), to: null },
+    members: replaced(membersOf(team), []),
+    projects: replaced(projects, []),
   });
+  // Also in the history of each project, because people may have just lost sight of it.
+  for (const project of projects)
+    await c.audit({
+      action: 'project.access_changed',
+      recordType: 'project',
+      recordId: project.id,
+      changes: { teams: replaced([team], []) },
+    });
 }

@@ -36,42 +36,43 @@ export const canSeeProject = (projectId: string): Prisma.MembershipWhereInput =>
   ],
 });
 
-interface Owned {
-  ownerId: string;
-  projectId: string;
+/**
+ * Which of these tasks have an owner who can still see the project. The same rule as canSeeProject,
+ * for a whole page in one query, however many teams there are.
+ */
+export async function ownersWithAccess(
+  db: TenantDb,
+  organizationId: string,
+  tasks: { id: string }[],
+): Promise<Set<string>> {
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    select t.id from task t
+      join membership m on m.organization_id = t.organization_id and m.id = t.owner_id
+      join "user" u on u.id = m.user_id
+    where t.organization_id = ${organizationId}::uuid
+      and t.id = any(${tasks.map((task) => task.id)}::uuid[])
+      and m.status = 'active' and u.status = 'active'
+      and (
+        m.role = 'admin'
+        or exists (
+          select 1 from project_member pm
+          where pm.organization_id = t.organization_id
+            and pm.project_id = t.project_id and pm.membership_id = m.id)
+        or exists (
+          select 1 from project_team pt
+            join team_member tm
+              on tm.organization_id = pt.organization_id and tm.team_id = pt.team_id
+          where pt.organization_id = t.organization_id
+            and pt.project_id = t.project_id and tm.membership_id = m.id))`;
+  return new Set(rows.map((row) => row.id));
 }
 
 /**
- * Tells whether the owner of a task on this page can still see its project. The same rule as
- * canSeeProject, which asks about one project and would be slow for a page with a hundred.
+ * Roles, suspensions and teams stay as they are until this change is saved: whoever changes those
+ * locks the organization `for update`. Always the first lock, before projects and tasks.
  */
-export async function ownersWithAccess(db: TenantDb, organizationId: string, tasks: Owned[]) {
-  const onPage = {
-    where: { projectId: { in: tasks.map((task) => task.projectId) } },
-    select: { projectId: true },
-  };
-  const owners = await db.membership.findMany({
-    where: {
-      organizationId,
-      id: { in: tasks.map((task) => task.ownerId) },
-      status: 'active',
-      user: { status: 'active' },
-    },
-    select: {
-      id: true,
-      role: true,
-      projects: onPage,
-      teams: { select: { team: { select: { projects: onPage } } } },
-    },
-  });
-  const byId = new Map(owners.map((owner) => [owner.id, owner]));
-  return ({ ownerId, projectId }: Owned) => {
-    const owner = byId.get(ownerId);
-    if (!owner) return false;
-    const links = [...owner.projects, ...owner.teams.flatMap(({ team }) => team.projects)];
-    return owner.role === 'admin' || links.some((link) => link.projectId === projectId);
-  };
-}
+export const holdAccess = ({ tenant, organization }: Context) =>
+  tenant.$queryRaw`select id from organization where id = ${organization.id}::uuid for key share`;
 
 /** Read again inside the transaction: the role may have changed since the request began. */
 export async function currentCaller({
@@ -94,10 +95,12 @@ interface Needs {
 }
 
 export async function openProject(c: Context, slug: string, { permission, lock }: Needs) {
-  if (lock)
+  if (lock) {
+    await holdAccess(c);
     await c.tenant.$queryRaw`
       select id from project
       where organization_id = ${c.organization.id}::uuid and slug = ${slug} for update`;
+  }
   const caller = await currentCaller(c);
   const project = await c.tenant.project.findFirst({
     where: { organizationId: c.organization.id, slug, ...visibleTo(caller) },
@@ -113,6 +116,7 @@ export async function openProject(c: Context, slug: string, { permission, lock }
  */
 export async function openTask(c: Context, id: string, { permission, lock }: Needs) {
   if (lock) {
+    await holdAccess(c);
     await c.tenant.$queryRaw`
       select p.id from project p join task t
         on t.organization_id = p.organization_id and t.project_id = p.id

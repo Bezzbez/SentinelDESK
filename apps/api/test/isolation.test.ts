@@ -24,6 +24,32 @@ beforeAll(async () => {
     const comment = await t.comment.create({
       data: { organizationId: b.id, taskId: taskB.id, authorId: memberB.membershipId, body: 'x' },
     });
+    const organizationId = b.id;
+    const { membershipId } = memberB;
+    await t.teamMember.create({ data: { organizationId, teamId: team.id, membershipId } });
+    await t.projectTeam.create({
+      data: { organizationId, teamId: team.id, projectId: projectB.id },
+    });
+    await t.invitation.create({
+      data: {
+        organizationId,
+        email: 'someone@halden.example',
+        role: 'member',
+        tokenHash: Buffer.from(crypto.randomUUID()),
+        invitedById: membershipId,
+        expiresAt: new Date(),
+      },
+    });
+    await t.auditEvent.create({
+      data: {
+        organizationId,
+        actorName: 'x',
+        action: 'x',
+        recordType: 'x',
+        recordId: team.id,
+        requestId: 'x',
+      },
+    });
     Object.assign(idsB, { teams: team.id, tasks: taskB.id, comments: comment.id });
   });
   await raw.connect();
@@ -51,24 +77,29 @@ const asOrg = async (id: string | null, sql: string, values: unknown[] = []) => 
 };
 
 describe('the database, as the API user', () => {
+  /** Read from the database, so that a new table cannot be forgotten here. */
+  const tenantTables = async () => {
+    const { rows } = await raw.query<{ name: string }>(`
+      select c.relname as name from pg_class c
+      join pg_attribute t on t.attrelid = c.oid and t.attname = 'organization_id'
+      where c.relkind = 'r' and c.relnamespace = 'public'::regnamespace order by 1`);
+    expect(rows.length).toBeGreaterThanOrEqual(10);
+    return rows.map(({ name }) => name);
+  };
+
   it('shows nothing when no organization is set', async () => {
-    for (const table of [
-      'organization',
-      'membership',
-      'invitation',
-      'audit_event',
-      'team',
-      'project',
-      'project_member',
-      'task',
-      'comment',
-    ])
+    for (const table of ['organization', ...(await tenantTables())])
       expect((await asOrg(null, `select * from ${table}`)).rowCount, table).toBe(0);
   });
 
   it('shows one organization to a query without a filter', async () => {
-    const { rows } = await asOrg(a.id, 'select distinct organization_id from membership');
-    expect(rows).toEqual([{ organization_id: a.id }]);
+    for (const table of await tenantTables()) {
+      const seen = `select distinct organization_id as id from ${table}`;
+      // Without a row in B, the check after it would prove nothing.
+      expect((await asOrg(b.id, seen)).rows, `${table} of B`).toEqual([{ id: b.id }]);
+      const others = (await asOrg(a.id, seen)).rows.filter((row) => row.id !== a.id);
+      expect(others, `${table} from A`).toEqual([]);
+    }
     expect(
       (await h.db.forOrganization(a.id, (t) => t.organization.findMany())).map((o) => o.id),
     ).toEqual([a.id]);

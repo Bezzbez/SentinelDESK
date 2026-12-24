@@ -80,7 +80,7 @@ erDiagram
 Blocked, At risk, Late, days short, progress and dashboard counts. Storing them would let them disagree with the facts.
 
 ## Locking
-Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: project, task, finding. This stops a project being archived while a finding under it reopens.
+Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: organization, project, task, finding. Changes to work lock the organization `for key share`; changes to roles, suspensions and teams lock it `for update`, so nobody saves a change after losing the right to. This stops a project being archived while a finding under it reopens.
 
 ## Indexes to start with
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`

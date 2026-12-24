@@ -73,10 +73,14 @@ Milestone 1 confirms that they build together before anything is built on them.
 
 **D24. Fixed versions of two packages inside Prisma's tools.** `effect` and `mysql2` had published security problems. The overrides in `pnpm-workspace.yaml` go away when Prisma updates.
 
-**D25. How projects end and return.** Active → Completed → Archived, and either one can go back to Active. A project may be completed with unfinished tasks, because some work is dropped, but the screen says how many. Nothing inside a project that is not active can change.
+**D25. How projects end and return.** Active → Completed → Archived, and either one can go back to Active. A project may be completed with unfinished tasks, because some work is dropped, but the screen says how many. Nothing inside a project that is not active can change. *Exception:* deleting a team or changing its people applies everywhere, also to projects that have ended. A deleted team is recorded in the history of each project it could see.
 
 **D26. A manager changes only the teams they belong to.** Admins change all teams. *Why:* a team gives access to its projects. A manager who could edit any team could add themself to one and see projects that are hidden from them.
 
 **D27. Losing access leaves tasks where they are.** A task keeps its owner when that person is suspended or leaves the project, and is marked so a manager can reassign it. *Why:* silently moving or blocking work would hide the problem.
 
 **D28. Task flow in detail.** One step forward or back; Done goes back to In progress. A task's owner may finish it themself. Deleted comments are emptied, and the task's history keeps only the fact that one was deleted.
+
+**D29. At most 200 teams, with 200 people each.** *Why:* the list of teams comes in one answer. Without a limit, one manager could make it too large to load for everyone.
+
+**D30. History keeps names and ids.** Audit events store the names as they were, and the ids of the people and teams next to them. A task's history also shows when someone has another name today. *Why:* anyone can change their own name, so a name alone could point to the wrong person, and audit rows can never be corrected.

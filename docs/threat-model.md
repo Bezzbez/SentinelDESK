@@ -49,6 +49,9 @@ M = milestone where the test must pass.
 | T23 | A name that carries a phishing message or passes for the platform | Names refuse links, line breaks, invisible characters and the product's name | `review.test.ts`, "names" | V2.2.1 | 1 |
 | T24 | A manager adds themself to a team to see projects hidden from them | Only admins and managers already in a team can change it, checked again after the row is locked (D26) | `teams.test.ts`: a manager in no team gets 403 on every change, also when removed while waiting | V8.2.2, V8.3.1 | 2 |
 | T25 | Lists, filters or page links tell someone that a hidden project exists | One visibility rule, `projects/access.ts`, for every project, task and comment; made-up cursors are refused | Project and task list tests as someone outside the project | V8.2.2 | 2 |
+| T26 | Someone takes another person's name for a moment, so that the history blames them | Audit events keep ids next to names, and the history shows a changed name (D30) | `review-work.test.ts`, "history" | V16.2.1 | 2 |
+| T27 | A change is saved after its sender was suspended, demoted or taken out of the team | Each change locks the organization first, then reads the role and teams again | `review-work.test.ts`, "a change that waits" | V8.3.2 | 2 |
+| T28 | One manager makes a list too large to load for the whole organization | Limits on teams (D29), paging, and a fixed number of queries | `review-work.test.ts`, "as many teams as there can be" | V2.4.1 | 2 |
 
 ## Known limits
 - Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.

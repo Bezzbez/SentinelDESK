@@ -58,7 +58,7 @@ The API's database user does not own the tables, cannot bypass row-level securit
 ## API conventions
 - Base path: `/api/v1`. Tenant routes: `/api/v1/orgs/:org/...`, where `:org` is a slug checked against membership.
 - GET reads. POST creates or runs an action such as `/findings/106/retests`. PATCH edits fields. No GET changes data.
-- Lists use cursors: `?limit=50&cursor=...`, at most 100.
+- Lists use cursors: `?limit=50&cursor=...`, at most 100. Members, organizations and teams (limited by D29) come in one answer.
 - Dates without a time (`due`, `start`) are `YYYY-MM-DD`. Timestamps are UTC ISO 8601.
 - Edits send the `version` they read. A stale version returns 409.
 - OpenAPI is generated from the Zod contracts.

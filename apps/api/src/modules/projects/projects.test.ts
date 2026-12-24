@@ -8,7 +8,7 @@ import {
   setMember,
   withBrokenAudit,
 } from '../organizations/testing';
-import { createTeamOf, eventsOf, giveTeam, refusal, whileLocked } from './testing';
+import { createTeamOf, eventsOf, giveTeam, refusal, replaced, whileLocked } from './testing';
 
 const h = createHarness();
 let all: Awaited<ReturnType<typeof createPeople>>;
@@ -88,10 +88,10 @@ describe('creating a project', () => {
     expect(event!.changes).toEqual({
       name: { from: null, to: 'Tenant Isolation' },
       summary: { from: null, to: 'Keep them apart' },
-      lead: { from: null, to: all.manager.user.name },
+      lead: replaced([], [all.manager]),
       endsOn: { from: null, to: '2027-03-01' },
-      members: { from: null, to: names },
-      teams: { from: null, to: 'Security' },
+      members: { from: null, to: names, fromIds: [], toIds: expect.any(Array) },
+      teams: replaced([], [team]),
     });
   });
 
@@ -182,8 +182,8 @@ describe('changing details', () => {
       name: { from: project.name, to: 'Renamed' },
       summary: { from: '', to: 'Why' },
       endsOn: { from: null, to: '2027-01-31' },
-      lead: { from: all.manager.user.name, to: other.user.name },
-      members: { from: null, to: other.user.name },
+      lead: replaced([all.manager], [other]),
+      members: replaced([], [other]),
     });
     const cleared = await update(all.manager, { endsOn: null }, 2);
     expect(cleared.body).toMatchObject({ endsOn: null, name: 'Renamed', version: 3 });
@@ -197,7 +197,7 @@ describe('changing details', () => {
     const res = await update(all.manager, { leadId: all.member.membershipId });
     expect(ids(res.body.members)).toEqual(idsOf(all.manager, all.member));
     expect((await events())[0]!.changes).toEqual({
-      lead: { from: all.manager.user.name, to: all.member.user.name },
+      lead: replaced([all.manager], [all.member]),
     });
   });
 
@@ -264,8 +264,8 @@ describe('changing access', () => {
     const [event] = await events();
     expect(event!.action).toBe('project.access_changed');
     expect(event!.changes).toEqual({
-      members: { from: all.member.user.name, to: other.user.name },
-      teams: { from: 'Old team', to: 'New team' },
+      members: replaced([all.member], [other]),
+      teams: replaced([old], [added]),
     });
     expect((await get(all.member)).status).toBe(404);
   });
@@ -340,7 +340,7 @@ describe('changing access', () => {
     ])
       expect(again.status).toBe(404);
     expect((await events()).at(-1)!.changes).toEqual({
-      members: { from: other.user.name, to: null },
+      members: replaced([other], []),
     });
   });
 

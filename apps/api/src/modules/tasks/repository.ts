@@ -167,3 +167,13 @@ export const listEvents = (
     orderBy: [{ at: 'desc' }, { id: 'desc' }],
     take,
   });
+export type EventRow = Awaited<ReturnType<typeof listEvents>>[number];
+
+/** What the people behind these events are called today. */
+export async function namesOf(db: TenantDb, organizationId: string, events: EventRow[]) {
+  const people = await db.membership.findMany({
+    where: { organizationId, id: { in: events.flatMap(({ actorId }) => actorId ?? []) } },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  return new Map(people.map(({ id, user }) => [id, user.name]));
+}

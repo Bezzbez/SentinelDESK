@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHarness } from '../../../test/harness';
 import { fromDay, toDay } from '../../core/dates';
 import { auditOf, type Person, setMember, withBrokenAudit } from '../organizations/testing';
-import { createTeamOf, giveTeam, refusal } from '../projects/testing';
+import { createTeamOf, giveTeam, refusal, replaced } from '../projects/testing';
 import { createScene, type Scene } from './testing';
 
 const h = createHarness();
@@ -64,7 +64,7 @@ describe('creating', () => {
     ]);
     expect(events[0]!.changes).toEqual({
       title: { from: null, to: 'Rotate the signing keys' },
-      owner: { from: null, to: scene.member.user.name },
+      owner: replaced([], [scene.member]),
       priority: { from: null, to: 'high' },
       startsOn: { from: null, to: '2026-05-04' },
       endsOn: { from: null, to: '2026-05-08' },
@@ -241,7 +241,7 @@ describe('editing', () => {
     expect(events[0]!.changes).toEqual({
       title: { from: 'Sample task', to: 'New title' },
       description: { from: null, to: null },
-      owner: { from: scene.member.user.name, to: scene.colleague.user.name },
+      owner: replaced([scene.member], [scene.colleague]),
       priority: { from: 'normal', to: 'urgent' },
       startsOn: { from: toDay(scene.task.startsOn), to: '2026-05-04' },
       endsOn: { from: toDay(scene.task.endsOn), to: '2026-05-08' },

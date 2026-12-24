@@ -20,13 +20,34 @@ export const findPeople = (db: TenantDb, organizationId: string, ids: string[]) 
   });
 export type PersonRow = Awaited<ReturnType<typeof findPeople>>[number];
 
-export const listTeams = (db: TenantDb, organizationId: string) =>
-  db.team.findMany({
-    where: { organizationId },
-    include: members,
-    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+/** In three plain queries: Prisma's `include` sends one parameter for each person in each team. */
+export async function listTeams(db: TenantDb, organizationId: string): Promise<TeamRow[]> {
+  const where = { organizationId };
+  const teams = await db.team.findMany({ where, orderBy: [{ name: 'asc' }, { id: 'asc' }] });
+  const links = await db.teamMember.findMany({
+    where,
+    select: { teamId: true, membershipId: true },
   });
-export type TeamRow = Awaited<ReturnType<typeof listTeams>>[number];
+  const people = await db.membership.findMany({
+    where: { organizationId, teams: { some: {} } },
+    ...person,
+    orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+  });
+
+  const teamsOf = Map.groupBy(links, (link) => link.membershipId);
+  const rows = new Map(teams.map((team) => [team.id, { ...team, members: [] } as TeamRow]));
+  for (const membership of people)
+    for (const { teamId } of teamsOf.get(membership.id) ?? [])
+      rows.get(teamId)?.members.push({ membership });
+  return [...rows.values()];
+}
+
+export const countTeams = (db: TenantDb, organizationId: string) =>
+  db.team.count({ where: { organizationId } });
+
+/** Teams decide who sees which project. See holdAccess in projects/access.ts. */
+export const lockAccess = (db: TenantDb, organizationId: string) =>
+  db.$queryRaw`select id from organization where id = ${organizationId}::uuid for update`;
 
 /** Nobody else can change or delete the team, or give it a project, until this request ends. */
 export async function lockTeam(db: TenantDb, organizationId: string, id: string) {
@@ -38,6 +59,8 @@ export async function lockTeam(db: TenantDb, organizationId: string, id: string)
     include: members,
   });
 }
+
+export type TeamRow = NonNullable<Awaited<ReturnType<typeof lockTeam>>>;
 
 /** Keeps the teams from being deleted while a project is being given to them. */
 export async function findTeams(db: TenantDb, organizationId: string, ids: string[]) {
@@ -91,7 +114,7 @@ export const updateTeam = (
 export const listProjectsOf = (db: TenantDb, organizationId: string, teamId: string) =>
   db.project.findMany({
     where: { organizationId, teams: { some: { teamId } } },
-    select: { name: true },
+    select: { id: true, name: true },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });
 

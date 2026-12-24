@@ -9,7 +9,13 @@ import type { PersonRow } from './repository';
 export { byName, person } from './repository';
 
 /** What an audit event says about each field: the old and the new value, in words. */
-export type Changes = Record<string, { from: string | null; to: string | null }>;
+interface Change {
+  from: string | null;
+  to: string | null;
+  fromIds?: string[];
+  toIds?: string[];
+}
+export type Changes = Record<string, Change>;
 
 const isActive = (row: PersonRow) => row.status === 'active' && row.user.status === 'active';
 export const toPerson = (row: PersonRow): Person => ({
@@ -22,7 +28,19 @@ export const toPerson = (row: PersonRow): Person => ({
 export const shownTo = ({ membership }: Context, people: Person[]) =>
   can(membership.role, 'member.details') ? people : people.filter((person) => person.active);
 
-export const namesOf = (rows: { name: string }[]) => rows.map((row) => row.name).join(', ') || null;
+const namesOf = (rows: { name: string }[]) => rows.map((row) => row.name).join(', ') || null;
+
+interface Named {
+  id: string;
+  name: string;
+}
+/** For people, teams and projects. With their ids, because names can change and can be copied. */
+export const replaced = (from: Named[], to: Named[]): Change => ({
+  from: namesOf(from),
+  to: namesOf(to),
+  fromIds: from.map(({ id }) => id),
+  toIds: to.map(({ id }) => id),
+});
 
 const wrong = (field: string, message: string) =>
   invalid('Check the highlighted fields.', { [field]: message });
