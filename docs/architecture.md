@@ -1,0 +1,128 @@
+# Architecture
+
+A modular monolith: one web app, one API, one PostgreSQL database.
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS, one origin| W[Next.js web]
+  W -->|proxies /api| A[Express API]
+  A -->|limited database user| P[(PostgreSQL)]
+  A --> M[Email: Mailpit locally]
+```
+
+- The browser talks only to the web origin. The API port is not public.
+- The web app renders and forwards. It holds no database access and decides no permissions.
+- The web app runs through `apps/web/server.mjs`, never `next start`: Next passes on a network address that a visitor made up, and the rate limits depend on that address. Behind a load balancer, set `TRUSTED_PROXIES` to the number of proxies.
+- Sessions, rate limits and notifications live in PostgreSQL. No Redis.
+
+## Repository
+| Path | Holds | May import |
+|---|---|---|
+| `apps/web` | Pages, components, API client | `contracts` |
+| `apps/api` | Modules, middleware, rules | `contracts`, `database` |
+| `packages/contracts` | Zod schemas and the types made from them | nothing internal |
+| `packages/database` | Prisma schema, migrations, seed, scoped client | nothing internal |
+
+A lint rule enforces the last column.
+
+## Inside an API module
+`src/modules/<name>/` has:
+- `routes.ts`: URL, contract, required permission.
+- `service.ts`: product rules and the transaction.
+- `repository.ts`: queries, only through the scoped client.
+- `*.test.ts`: next to the code.
+
+A module calls another module's service, never its repository. Rules that span tasks and findings (R1 to R10) live in one place, `src/modules/links`, so both sides obey the same code.
+
+## Request path
+1. Assign a request id, set security headers, limit body size to 100 KB.
+2. Check rate limits.
+3. For anything that changes data, check CSRF (below).
+4. Load the session, account and membership.
+5. Validate params, query and body with Zod. Unknown fields are rejected.
+6. Check visibility, permission and state, in the order given in `permissions.md`.
+7. Run the change and its audit event in one transaction.
+8. Return the contract's response shape and nothing else.
+
+A route without a declared permission fails at startup.
+
+## Tenant isolation: three layers
+1. **Scoped client.** Services receive a database client already bound to one organization. The raw client is importable only inside `packages/database`, by lint rule.
+2. **Row-level security.** Each request's transaction sets the organization id, and PostgreSQL policies hide every other organization's rows. With no id set, no rows are returned.
+3. **Composite foreign keys.** Links between tenant tables include the organization id, so a task in A cannot point to a finding in B.
+
+The API's database user does not own the tables, cannot bypass row-level security, and has no update or delete right on audit tables. Migrations run as a different user.
+
+## API conventions
+- Base path: `/api/v1`. Tenant routes: `/api/v1/orgs/:org/...`, where `:org` is a slug checked against membership.
+- GET reads. POST creates or runs an action such as `/findings/106/retests`. PATCH edits fields. No GET changes data.
+- Lists use cursors: `?limit=50&cursor=...`, at most 100.
+- Dates without a time (`due`, `start`) are `YYYY-MM-DD`. Timestamps are UTC ISO 8601.
+- Edits send the `version` they read. A stale version returns 409.
+- OpenAPI is generated from the Zod contracts.
+
+Error shape, the same everywhere:
+
+```json
+{ "error": { "code": "RETEST_NEEDS_EVIDENCE", "message": "A critical finding needs a link to evidence before it can close.", "fields": { "evidenceUrl": "Required" }, "requestId": "..." } }
+```
+
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input |
+| 401 | No valid session |
+| 403 | Visible, but not allowed |
+| 404 | Missing, not visible, or another organization's |
+| 409 | A product rule or a newer version stopped it |
+| 429 | Too many requests |
+
+## Sessions and cookies
+- The session id is 256 random bits. The database stores only its SHA-256 hash.
+- Cookie: `__Host-session`, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`.
+- Ends after 1 hour without use or 24 hours in total.
+- Up to 10 full sessions per person. An eleventh ends the oldest. Sessions still waiting for a code do not count, so someone with only the password cannot push the owner out.
+- A new id is issued at sign-in and after re-entering the password.
+- A password change or reset ends all other sessions. Suspension ends all of them.
+
+## CSRF
+State-changing requests must pass all of these: `Content-Type: application/json`, an `X-SentinelDesk: 1` header, and an `Origin` equal to the web origin. The API sends no CORS permission, so another site cannot add the header.
+
+## Passwords and email links
+- Argon2id with 19 MiB memory, 2 iterations and 1 lane at minimum. This is the ASVS 5.0 minimum; raise it if sign-in stays under 500 ms.
+- 12 to 128 characters, any characters, paste allowed, no forced rotation.
+- Rejected if on a local list of breached and common passwords, or if it is mainly the product, organization or person's name.
+- Reset links work once and last 10 minutes. Invitations work once and last 7 days. Only hashes are stored.
+- Sign-in, reset and registration give the same answer whether or not the email exists.
+
+## Rate limits (starting values)
+| Action | Limit |
+|---|---|
+| Sign-in | 5 failures per account and IP in 15 minutes, 50 per IP in 15 minutes |
+| Wrong passwords for one account from everywhere | after 30 in a day, one warning email; never a block |
+| Codes | 5 in 15 minutes and 20 wrong ones a day per account; a new password clears both |
+| Password reset | 3 per account and IP per hour, 10 per account per hour, 20 per IP per hour |
+| New recovery codes | 5 per person per hour |
+| Requests open at once | 20 per signed-in person |
+| Invitations | 50 per organization per day |
+| Other changes | 120 per person per minute |
+| Reads | 600 per person per minute |
+
+Sign-in limits combine account and IP so that a stranger cannot lock someone out. An IPv6 address counts as its /64 network, because one home connection owns all of it. Someone who knows the password can pause the code step, but the owner gets an email and a new password ends the pause.
+
+## Logging and errors
+- JSON logs with request id, person id, organization id, route, status and duration.
+- An allowlist decides what is logged. Bodies, cookies, tokens and evidence links are never on it.
+- Unexpected errors return a generic message and the request id.
+
+## Content Security Policy
+Scripts from the app's own origin with a per-request nonce, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. Fonts and libraries are self-hosted. The prototype loads them from public CDNs; the app must not.
+
+## Testing
+| Kind | Tool | Covers |
+|---|---|---|
+| Unit | Vitest | Rules R1 to R10, dates, labels |
+| API | Vitest with a real PostgreSQL | Every endpoint: allowed, 401, 403, 404 |
+| Isolation | Vitest | Every route called with another organization's ids |
+| End to end | Playwright | The main journeys at 1440, 1366, 1200 and 390 wide |
+
+The isolation suite reads the route list, so a new route without a case fails the build.

@@ -1,0 +1,74 @@
+# Decisions
+
+Newest last. To change one, add a new entry that replaces it.
+
+## Open questions for the project owner
+**Q3. Findings that are not real problems.** Today a finding can close only through a passed retest. Teams also meet false alarms, duplicates and risks they choose to accept.
+*Recommended:* a "Closed without a fix" ending with a type and a reason, approved by a manager or admin who is not the owner. An accepted risk gets a review date. For Critical, only an admin approves.
+*Needed before:* Milestone 4.
+
+**Q4. License and hosting.**
+*Needed before:* Milestone 6.
+
+## Decided
+**D1. ADMIN runs one organization.** A separate platform-admin flag manages organizations but cannot read their data. *Why:* the person who runs the service should not see customers' vulnerabilities.
+
+**D2. One person can join several organizations,** with one role in each.
+
+**D3. Modular monolith** with Next.js, Express and PostgreSQL. *Why:* one team and one database; the API stays a separate security boundary.
+
+**D4. Sessions in PostgreSQL,** not Redis or signed tokens. *Why:* revoking is immediate and there is one less service.
+
+**D5. One origin.** Next.js proxies `/api`. *Why:* strict cookies and no CORS.
+
+**D6. Three isolation layers:** scoped client, row-level security, composite keys. *Why:* one forgotten filter must not leak another customer's findings. *Cost:* tenant queries run inside a transaction. Milestone 1 proves this first.
+
+**D7. Evidence is links and notes.** No uploads in version 1. *Why:* files bring scanning, storage and download risks.
+
+**D8. Retest rules are strict (R4 to R7).** *Consequence:* a one-person organization cannot close findings.
+
+**D9. Notifications refresh by polling.**
+
+**D10. Security target is ASVS 5.0 Level 2,** reporting only what was verified.
+
+**D11. React Bits, Lenis, GSAP and 3D stay on the landing page.** React Bits is MIT with the Commons Clause, so its notice stays. GSAP uses its own no-charge license.
+
+**D12. Private GitHub repository** as the backup, made public only on approval. Not created yet: it needs the GitHub CLI and the owner's sign-in.
+
+**D13. Pinned versions.** Checked on the npm registry on 24 December 2026.
+
+| Package | Version | Note |
+|---|---|---|
+| pnpm | 12.30.1 | Installed |
+| TypeScript | 6.0.3 | Not 7.1: `typescript-eslint` and Next's lint rules support only versions below 6.1 |
+| Prisma and its client | 7.10.1 | Not 8.0: the matching client's latest release is still 7.10.1 |
+| Next.js | 16.5.3 | |
+| React | 19.3.1 | React Three Fiber needs a version below 19.4 |
+| Express | 5.3.0 | |
+| Zod | 4.6.7 | |
+| Tailwind | 4.3.5 | |
+| Vitest, Playwright | 5.1.2, 1.66.1 | |
+
+Milestone 1 confirms that they build together before anything is built on them.
+
+**D14. A second sign-in factor is required for everyone** (was Q1, approved 24 December 2026). Authenticator-app codes with one-time recovery codes. *Why:* ASVS 5.0 Level 2 requires it (V6.3.3).
+
+**D15. Sign-up is by invitation only** (was Q2, approved 24 December 2026). A setting can open registration later, which then creates a new organization with that person as its admin.
+
+**D16. "Last sign-in" is per person, not per organization.** Sessions are shared, so an admin may see that someone was active while they worked in another organization. It never says where. *Why:* one sign-in serves all of a person's organizations.
+
+**D17. Members do not see suspended people** in the members list. Admins and managers do, with their status.
+
+**D18. Platform admins get an Organizations page in Milestone 1.** They can create, suspend and restore organizations, and send the first admin's invitation again only until someone joins. *Why:* an expired first invitation would leave an organization stuck, but inviting an admin later would let a platform admin into a customer's data.
+
+**D19. The strict `__Host-` cookie stays, also on localhost.** Tested on 24 December 2026: Edge 159 and Firefox 162 accept it on `http://localhost`, and Chrome 137 (May 2025) does not. *Consequence:* working on the app locally needs an up-to-date browser. Real sites use HTTPS, where this difference does not apply.
+
+**D20. New packages wait a day.** pnpm refuses any package version published less than 24 hours ago, because that is when a tampered release is least likely to have been noticed.
+
+**D21. Wrong passwords never lock an account.** They are limited per address, and the owner is warned by email after 30 in a day. *Why:* a lock would let any stranger keep someone out.
+
+**D22. Two known differences from ASVS Level 2.** Authenticator codes are accepted one step (30 seconds) early or late, although V6.5.5 allows 30 seconds in total, because phone clocks drift; each code still works only once. An invitation link's token stays in the tab's session storage for up to 15 minutes, although V14.3.3 allows only session tokens there, so that it survives signing in. Both are reviewed again in Milestone 6.
+
+**D23. Only the database owner can create platform admins.** The API's database user is refused by a trigger, so `pnpm admin:create` needs `DATABASE_OWNER_URL`. *Why:* a mistake in the API can then never grant this.
+
+**D24. Fixed versions of two packages inside Prisma's tools.** `effect` and `mysql2` had published security problems. The overrides in `pnpm-workspace.yaml` go away when Prisma updates.

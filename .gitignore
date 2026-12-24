@@ -1,0 +1,29 @@
+# Third-party reference images: never publish
+design/inspiration/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Dependencies and build output
+node_modules/
+.next*/
+next-env.d.ts
+dist/
+coverage/
+*.tsbuildinfo
+
+# Test output and logs
+playwright-report/
+test-results/
+*.log
+
+# System files
+.DS_Store
+Thumbs.db
+# Made by pnpm db:generate
+packages/database/src/generated/

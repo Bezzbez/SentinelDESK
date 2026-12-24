@@ -1,0 +1,74 @@
+# Product spec
+
+## What it is
+SentinelDesk connects the work a team plans with the security problems it has to fix. A project tool does not know that a task closes a critical finding. A security tool does not know that the task ends two weeks after the finding is due. SentinelDesk knows both.
+
+**For:** software teams of about 5 to 100 people who test their own systems and must show that problems were fixed.
+
+**It is not** a vulnerability scanner, an attack-monitoring tool or a chat app. It never sends traffic to a target.
+
+## Words
+| Word | Meaning |
+|---|---|
+| Organization | One customer. All data belongs to exactly one. |
+| Project | Work with a lead, members, tasks and an end date. |
+| Task | One piece of work with an owner, a start date and an end date. |
+| Assessment | An authorized security test with a written scope and participants. |
+| System | Something an assessment tests, such as an API. The prototype also calls it a target. |
+| Finding | A security problem found in a system. |
+| Retest | A recorded check of whether a fix worked. |
+
+## Core rules
+These are the product. The API enforces every one of them.
+
+**R1. Findings and tasks are linked.** An open finding points to at most one task, the one that fixes it. A task can fix several findings.
+
+**R2. A critical finding blocks its project.** While a linked critical finding is open, the project cannot be completed or archived. Archiving needs every linked finding closed.
+
+**R3. A task waits for its findings.** It cannot be marked done while a finding it fixes is open. Passing the retest offers to finish the task. Reopening a finding reopens its task.
+
+**R4. Closing needs a passed retest.** A retest has a result and a description of what was tested. The tester is the signed-in person, taken from the session.
+
+**R5. Nobody retests their own fix.** Excluded: the finding's owner, the owner of the linked task, whoever sent it to retest, and anyone who held one of those roles since the finding was last opened. This stops a reassignment being used as a way round the rule.
+
+**R6. Critical and High need evidence.** A retest cannot pass without an evidence link. For other severities it is optional.
+
+**R7. A failed retest reopens the work.** The finding returns to In progress. The retest record stays.
+
+**R8. Date conflicts are flagged.** A conflict exists when an open finding is due before its unfinished task ends. A manager moves the task or extends the finding. An extension needs a reason.
+
+**R9. Unplanned findings stay visible.** An open finding with no task appears under "Needs attention" if it is Critical or High, and is marked "No task yet" everywhere else.
+
+**R10. No quiet shortcuts.** Lowering a severity, extending a due date and moving a finding to another task each need a manager and a reason, and are audited. A finding's owner cannot lower its severity. An open critical finding can move to another task but cannot be unlinked. Findings are never deleted.
+
+## Status flows
+- **Task:** To do → In progress → In review → Done. One step back is allowed. Done can be reopened.
+- **Finding:** Open → In progress → Retest → Closed. Retest → In progress when it fails. Closed → Open when it returns.
+- **Project:** Active → Completed → Archived. Archived can be restored.
+- **Assessment:** Draft → Active → Completed. Findings can be added only while Active.
+
+A finding that turns out not to be a real problem needs its own ending. See Q3 in `decisions.md`.
+
+## Labels worked out by the API
+| Label | Rule |
+|---|---|
+| Blocked | The project has an open critical finding. |
+| At risk | Not blocked, and it has a late task or a date conflict. |
+| Late | An unfinished task whose end date has passed in the organization's time zone. |
+| Days short | Task end date minus finding due date. |
+
+## Needs attention today
+Shown in this order, each item once: critical findings; late tasks, with their most severe open finding; High findings with no task; findings waiting for a retest. Date conflicts have their own panel. A person sees only items they have access to.
+
+## Modules
+| Module | Milestone |
+|---|---|
+| Accounts, organizations, members, roles | 1 |
+| Projects, teams, tasks, comments, history | 2 |
+| Audit viewer, notifications, dashboards | 3 |
+| Assessments, findings, retests, map, reports | 4 |
+| Landing page, 3D, motion | 5 |
+| Hardening and release | 6 |
+
+## Not in version 1
+File uploads, single sign-on, real-time updates, a public API, billing, light theme, mobile apps, automated scanning.

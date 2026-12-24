@@ -1,0 +1,61 @@
+# Threat model
+
+**Security target:** OWASP ASVS 5.0 Level 2, which is 253 requirements (70 at Level 1 and 183 at Level 2). Some do not apply, such as WebRTC and OAuth. Milestone 6 records each as passed, failed or not applicable, with evidence. Until then we claim nothing.
+
+## What we protect
+1. Findings and evidence. They describe how to attack a customer's systems.
+2. The separation between organizations.
+3. The truth of a retest: who tested, what and when.
+4. The audit trail.
+5. Accounts and sessions.
+
+## Who might attack
+- A stranger on the internet.
+- A signed-in person from another organization.
+- A member who wants more access than their role gives.
+- Someone inside who wants a finding closed without fixing it.
+- Someone who has stolen a session or a password.
+
+## Boundaries
+Browser to web, web to API, API to database, API to email. Nothing from the browser is trusted, including ids, roles and hidden fields.
+
+## Threats
+M = milestone where the test must pass.
+
+| # | Threat | Defence | Test | ASVS | M |
+|---|---|---|---|---|---|
+| T1 | Reading another organization's data by changing an id | Scoped client, row-level security, composite keys | Every route with another organization's ids returns 404 | V8.2.2, V8.4.1 | 1 |
+| T2 | A query forgets the organization filter | Row-level security | An unfiltered query as the API's database user returns only one organization | V8.4.1 | 1 |
+| T3 | Member acts as manager | Permission declared per route | Permission matrix tests | V8.2.1, V8.3.1 | 1 |
+| T4 | Extra fields in the body change role or owner | Strict contracts | Unknown and forbidden fields rejected | V8.2.3, V15.3.3 | 1 |
+| T5 | Password guessing or stuffing | Rate limits, breached list, same answers | Sixth failure returns 429; same body for unknown email | V6.3.1, V6.2.12 | 1 |
+| T6 | Stolen or fixed session | Hashed ids, new id at sign-in, time limits, revocation | Old id returns 401 after sign-in, logout, reset, suspension | V7.2.4, V7.4.1, V7.4.2 | 1 |
+| T7 | Another site sends requests as the user | Origin, header and content-type checks | Request without each one is refused | V3.5.1 | 1 |
+| T8 | Reset link stolen or reused | One use, 10 minutes, hashed | Second use and late use fail | V6.4.3, V6.5.5 | 1 |
+| T9 | Password alone is enough to get in | Second factor (D14) | Sign-in without the code fails | V6.3.3 | 1 |
+| T10 | Script stored in a name, comment or finding | React escaping, no raw HTML, CSP | Script text shown as text; CSP header present | V3.4.3 | 1, 2, 4 |
+| T11 | Faking a retest under another name | Tester taken from the session | A `tester` field is rejected | V8.3.1 | 4 |
+| T12 | Retesting your own fix, or reassigning first | Involvement history (R5) | Owner, past owner, task owner and sender all get 403 | V8.2.2 | 4 |
+| T13 | Lowering severity to avoid evidence | R10: manager, reason, audit, not own | Owner gets 403; the change is audited | V8.2.3 | 4 |
+| T14 | Two requests race to close, reopen or archive | Row locks and versions | Parallel requests leave a valid state | V2.3.3 | 2, 4 |
+| T15 | Harmful evidence link | `https` only, opens with no referrer, never fetched by the server | `javascript:`, `data:` and `http:` rejected | none | 4 |
+| T16 | Editing the audit trail | Database rights, same transaction | Update and delete fail as the API's user; a failed audit write undoes the change | V16.4.2 | 1 |
+| T17 | Secrets in logs or Git | Logging allowlist, ignored `.env`, secret scan in CI | Known test secrets never appear in logs | V16.2.1 | 1 |
+| T18 | Vulnerable or malicious package | Lockfile, audit in CI, install scripts allowed by name only | CI fails on high severity | none | 1 |
+| T19 | Platform admin reads customer findings | The flag gives no tenant access, and the first admin's invitation can be repeated only until someone joins (D18) | Platform admin gets 404 on tenant routes; a repeat after joining is refused | V8.2.1 | 1 |
+| T20 | Avoiding the limits by claiming a different network address | The web app's start file replaces the address headers with the real one | Six guesses with six made-up addresses: the sixth gets 429 | V6.3.1 | 1 |
+| T21 | A removed admin returns with an invitation they sent earlier | Suspension or losing the admin role revokes the open invitations they sent | The old link gets 404 after both | V8.3.2 | 1 |
+| T22 | Someone with only the password keeps the owner out | Unfinished sessions have their own request limit and cannot end full ones; a new password clears the code limit | Twelve password-only sign-ins leave the owner signed in | V6.1.1 | 1 |
+| T23 | A name that carries a phishing message or passes for the platform | Names refuse links, line breaks, invisible characters and the product's name | `review.test.ts`, "names" | V2.2.1 | 1 |
+
+## Known limits
+- Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.
+- A database owner can still edit audit rows. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting, chosen in Milestone 6.
+- An organization with one person cannot close findings, because nobody else can retest.
+
+- A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The People page shows them.
+- An organization can restore someone it suspended and then end their sessions again. The audit trail shows it. The answer is letting people leave an organization, which is not planned yet.
+- An account that was created but never got an authenticator app can be finished by anyone who knows its password. The owner gets an email when an app is added.
+
+## Testing boundaries
+Security tests run only against local SentinelDesk. Automated scans use OWASP ZAP. Burp Suite testing is done by the project owner.

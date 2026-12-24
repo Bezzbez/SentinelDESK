@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SentinelDesk design prototype</title>
+<meta name="claude:search" content="Clickable design prototype for SentinelDesk, a workspace that links project tasks to the security findings they fix. A visitor scrolls through a 3D glass corridor, then sees what needs attention today, opens projects and findings, records a retest, and follows a map from project to affected system. Dark navy with electric blue and violet glass. All data is sample data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5l-8.2-4.7V7.2zM12 7.2l4.1 2.4v4.8L12 16.8l-4.1-2.4V9.6z"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M12 9.5v-5M14.2 13.3l4.3 2.5M9.8 13.3l-4.3 2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="20" cy="16.7" r="1.5"/><circle cx="4" cy="16.7" r="1.5"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 24 24"><path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-findings" viewBox="0 0 24 24"><path d="M12 3l7.500 2.800v5.700c0 4.500-3.100 7.900-7.500 9.500-4.400-1.600-7.500-5-7.500-9.500V5.800zM12 8.500v4M12 15.700v.1"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.500 3-5.500 6.200-5.500s5.600 2 6.200 5.500M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.500c2 .7 3.300 2.400 3.700 5"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.200"/><circle cx="5" cy="18" r="2.200"/><circle cx="13" cy="12" r="2.200"/><path d="M7 7.200l4.200 3.300M7 16.800l4.200-3.300M15.200 12H21M18.500 9.500 21 12l-2.500 2.500"/></symbol>
+  <symbol id="i-gap" viewBox="0 0 24 24"><path d="M4 5v14M20 5v14M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.300 2"/></symbol>
+  <!-- Map icons: small isometric objects on a lit platform -->
+  <symbol id="x-base" viewBox="0 0 64 64"><ellipse cx="32" cy="51" rx="25" ry="9.500" opacity=".55"/><ellipse cx="32" cy="50" rx="18" ry="6.500" fill="currentColor" fill-opacity=".25"/></symbol>
+  <symbol id="x-project" viewBox="0 0 64 64"><use href="#x-base"/><path d="M15 15l9 3 4 5 21 7v21l-34-11z" fill="#0c1a30"/><path d="M15 15l9 3 4 5 21 7v21l-34-11z" fill="currentColor" fill-opacity=".22"/><path d="M19 11l30 10v5M15 24l34 11"/></symbol>
+  <symbol id="x-task" viewBox="0 0 64 64"><use href="#x-base"/><path d="M17 11l30 10v29L17 40z" fill="#0c1a30"/><path d="M17 11l30 10v29L17 40z" fill="currentColor" fill-opacity=".18"/><path d="M23 27l5 7 10-7M24 19l16 5.300"/></symbol>
+  <symbol id="x-finding" viewBox="0 0 64 64"><use href="#x-base"/><path d="M32 5l14 21-14 24-14-24z" fill="#0c1a30"/><path d="M32 5l14 21-14 24-14-24z" fill="currentColor" fill-opacity=".45"/><path d="M18 26l14 6 14-6M32 5v45"/></symbol>
+  <symbol id="x-server" viewBox="0 0 64 64"><use href="#x-base"/><path d="M32 5l15 7v32l-15 7-15-7V12z" fill="#0c1a30"/><path d="M32 5l15 7v32l-15 7-15-7V12z" fill="currentColor" fill-opacity=".18"/><path d="M17 12l15 7 15-7M32 19v32M20.500 21l8 3.700M20.500 27l8 3.700M20.500 33l8 3.700"/></symbol>
+  <symbol id="x-web" viewBox="0 0 64 64"><use href="#x-base"/><path d="M13 11l38 9v24l-38-9z" fill="#0c1a30"/><path d="M13 11l38 9v24l-38-9z" fill="currentColor" fill-opacity=".18"/><path d="M13 18l38 9M32 40v9M24 47l16 4M17 15.500h.1M21 16.500h.1"/></symbol>
+  <symbol id="x-key" viewBox="0 0 64 64"><use href="#x-base"/><path d="M18 24l14-6 14 6v18l-14 8-14-8z" fill="#0c1a30"/><path d="M18 24l14-6 14 6v18l-14 8-14-8z" fill="currentColor" fill-opacity=".22"/><path d="M18 24l14 7 14-7M32 31v19M24 21v-7a8 8 0 0 1 16 0v7M25 35v5"/></symbol>
+  <symbol id="x-disk" viewBox="0 0 64 64"><use href="#x-base"/><path d="M16 14v29c0 4 7 7 16 7s16-3 16-7V14c0-4-7-7-16-7s-16 3-16 7z" fill="#0c1a30"/><path d="M16 14v29c0 4 7 7 16 7s16-3 16-7V14c0-4-7-7-16-7s-16 3-16 7z" fill="currentColor" fill-opacity=".18"/><path d="M16 14c0 4 7 7 16 7s16-3 16-7M16 24c0 4 7 7 16 7s16-3 16-7M16 34c0 4 7 7 16 7s16-3 16-7"/></symbol>
+  <symbol id="x-console" viewBox="0 0 64 64"><use href="#x-base"/><path d="M13 11l38 9v26l-38-9z" fill="#0c1a30"/><path d="M13 11l38 9v26l-38-9z" fill="currentColor" fill-opacity=".18"/><path d="M20 19l24 5.700M20 26l24 5.700M20 33l24 5.700M27 18.500v5M37 28v5M25 32v5"/></symbol>
+</svg>
+
+<!-- Landing -->
+<main id="v-home" class="view" hidden>
+  <div id="sky" aria-hidden="true"></div>
+  <header class="top">
+    <a href="#home"><img src="assets/wordmark.webp" width="900" height="141" alt="SentinelDesk, intelligent workspace and security operations"></a>
+    <a class="btn quiet" href="#sign-in">Sign in</a>
+  </header>
+  <section class="scene hero">
+    <div>
+      <h1>Projects and security findings in one workspace</h1>
+      <p>SentinelDesk connects the work your team plans with the security issues it has to fix.</p>
+      <p class="row"><a class="btn" href="#command">Open the command center</a><a class="btn quiet" href="#projects">See projects</a></p>
+      <small>Design prototype. All people, projects and findings are samples.</small>
+    </div>
+  </section>
+  <section class="scene">
+    <div>
+      <h2>Plan the work</h2>
+      <p>Projects, owners and deadlines sit on one timeline, so a late task is visible before it delays the next one.</p>
+      <div class="glass" id="h-work"></div>
+    </div>
+  </section>
+  <section class="scene">
+    <div>
+      <h2>See which finding blocks it</h2>
+      <p>Every finding points to the task that fixes it and the project that waits for it.</p>
+      <div class="glass" id="h-chain"></div>
+    </div>
+  </section>
+  <section class="scene">
+    <div>
+      <h2>Close it with proof</h2>
+      <p>A finding closes only when someone other than its owner retests it and records the result.</p>
+      <div class="glass" id="h-proof"></div>
+      <p class="row"><a class="btn" href="#command">Open the command center</a></p>
+    </div>
+  </section>
+</main>
+
+<!-- Sign in -->
+<main id="v-sign-in" class="view" hidden>
+  <div class="door">
+    <a href="#home"><img src="assets/wordmark.webp" width="900" height="141" alt="SentinelDesk home"></a>
+    <h1>Sign in to your workspace</h1>
+    <form id="door">
+      <label for="d-mail">Email</label>
+      <input id="d-mail" type="email" value="mara@halden.example" readonly>
+      <label for="d-org">Organization</label>
+      <input id="d-org" type="text" value="Halden Systems" readonly>
+      <button class="btn" type="submit">Enter the prototype</button>
+      <small>This page only shows the design. It asks for no password and signs nobody in.</small>
+    </form>
+  </div>
+</main>
+
+<!-- Application -->
+<div id="shell" class="view" hidden>
+  <nav aria-label="Main">
+    <a class="brand" href="#home" aria-label="SentinelDesk home"><svg><use href="#i-hex"/></svg><b>SentinelDesk</b></a>
+    <a href="#command"><svg><use href="#i-command"/></svg><span>Command center</span></a>
+    <a href="#projects"><svg><use href="#i-projects"/></svg><span>Projects</span></a>
+    <a href="#findings"><svg><use href="#i-findings"/></svg><span>Findings</span></a>
+    <a href="#map"><svg><use href="#i-map"/></svg><span>Map</span></a>
+    <a href="#people"><svg><use href="#i-people"/></svg><span>People</span></a>
+    <div class="me"><label for="me">Signed in as</label><select id="me"></select><small id="me-role"></small></div>
+  </nav>
+
+  <main>
+    <section id="v-command" hidden>
+      <header class="head"><h1>Needs attention today</h1><p>Sample data, dated 24 December 2026</p></header>
+      <div class="deck"><div id="c-now"></div><div class="side" id="c-side"></div></div>
+    </section>
+
+    <section id="v-projects" hidden>
+      <header class="head"><h1>Projects</h1><p id="p-count"></p></header>
+      <div class="bar">
+        <input id="p-q" type="search" placeholder="Search projects or people" aria-label="Search projects or people">
+        <div class="seg" id="p-tabs" role="group" aria-label="Which projects"></div>
+        <div class="seg end" role="group" aria-label="Layout"><button id="p-cards" type="button">Cards</button><button id="p-time" type="button">Timeline</button></div>
+      </div>
+      <div id="p-out"></div>
+    </section>
+    <section id="v-project" hidden></section>
+
+    <section id="v-findings" hidden>
+      <header class="head"><h1>Findings</h1><p>From three authorized assessments of Halden's own systems</p></header>
+      <div class="sevs" id="f-sev" role="group" aria-label="Filter by severity"></div>
+      <div class="bar">
+        <input id="f-q" type="search" placeholder="Search findings, projects or owners" aria-label="Search findings, projects or owners">
+        <select id="f-s" aria-label="Finding status"><option>All statuses</option><option>Open</option><option>In progress</option><option>Retest</option><option>Closed</option></select>
+      </div>
+      <div id="f-out"></div>
+    </section>
+    <section id="v-finding" hidden></section>
+
+    <section id="v-map" hidden>
+      <header class="head"><h1>What blocks what</h1><p>Open findings, from the project that waits to the system affected</p></header>
+      <div class="bar"><select id="m-p" aria-label="Project"></select><p id="m-say" aria-live="polite"></p></div>
+      <div class="scroll frame" tabindex="0" role="region" aria-label="Map of projects, tasks, findings and systems"><div id="map"></div></div>
+      <div id="m-sys" class="rings"></div>
+    </section>
+
+    <section id="v-people" hidden>
+      <header class="head"><h1>People</h1><p>Members of Halden Systems</p></header>
+      <div class="bar">
+        <input id="u-q" type="search" placeholder="Search people" aria-label="Search people">
+        <select id="u-s" aria-label="Role"><option>All roles</option><option>Admin</option><option>Manager</option><option>Member</option></select>
+      </div>
+      <div id="u-out"></div>
+    </section>
+  </main>
+</div>
+<p id="say" role="status"></p>
+
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
