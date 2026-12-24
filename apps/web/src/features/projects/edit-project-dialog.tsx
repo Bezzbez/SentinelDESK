@@ -35,10 +35,11 @@ export function EditProjectDialog({ project, opener, onClose, onFailure }: Props
   const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema,
     defaultValues: valuesOf(project),
-    send: (values) =>
+    version: project.version,
+    send: (values, version) =>
       call(projects.update, {
         params: { org, project: project.slug },
-        body: { ...values, version: project.version },
+        body: { ...values, version },
       }),
     onDone: (saved) => {
       putProject(client, org, saved);
@@ -46,7 +47,10 @@ export function EditProjectDialog({ project, opener, onClose, onFailure }: Props
       onClose();
     },
     onFailure,
-    newest: async () => valuesOf(await client.fetchQuery(projectQuery(org, project.slug))),
+    newest: async () => {
+      const now = await client.fetchQuery(projectQuery(org, project.slug));
+      return { values: valuesOf(now), version: now.version };
+    },
   });
   const { people, lead } = project;
   // Someone who was suspended can still be the lead until another person is chosen.

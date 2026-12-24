@@ -1,67 +1,25 @@
-import { expect, test, type Page } from '@playwright/test';
-import {
-  checkLayout,
-  createPlatformAdmin,
-  enterCode,
-  linkFor,
-  password,
-  setUp,
-  signIn,
-  watch,
-} from './helpers';
+import { expect, test } from '@playwright/test';
+import { checkLayout, createPeople, enterCode, invite, signIn } from './helpers';
 
 const tag = Date.now().toString(36);
 const mail = (who: string) => `${who}-${tag}@halden.example`;
 
 test('from an empty system to a working organization', async ({ browser }, info) => {
-  const problems: string[] = [];
-  const open = async (path: string): Promise<Page> => {
-    const page = await (await browser.newContext()).newPage();
-    watch(page, problems);
-    await page.goto(path);
-    return page;
-  };
+  const { problems, open, join, createOrganization } = createPeople(browser, 'Halden Systems');
   await checkLayout(await open('/sign-in'), 'sign-in', info);
-  const join = async (email: string, name: string) => {
-    const page = await open(await linkFor(email));
-    await expect(page.getByRole('heading', { name: 'Join Halden Systems' })).toBeVisible();
-    expect(page.url(), 'the token leaves the address bar').not.toContain('#');
-    await page.getByLabel('Your name').fill(name);
-    await page.getByLabel('Choose a password').fill(password);
-    await page.getByRole('button', { name: 'Create your account' }).click();
-    await expect(page).toHaveURL(/sign-in/);
-    await signIn(page, email);
-    return { page, app: await setUp(page) };
-  };
 
   // The first platform admin chooses a password from the link the command prints.
-  const platform = await open(createPlatformAdmin('Pat Platform', mail('pat')));
-  await platform.getByLabel('New password').fill(password);
-  await platform.getByRole('button', { name: 'Save the new password' }).click();
-  await signIn(platform, mail('pat'));
-  await setUp(platform);
-
-  await expect(platform.getByRole('heading', { name: 'Organizations', exact: true })).toBeVisible();
-  await platform.getByRole('button', { name: 'New organization' }).first().click();
-  await platform.getByLabel('Name', { exact: true }).fill('Halden Systems');
-  await platform.getByLabel('Address').fill(`halden-${tag}`);
-  await platform.getByLabel("First admin's email").fill(mail('mara'));
-  await platform.getByRole('button', { name: 'Create and invite' }).click();
+  const platform = await createOrganization(mail('pat'), `halden-${tag}`, mail('mara'));
   await expect(platform.getByText('Waiting for its first admin').first()).toBeVisible();
 
   // The organization's admin joins and invites a member.
   const mara = await join(mail('mara'), 'Mara Lindqvist');
-  await expect(mara.page).toHaveURL(new RegExp(`/o/halden-${tag}/people`));
-  await mara.page
-    .getByRole('button', { name: /^Invite/ })
-    .first()
-    .click();
-  await mara.page.getByLabel('Email').fill(mail('jun'));
-  await mara.page.getByRole('button', { name: 'Send the invitation' }).click();
-  await expect(mara.page.getByText(mail('jun')).first()).toBeVisible();
+  await mara.page.getByRole('link', { name: 'People' }).click();
+  await invite(mara.page, mail('jun'), /member/i);
 
   // A member sees names and roles, not emails, and has no controls.
   const jun = await join(mail('jun'), 'Jun Park');
+  await jun.page.getByRole('link', { name: 'People' }).click();
   await expect(jun.page.getByText('Mara Lindqvist').first()).toBeVisible();
   await expect(jun.page.getByText(mail('mara'))).toHaveCount(0);
   await expect(jun.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
@@ -112,6 +70,7 @@ test('from an empty system to a working organization', async ({ browser }, info)
   await expect(jun.page.getByText('Mara Lindqvist')).toHaveCount(0);
   await signIn(jun.page, mail('jun'));
   await enterCode(jun.page, jun.app);
+  await jun.page.getByRole('link', { name: 'People' }).click();
   await expect(jun.page.getByText(mail('mara')).first()).toBeVisible();
 
   // Signing out leaves nothing behind, neither with the back button nor with the address.

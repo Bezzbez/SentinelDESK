@@ -28,8 +28,9 @@ export function RenameTeamDialog({ team, opener, onClose }: Props) {
   const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema,
     defaultValues: { name: team.name },
-    send: ({ name }) =>
-      call(teams.rename, { params: { org, id: team.id }, body: { name, version: team.version } }),
+    version: team.version,
+    send: ({ name }, version) =>
+      call(teams.rename, { params: { org, id: team.id }, body: { name, version } }),
     onDone: ({ name }) => {
       refreshTeams(client, org);
       announce(`The team is now called ${name}.`);
@@ -37,8 +38,9 @@ export function RenameTeamDialog({ team, opener, onClose }: Props) {
     },
     onFailure: () => refreshTeams(client, org),
     newest: async () => {
-      const now = await client.fetchQuery(teamsQuery(org));
-      return { name: now.teams.find(({ id }) => id === team.id)?.name ?? team.name };
+      const { teams: all } = await client.fetchQuery(teamsQuery(org));
+      const { name, version } = all.find(({ id }) => id === team.id) ?? team;
+      return { values: { name }, version };
     },
   });
   return (

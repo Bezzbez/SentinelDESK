@@ -247,6 +247,25 @@ test('after a clash the typed text stays, the other change is shown and saving w
   });
 });
 
+test('an open form keeps its version when the page behind it loads a newer task', async () => {
+  let saved = task(1, { title: 'Old' });
+  const { requests } = renderTask('manager', {
+    [`GET ${address}`]: () => json(saved)(),
+    [`PATCH ${address}`]: clashed,
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit the task' }));
+  fireEvent.change(await screen.findByLabelText('Priority'), { target: { value: 'urgent' } });
+
+  saved = { ...saved, title: 'Theirs', version: 2 };
+  // What the browser says when someone comes back to this tab.
+  window.dispatchEvent(new Event('visibilitychange'));
+  await screen.findByText('Theirs');
+  press('Save the task');
+  await screen.findByText(/What you typed is still here/);
+  // With version 2 the API would have accepted the old title.
+  expect(requests.find(({ body }) => body)?.body).toMatchObject({ title: 'Old', version: 1 });
+});
+
 test('an end date before the start date is refused at the field, without asking the API', async () => {
   const { requests } = renderTask('manager', {});
   fireEvent.click(await screen.findByRole('button', { name: 'Edit the task' }));

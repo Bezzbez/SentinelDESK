@@ -194,10 +194,11 @@ function EditComment({ taskId, comment, body, onClose }: EditProps) {
   const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema: comments.add.body,
     defaultValues: { body },
-    send: (changed) =>
+    version: comment.version,
+    send: (changed, version) =>
       call(comments.edit, {
         params: { org, id: comment.id },
-        body: { ...changed, version: comment.version },
+        body: { ...changed, version },
       }),
     onDone: (saved) => {
       putComment(client, org, taskId, saved);
@@ -209,7 +210,7 @@ function EditComment({ taskId, comment, body, onClose }: EditProps) {
       await client.refetchQueries(commentsQuery(org, taskId));
       const pages = client.getQueryData(commentsQuery(org, taskId).queryKey)?.pages ?? [];
       const now = pages.flatMap((page) => page.comments).find(({ id }) => id === comment.id);
-      return { body: now?.body ?? '' };
+      return { values: { body: now?.body ?? '' }, version: now?.version ?? comment.version };
     },
   });
   const cancel = () => {

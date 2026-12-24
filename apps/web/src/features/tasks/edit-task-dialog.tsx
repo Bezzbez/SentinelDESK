@@ -62,10 +62,11 @@ function EditTaskForm({
   const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema: tasks.create.body,
     defaultValues: valuesOf(task),
-    send: (values) =>
+    version: task.version,
+    send: (values, version) =>
       call(tasks.update, {
         params: { org, id: task.id },
-        body: { ...values, version: task.version },
+        body: { ...values, version },
       }),
     onDone: (saved) => {
       putTask(client, org, saved);
@@ -73,7 +74,10 @@ function EditTaskForm({
       onClose();
     },
     onFailure,
-    newest: async () => valuesOf(await client.fetchQuery(taskQuery(org, task.id))),
+    newest: async () => {
+      const now = await client.fetchQuery(taskQuery(org, task.id));
+      return { values: valuesOf(now), version: now.version };
+    },
   });
 
   return (

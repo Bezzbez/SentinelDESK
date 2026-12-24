@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Browser, type Page, type TestInfo } from '@playwright/test';
 
 export const password = 'copper lantern over quiet water';
 
@@ -104,6 +104,64 @@ export function watch(page: Page, problems: string[]) {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
       problems.push(message.text());
   });
+}
+
+/** People of one test. Everyone has their own browser window, and `problems` collects every error. */
+export function createPeople(browser: Browser, organization: string) {
+  const problems: string[] = [];
+  const open = async (path: string): Promise<Page> => {
+    const page = await (await browser.newContext()).newPage();
+    watch(page, problems);
+    await page.goto(path);
+    return page;
+  };
+
+  /** From the invitation email to the first page of the organization. */
+  const join = async (email: string, name: string) => {
+    const page = await open(await linkFor(email));
+    await expect(page.getByRole('heading', { name: `Join ${organization}` })).toBeVisible();
+    expect(page.url(), 'the token leaves the address bar').not.toContain('#');
+    await page.getByLabel('Your name').fill(name);
+    await page.getByLabel('Choose a password').fill(password);
+    await page.getByRole('button', { name: 'Create your account' }).click();
+    await expect(page).toHaveURL(/sign-in/);
+    await signIn(page, email);
+    const app = await setUp(page);
+    await expect(page).toHaveURL(/\/o\/[\w-]+\/projects$/);
+    return { page, app };
+  };
+
+  /** A platform admin who has set everything up and created the organization. */
+  const createOrganization = async (platformAdmin: string, slug: string, firstAdmin: string) => {
+    const page = await open(createPlatformAdmin('Pat Platform', platformAdmin));
+    await page.getByLabel('New password').fill(password);
+    await page.getByRole('button', { name: 'Save the new password' }).click();
+    await signIn(page, platformAdmin);
+    await setUp(page);
+    await expect(page.getByRole('heading', { name: 'Organizations', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'New organization' }).first().click();
+    await page.getByLabel('Name', { exact: true }).fill(organization);
+    await page.getByLabel('Address').fill(slug);
+    await page.getByLabel("First admin's email").fill(firstAdmin);
+    await page.getByRole('button', { name: 'Create and invite' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    return page;
+  };
+
+  return { problems, open, join, createOrganization };
+}
+
+/** Starts on the People page. */
+export async function invite(page: Page, email: string, role: RegExp) {
+  await page
+    .getByRole('button', { name: /^Invite/ })
+    .first()
+    .click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('radio', { name: role }).check();
+  await page.getByRole('button', { name: 'Send the invitation' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText(email).first()).toBeVisible();
 }
 
 /** docs/design-system.md, "Widths to support". Keeps a picture of each for people to look at. */

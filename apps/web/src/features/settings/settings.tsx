@@ -74,10 +74,11 @@ function EditOrganization({ organization }: { organization: Organization }) {
   const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema,
     defaultValues: { name: organization.name, timeZone: organization.timeZone },
-    send: (changes) =>
+    version: organization.version,
+    send: (changes, version) =>
       call(organizations.update, {
         params: { org },
-        body: { ...changes, version: organization.version },
+        body: { ...changes, version },
       }),
     onDone: (saved) => {
       client.setQueryData(organizationQuery(org).queryKey, saved);
@@ -86,8 +87,8 @@ function EditOrganization({ organization }: { organization: Organization }) {
       announce('Settings saved.');
     },
     newest: async () => {
-      const { name, timeZone } = await client.fetchQuery(organizationQuery(org));
-      return { name, timeZone };
+      const { name, timeZone, version } = await client.fetchQuery(organizationQuery(org));
+      return { values: { name, timeZone }, version };
     },
   });
 

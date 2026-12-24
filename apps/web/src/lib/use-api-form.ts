@@ -8,11 +8,17 @@ import type { ApiFailure } from './api';
 interface Options<Values extends FieldValues, Checked extends FieldValues, Result> {
   schema: z.ZodType<Checked, Values>;
   defaultValues: DefaultValues<Values>;
-  send: (values: Checked) => Promise<Result>;
+  /** `version` is the one below, or a newer one after the person has seen what changed. */
+  send: (values: Checked, version: number) => Promise<Result>;
   onDone: (result: Result, values: Checked) => void;
   onFailure?: (failure: ApiFailure) => void;
-  /** Loads what is saved now. For forms that send a version, which someone else may change first. */
-  newest?: () => Promise<Values>;
+  /**
+   * Of the record these values come from. The page behind the form may load a newer one at any time,
+   * so the form keeps its own: old values sent with a new version would undo someone's work.
+   */
+  version?: number;
+  /** Loads what is saved now, after someone else saved first. */
+  newest?: () => Promise<{ values: Values; version: number }>;
   /** Set on forms that work without a session. */
   visitor?: boolean;
 }
@@ -35,6 +41,7 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
   send,
   onDone,
   onFailure,
+  version: openedWith = 0,
   newest,
   visitor,
 }: Options<Values, Checked, Result>) {
@@ -43,31 +50,37 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
     defaultValues,
   });
 
+  const [version, setVersion] = useState(openedWith);
   /** What someone else saved since this form was opened. */
   const [theirs, setTheirs] = useState<Partial<Values>>({});
-  const takeNewest = async (load: () => Promise<Values>) => {
+  const takeNewest = async (load: NonNullable<typeof newest>) => {
     const before = form.formState.defaultValues as Partial<Values>;
-    const saved = await load();
+    const { values: saved, version: now } = await load();
+    setVersion(now);
     const changed = Object.entries(saved).filter(([name, value]) => value !== before[name]);
     setTheirs((earlier) => ({ ...earlier, ...Object.fromEntries(changed) }));
     form.reset(saved, { keepDirtyValues: true, keepErrors: true });
   };
 
   const mutation = useMutation({
-    mutationFn: send,
+    mutationFn: (values: Checked) => send(values, version),
     onSuccess: (result, values) => {
       setTheirs({});
+      // For forms that stay open.
+      if (result && typeof result === 'object' && 'version' in result)
+        setVersion(Number(result.version));
       onDone(result, values);
     },
-    onError: (failure) => {
+    onError: async (failure) => {
       const known = Object.entries(failure.fields).filter(([name]) => name in defaultValues);
       known.forEach(([name, message], index) =>
         form.setError(name as Path<Values>, { type: 'api', message }, { shouldFocus: index === 0 }),
       );
       if (failure.code === clash && newest) {
+        // The form stays busy until the other change is on screen, so nobody saves without seeing it.
+        // When this fails too, saving again is refused and asks once more.
+        await takeNewest(newest).catch(() => undefined);
         form.setError('root.api', { message: clashWords });
-        // When this fails too, the message above still stands and saving again asks once more.
-        takeNewest(newest).catch(() => undefined);
       } else if (!known.length) form.setError('root.api', { message: failure.message });
       onFailure?.(failure);
     },
