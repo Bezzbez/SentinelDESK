@@ -1,5 +1,5 @@
 import type { Role } from '@sentineldesk/contracts';
-import type { Prisma } from '@sentineldesk/database';
+import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { conflict, notAllowed, notFound } from '../../core/errors';
 import { can, type Permission } from '../../core/permissions';
 import type { InOrganization } from '../../core/route';
@@ -35,6 +35,43 @@ export const canSeeProject = (projectId: string): Prisma.MembershipWhereInput =>
     { teams: { some: { team: { projects: { some: { projectId } } } } } },
   ],
 });
+
+interface Owned {
+  ownerId: string;
+  projectId: string;
+}
+
+/**
+ * Tells whether the owner of a task on this page can still see its project. The same rule as
+ * canSeeProject, which asks about one project and would be slow for a page with a hundred.
+ */
+export async function ownersWithAccess(db: TenantDb, organizationId: string, tasks: Owned[]) {
+  const onPage = {
+    where: { projectId: { in: tasks.map((task) => task.projectId) } },
+    select: { projectId: true },
+  };
+  const owners = await db.membership.findMany({
+    where: {
+      organizationId,
+      id: { in: tasks.map((task) => task.ownerId) },
+      status: 'active',
+      user: { status: 'active' },
+    },
+    select: {
+      id: true,
+      role: true,
+      projects: onPage,
+      teams: { select: { team: { select: { projects: onPage } } } },
+    },
+  });
+  const byId = new Map(owners.map((owner) => [owner.id, owner]));
+  return ({ ownerId, projectId }: Owned) => {
+    const owner = byId.get(ownerId);
+    if (!owner) return false;
+    const links = [...owner.projects, ...owner.teams.flatMap(({ team }) => team.projects)];
+    return owner.role === 'admin' || links.some((link) => link.projectId === projectId);
+  };
+}
 
 /** Read again inside the transaction: the role may have changed since the request began. */
 export async function currentCaller({

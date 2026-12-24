@@ -228,7 +228,7 @@ export const tasks = {
       /** A member's id, or "me". */
       owner: z.union([z.literal('me'), Id]).optional(),
       status: TaskStatus.optional(),
-      /** true leaves out tasks that are done. */
+      /** true leaves out tasks that are done, and those of projects that have ended. */
       unfinished: z.stringbool().optional(),
       priority: Priority.optional(),
       late: z.stringbool().optional(),
@@ -300,7 +300,8 @@ const CommentText = longText(5_000).refine((text) => text !== '', 'Write somethi
 
 export const Comment = z.strictObject({
   id: Id,
-  author: Person,
+  /** Without `active`: a comment does not tell members who was suspended. */
+  author: Person.omit({ active: true }),
   /** null when it was deleted. */
   body: z.string().nullable(),
   createdAt: Timestamp,
