@@ -32,6 +32,8 @@ A lint rule enforces the last column.
 - `repository.ts`: queries, only through the scoped client.
 - `*.test.ts`: next to the code.
 
+Projects, tasks and comments are reached only through `src/modules/projects/access.ts`. It decides who sees a project, and answers 404 before 403.
+
 A module calls another module's service, never its repository. Rules that span tasks and findings (R1 to R10) live in one place, `src/modules/links`, so both sides obey the same code.
 
 ## Request path

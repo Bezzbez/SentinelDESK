@@ -57,7 +57,7 @@ Milestone 1 confirms that they build together before anything is built on them.
 
 **D16. "Last sign-in" is per person, not per organization.** Sessions are shared, so an admin may see that someone was active while they worked in another organization. It never says where. *Why:* one sign-in serves all of a person's organizations.
 
-**D17. Members do not see suspended people** in the members list. Admins and managers do, with their status.
+**D17. Members do not see suspended people** in the lists of members, teams and project members. Admins and managers do, with their status. A suspended project lead or task owner stays visible to everyone who sees the project, marked, because their work still needs someone (D27).
 
 **D18. Platform admins get an Organizations page in Milestone 1.** They can create, suspend and restore organizations, and send the first admin's invitation again only until someone joins. *Why:* an expired first invitation would leave an organization stuck, but inviting an admin later would let a platform admin into a customer's data.
 

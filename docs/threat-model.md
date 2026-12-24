@@ -47,12 +47,15 @@ M = milestone where the test must pass.
 | T21 | A removed admin returns with an invitation they sent earlier | Suspension or losing the admin role revokes the open invitations they sent | The old link gets 404 after both | V8.3.2 | 1 |
 | T22 | Someone with only the password keeps the owner out | Unfinished sessions have their own request limit and cannot end full ones; a new password clears the code limit | Twelve password-only sign-ins leave the owner signed in | V6.1.1 | 1 |
 | T23 | A name that carries a phishing message or passes for the platform | Names refuse links, line breaks, invisible characters and the product's name | `review.test.ts`, "names" | V2.2.1 | 1 |
+| T24 | A manager adds themself to a team to see projects hidden from them | Only admins and managers already in a team can change it, checked again after the row is locked (D26) | `teams.test.ts`: a manager in no team gets 403 on every change, also when removed while waiting | V8.2.2, V8.3.1 | 2 |
+| T25 | Lists, filters or page links tell someone that a hidden project exists | One visibility rule, `projects/access.ts`, for every project, task and comment; made-up cursors are refused | Project and task list tests as someone outside the project | V8.2.2 | 2 |
 
 ## Known limits
 - Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.
 - A database owner can still edit audit rows. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting, chosen in Milestone 6.
 - An organization with one person cannot close findings, because nobody else can retest.
 
+- Project addresses are numbered when a name is taken. A manager who creates "Acme" and gets `acme-2` learns that another project has that address, but nothing else about it.
 - A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The People page shows them.
 - An organization can restore someone it suspended and then end their sessions again. The audit trail shows it. The answer is letting people leave an organization, which is not planned yet.
 - An account that was created but never got an authenticator app can be finished by anyone who knows its password. The owner gets an email when an app is added.

@@ -61,10 +61,15 @@ erDiagram
 - **People references** such as owner, lead and tester point to `membership`, not `user`. An owner is therefore always in the same organization.
 - **Finding numbers** count up per organization and are shown as `SD-106`.
 - **Cycle** starts at 1 and rises each time a closed finding is reopened. R5 checks involvement in the current cycle.
+- **Project addresses** (`slug`) are made from the first name and never change, so links keep working after a rename.
+- **Deleted comments** keep their row and place, but the text is emptied.
+- **Names** sort by the `und-x-icu` collation, so é comes next to e.
 - **Names in audit rows** are copied, so history stays readable if someone is renamed.
 
 ## Rules the database enforces
 - `starts_on <= ends_on` on tasks and assessments.
+- A task has a `done_at` exactly when its status is done.
+- A deleted comment has no text.
 - A closed finding must have a `closing_retest_id`, subject to Q3 in `decisions.md`.
 - A passed retest with `severity_at_test` of critical or high must have an `evidence_url`.
 - `evidence_url` starts with `https://`.
