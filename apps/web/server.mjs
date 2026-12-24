@@ -1,0 +1,52 @@
+// Starts the built web app. Next keeps an X-Forwarded-For header that a visitor made up, and the
+// API limits sign-in attempts by that address, so this file always replaces it with the real one.
+import { createServer } from 'node:http';
+import { isIP } from 'node:net';
+import next from 'next';
+
+const port = Number(process.env.PORT ?? 3000);
+/** How many proxies of yours stand in front of this server, such as a load balancer. */
+const proxies = Number(process.env.TRUSTED_PROXIES ?? 0);
+if (!Number.isInteger(proxies) || proxies < 0)
+  throw new Error('TRUSTED_PROXIES must be 0 or more.');
+
+/** Each proxy adds one address on the right. Anything further left came from the visitor. */
+export function visitorAddress(header, peer, trusted) {
+  if (!trusted) return peer;
+  const hops = String(header ?? '')
+    .split(',')
+    .map((hop) => hop.trim())
+    .filter(Boolean);
+  return plainAddress(hops.at(-trusted) ?? '') ?? peer;
+}
+
+/** Some load balancers add the port, which changes with every connection. */
+function plainAddress(text) {
+  const address = /^\[(.+)\](:\d+)?$/.exec(text)?.[1] ?? /^([\d.]+):\d+$/.exec(text)?.[1] ?? text;
+  return isIP(address) ? address : undefined;
+}
+
+/** Replaces everything a visitor could claim about where a request came from. */
+export function cleanHeaders(req) {
+  req.headers['x-forwarded-for'] = visitorAddress(
+    req.headers['x-forwarded-for'],
+    req.socket.remoteAddress ?? '',
+    proxies,
+  );
+  for (const name of ['forwarded', 'x-real-ip', 'x-forwarded-host', 'x-forwarded-proto'])
+    delete req.headers[name];
+}
+
+if (import.meta.main) {
+  const server = createServer();
+  const app = next({ dev: false, dir: import.meta.dirname, port, httpServer: server });
+  const handle = app.getRequestHandler();
+  await app.prepare();
+  server.on('request', (req, res) => {
+    cleanHeaders(req);
+    void handle(req, res);
+  });
+  // Next answers these itself, so the headers must be clean before it sees them.
+  server.prependListener('upgrade', cleanHeaders);
+  server.listen(port, () => process.stdout.write(`Web app ready on http://localhost:${port}\n`));
+}

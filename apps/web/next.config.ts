@@ -1,0 +1,31 @@
+import type { NextConfig } from 'next';
+
+const apiOrigin = process.env.API_ORIGIN ?? 'http://127.0.0.1:4000';
+
+const config: NextConfig = {
+  // Lets two builds run next to each other.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  transpilePackages: ['@sentineldesk/contracts'],
+  poweredByHeader: false,
+  // The project has its own instructions in CLAUDE.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  // One origin for the browser: docs/decisions.md, D5.
+  rewrites: async () => [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }],
+  // The Content Security Policy needs a new nonce per request, so it is in src/proxy.ts.
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [
+        // Browsers ignore this one on http, so it does not affect local work.
+        { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      ],
+    },
+  ],
+};
+
+export default config;

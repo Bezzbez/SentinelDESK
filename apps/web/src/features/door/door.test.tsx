@@ -1,0 +1,178 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { failure, empty, json, renderPage } from '@/test/render';
+import { InvitationPage } from './invitation';
+import { ResetPassword } from './reset-password';
+import { SetupStep } from './setup-step';
+import { SignIn } from './sign-in';
+
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => {
+  const router = { replace, push: vi.fn() };
+  return { useRouter: () => router };
+});
+
+beforeEach(() => replace.mockReset());
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
+
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const token = 'a'.repeat(43);
+const someone = (stage: string) => ({
+  stage,
+  user: {
+    id: '3f0e6c1e-7f0b-4c43-9d53-0a3f5b1f2c11',
+    name: 'Leo Brandt',
+    email: 'leo@halden.example',
+    isPlatformAdmin: false,
+  },
+  organizations: [],
+});
+
+test('sign in: checks the fields first, ties errors to them and sends nothing', async () => {
+  const { requests } = renderPage(<SignIn />, {});
+  type('Email', 'not an email');
+  press('Sign in');
+  const email = screen.getByLabelText('Email');
+  await waitFor(() => expect(email.getAttribute('aria-invalid')).toBe('true'));
+  expect(email.getAttribute('aria-describedby')).toContain(
+    screen.getByText('Enter a valid email address.').closest('p')?.id,
+  );
+  expect(requests).toEqual([]);
+});
+
+test('sign in: a wrong password is explained, empties the password and stays here', async () => {
+  const { leave } = renderPage(<SignIn />, {
+    'POST /auth/sign-in': failure(401, 'WRONG_SIGN_IN', "That doesn't match."),
+  });
+  type('Email', 'leo@halden.example');
+  type('Password', 'wrong');
+  press('Sign in');
+  await screen.findByText("That doesn't match.");
+  expect(screen.getByLabelText<HTMLInputElement>('Password').value).toBe('');
+  expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('leo@halden.example');
+  expect(leave).not.toHaveBeenCalled();
+});
+
+test('sign in: goes to the step the API names and drops data of the last person', async () => {
+  const { client, requests } = renderPage(<SignIn />, {
+    'POST /auth/sign-in': json({ stage: 'code' }),
+  });
+  client.setQueryData(['organization'], 'private');
+  type('Email', ' Leo@Halden.example ');
+  type('Password', ' spaces stay ');
+  press('Sign in');
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in/code'));
+  expect(requests[0]?.body).toEqual({ email: 'leo@halden.example', password: ' spaces stay ' });
+  expect(client.getQueryData(['organization'])).toBeUndefined();
+});
+
+test('set-up: recovery codes stay until the person says they are saved', async () => {
+  renderPage(<SetupStep />, {
+    'GET /me': json(someone('setup')),
+    'POST /auth/setup': json({ secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/x?secret=J' }),
+    'POST /auth/setup/confirm': json({ recoveryCodes: ['ABCDE-FGHJK', 'LMNPQ-RSTUV'] }),
+  });
+  await screen.findByText('JBSW Y3DP EHPK 3PXP');
+  type('6-digit code', '123 456');
+  press('Confirm the app');
+  await screen.findByText('ABCDE-FGHJK');
+
+  press('Open your workspace');
+  await screen.findByText('Save the codes first, then tick this box.');
+  expect(replace).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByLabelText('I saved these codes in a safe place'));
+  press('Open your workspace');
+  expect(replace).toHaveBeenCalledWith('/');
+});
+
+test('reset: sends the token from the address, and shows why a password is refused', async () => {
+  window.history.replaceState(null, '', `/reset#${token}`);
+  let answer = failure(400, 'INVALID', 'Check it.', { password: 'This one is too common.' });
+  const { requests } = renderPage(<ResetPassword />, {
+    'POST /auth/password-reset/confirm': () => answer(),
+  });
+  expect(window.location.hash).toBe('');
+  type('New password', 'password1234');
+  press('Save the new password');
+  await screen.findByText('This one is too common.');
+
+  answer = empty;
+  type('New password', 'four quiet green lamps');
+  press('Save the new password');
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in?from=reset'));
+  expect(requests.at(-1)?.body).toEqual({ token, password: 'four quiet green lamps' });
+});
+
+test('reset: without a token there is a way to get a new link', () => {
+  renderPage(<ResetPassword />, {});
+  expect(screen.getByRole('link', { name: 'Send a new link' }).getAttribute('href')).toBe(
+    '/forgot-password',
+  );
+});
+
+const invitation = (hasAccount: boolean) =>
+  json({ organization: 'Halden Systems', email: 'leo@halden.example', role: 'member', hasAccount });
+
+test('invitation: a new person sets a name and password, then signs in', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  const { requests } = renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(false),
+    'POST /auth/invitation/accept': json({ slug: 'halden' }),
+  });
+  await screen.findByRole('heading', { name: 'Join Halden Systems' });
+  type('Your name', 'Leo Brandt');
+  type('Choose a password', 'four quiet green lamps');
+  press('Create your account');
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in?from=joined'));
+  expect(requests.at(-1)?.body).toEqual({
+    token,
+    name: 'Leo Brandt',
+    password: 'four quiet green lamps',
+  });
+});
+
+test('invitation: someone signed out keeps it only for the sign-in, then joins', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(true),
+    'GET /me': failure(401, 'SIGNED_OUT', 'Sign in to continue.'),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in to join' }));
+  expect(window.sessionStorage.length).toBe(1);
+  cleanup();
+
+  const { requests } = renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(true),
+    'GET /me': json(someone('full')),
+    'POST /auth/invitation/accept': json({ slug: 'halden' }),
+  });
+  expect(window.sessionStorage.length).toBe(0);
+  fireEvent.click(await screen.findByRole('button', { name: 'Join Halden Systems' }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/o/halden/people'));
+  expect(requests.at(-1)?.body).toEqual({ token });
+});
+
+test('invitation: an account made meanwhile leads to signing in, not to an error', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  let hasAccount = false;
+  const { leave } = renderPage(<InvitationPage />, {
+    'POST /auth/invitation': () => invitation(hasAccount)(),
+    'GET /me': failure(401, 'SIGNED_OUT', 'Sign in to continue.'),
+    'POST /auth/invitation/accept': () => {
+      hasAccount = true;
+      return failure(401, 'SIGN_IN_TO_ACCEPT', 'This email already has an account.')();
+    },
+  });
+  await screen.findByLabelText('Your name');
+  type('Your name', 'Leo Brandt');
+  type('Choose a password', 'four quiet green lamps');
+  press('Create your account');
+  await screen.findByRole('button', { name: 'Sign in to join' });
+  expect(leave).not.toHaveBeenCalled();
+});

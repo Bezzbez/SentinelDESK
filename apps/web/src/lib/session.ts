@@ -1,0 +1,53 @@
+import { auth, me, type Me } from '@sentineldesk/contracts';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { call } from './api';
+import { forgetInvitation } from './kept-invitation';
+import { peoplePath, platformPath, stagePath } from './paths';
+import { leaveTo } from './query-client';
+
+export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => call(me.get) });
+
+/** The signed-in person. Without a session this leads to the sign-in page. */
+export const useMe = () => useQuery({ ...meQuery, meta: {} });
+/** The same, for pages that also work without a session. */
+export const useVisitor = () => useQuery({ ...meQuery, meta: { visitor: true } });
+
+/** Where someone belongs right now, or null when they have no organization yet. */
+export function homeFor({ stage, user, organizations }: Me): string | null {
+  if (stage !== 'full') return stagePath[stage];
+  const first = organizations[0];
+  if (first) return peoplePath(first.slug);
+  return user.isPlatformAdmin ? platformPath : null;
+}
+
+const channelName = 'sentineldesk.session';
+
+export function useSignOut(onLeft?: () => void) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(auth.signOut),
+    onSuccess: () => {
+      client.clear();
+      forgetInvitation();
+      onLeft?.();
+      const channel = new BroadcastChannel(channelName);
+      channel.postMessage('signed-out');
+      channel.close();
+      leaveTo('/sign-in?from=signed-out');
+    },
+  });
+}
+
+/** Signing out in one tab also empties the others. */
+export function useSignOutElsewhere() {
+  const client = useQueryClient();
+  useEffect(() => {
+    const channel = new BroadcastChannel(channelName);
+    channel.onmessage = () => {
+      client.clear();
+      leaveTo('/sign-in?from=signed-out');
+    };
+    return () => channel.close();
+  }, [client]);
+}

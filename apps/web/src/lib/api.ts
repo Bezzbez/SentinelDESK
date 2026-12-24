@@ -1,0 +1,96 @@
+import {
+  ApiError,
+  type BodyInput,
+  type Endpoint,
+  type ParamsInput,
+  type ResponseOf,
+} from '@sentineldesk/contracts';
+
+/** Every way a call can fail, in one shape the pages can show. */
+export class ApiFailure extends Error {
+  constructor(
+    /** 0 when no answer arrived. */
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly fields: Readonly<Record<string, string>> = {},
+    readonly requestId?: string,
+  ) {
+    super(message);
+    this.name = 'ApiFailure';
+  }
+}
+
+const timeLimit = 20_000;
+
+const unreachable = () =>
+  new ApiFailure(
+    0,
+    'NETWORK',
+    "We can't reach SentinelDesk. Check your connection, then try again.",
+  );
+const unexpected = (status: number) =>
+  new ApiFailure(status, 'UNEXPECTED', 'Something went wrong on our side. Try again in a moment.');
+const notFound = () => new ApiFailure(404, 'NOT_FOUND', "We couldn't find that.");
+
+type Part<E, K extends string, V> =
+  E extends Record<K, unknown> ? Record<K, V> : Partial<Record<K, undefined>>;
+type Input<E> = Part<E, 'params', ParamsInput<E>> & Part<E, 'body', BodyInput<E>>;
+type Args<E> = E extends { params: unknown } | { body: unknown } ? [input: Input<E>] : [];
+
+/** Calls the API. Always throws an ApiFailure when it does not work. */
+export function call<E extends Endpoint>(endpoint: E, ...args: Args<E>): Promise<ResponseOf<E>> {
+  const [input = {}]: [input?: Parameters<typeof send>[1]] = args;
+  return send(endpoint, input) as Promise<ResponseOf<E>>;
+}
+
+async function send(endpoint: Endpoint, input: { params?: unknown; body?: unknown }) {
+  const writes = endpoint.method !== 'GET';
+  const url = `/api/v1${fillPath(endpoint, input.params)}`;
+
+  let answer: Response;
+  try {
+    answer = await fetch(url, {
+      method: endpoint.method,
+      headers: {
+        Accept: 'application/json',
+        'X-SentinelDesk': '1',
+        ...(writes && { 'Content-Type': 'application/json' }),
+      },
+      ...(writes && { body: JSON.stringify(input.body ?? {}) }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeLimit),
+    });
+  } catch {
+    throw unreachable();
+  }
+
+  if (!answer.ok) throw await readFailure(answer);
+  if (!endpoint.response) return undefined;
+  const result = endpoint.response.safeParse(await readJson(answer));
+  if (!result.success) throw unexpected(answer.status);
+  return result.data;
+}
+
+/** Checked first, so that an address typed by hand can never reach a different route. */
+function fillPath({ path, params }: Endpoint, values: unknown) {
+  if (!params) return path;
+  const checked = params.safeParse(values);
+  if (!checked.success) throw notFound();
+  const known = new Map(Object.entries(checked.data as Record<string, string>));
+  return path.replace(/:(\w+)/g, (_match, name: string) =>
+    encodeURIComponent(known.get(name) ?? ''),
+  );
+}
+
+async function readFailure(answer: Response) {
+  const result = ApiError.safeParse(await readJson(answer));
+  if (result.success) {
+    const { code, message, fields, requestId } = result.data.error;
+    return new ApiFailure(answer.status, code, message, fields, requestId);
+  }
+  // Not from the API: usually the proxy saying that the API is not running.
+  return unexpected(answer.status);
+}
+
+const readJson = (answer: Response): Promise<unknown> => answer.json().catch(() => undefined);

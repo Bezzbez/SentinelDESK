@@ -1,0 +1,126 @@
+@import 'tailwindcss';
+
+/* docs/design-system.md. The default palette is removed so that only these colors exist. */
+@theme {
+  --color-*: initial;
+  --color-bg: #080d18;
+  --color-panel: #0d1626;
+  --color-navy: #111d32;
+  --color-line: #22314d;
+  --color-field: #5b7199;
+  --color-ink: #e8effa;
+  --color-soft: #9db0cd;
+  --color-blue: #38bdf8;
+  --color-violet: #a78bfa;
+
+  --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --font-head: 'Montserrat Variable', 'Segoe UI', sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-xl: 1.25rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.15;
+
+  --radius-lg: 8px;
+  --radius-xl: 14px;
+
+  /* The sidebar becomes a bottom bar at 860 px and below. */
+  --breakpoint-md: 861px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+  }
+  body {
+    @apply bg-bg font-sans text-base text-ink antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-head font-semibold text-balance;
+  }
+  button:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+  /* Headings take focus after a step change so that they are read out. They are not controls. */
+  h1:focus,
+  h2:focus {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The lit blue-to-violet edge, for the one or two most important panels on a page. */
+@utility lit {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(165deg, var(--color-navy), var(--color-panel) 60%) padding-box,
+    linear-gradient(
+        135deg,
+        rgb(56 189 248 / 0.7),
+        var(--color-line) 38% 62%,
+        rgb(167 139 250 / 0.7)
+      )
+      border-box;
+}
+
+/* Sign-in pages: the crystal hall. Beside the text when there is room, above it on phones. */
+@utility hall {
+  background:
+    linear-gradient(rgb(8 13 24 / 0.35), var(--color-bg) 21rem),
+    url('/brand/crystal-hall-phone.webp') 50% 0 / max(100%, 23rem) auto no-repeat,
+    var(--color-bg);
+
+  @media (width > 760px) {
+    background:
+      linear-gradient(90deg, var(--color-bg) 18rem, rgb(8 13 24 / 0.82) 32rem, transparent 56rem),
+      url('/brand/crystal-hall.webp') 72% 50% / cover no-repeat,
+      var(--color-bg);
+  }
+}
+
+@utility empty-art {
+  background: url('/brand/panels.webp') center / cover;
+  mask: radial-gradient(closest-side, #000 60%, transparent);
+}
+
+/* Appears only when loading takes long enough to notice. */
+@utility animate-late {
+  animation: late 0.2s 0.2s both;
+}
+@utility animate-breathe {
+  animation: breathe 1.6s ease-in-out infinite;
+}
+@utility animate-rise {
+  animation: rise 0.16s ease-out;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

@@ -1,0 +1,70 @@
+import type { Member } from '@sentineldesk/contracts';
+import { Avatar } from '@/components/avatar';
+import { Suspended } from '@/components/suspended';
+import { Cell, Row, Table } from '@/components/ui/table';
+import { moment, roleName } from '@/lib/format';
+import { useOrganization } from '../shell/organization';
+import type { MemberAction } from './member-dialog';
+import { MemberMenu } from './member-menu';
+
+interface Props {
+  members: Member[];
+  onAction: (member: Member, action: MemberAction, trigger: HTMLElement | null) => void;
+}
+
+export function MembersTable({ members, onAction }: Props) {
+  const { role, membershipId } = useOrganization();
+  // The API sends the details only to people who may see them.
+  const detailed = members.some(({ status }) => status !== undefined);
+  const admin = role === 'admin';
+  const columns = [
+    'Name',
+    'Role',
+    ...(detailed ? ['Last sign-in', 'Status'] : []),
+    ...(admin ? ['Actions'] : []),
+  ];
+
+  return (
+    <Table label="Members" columns={columns}>
+      {members.map((member) => (
+        <Row key={member.id}>
+          <Cell>
+            <div className="flex items-center gap-3">
+              <Avatar name={member.name} />
+              <div className="min-w-0 leading-snug">
+                <span className="font-medium wrap-anywhere">{member.name}</span>
+                {member.id === membershipId && <span className="text-soft"> (you)</span>}
+                {member.email && (
+                  <span className="block text-xs wrap-anywhere text-soft">{member.email}</span>
+                )}
+              </div>
+            </div>
+          </Cell>
+          <Cell label="Role">{roleName[member.role]}</Cell>
+          {detailed && (
+            <>
+              <Cell label="Last sign-in" className="sm:whitespace-nowrap">
+                {member.status === 'suspended'
+                  ? 'Not shown'
+                  : member.lastSeenAt
+                    ? moment(member.lastSeenAt)
+                    : 'Never'}
+              </Cell>
+              <Cell label="Status">{member.status === 'suspended' ? <Suspended /> : 'Active'}</Cell>
+            </>
+          )}
+          {admin && (
+            <Cell className="w-0 max-sm:w-auto max-sm:pt-2">
+              {member.id !== membershipId && (
+                <MemberMenu
+                  member={member}
+                  onAction={(action, trigger) => onAction(member, action, trigger)}
+                />
+              )}
+            </Cell>
+          )}
+        </Row>
+      ))}
+    </Table>
+  );
+}

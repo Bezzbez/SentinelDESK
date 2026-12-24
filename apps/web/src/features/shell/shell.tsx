@@ -1,0 +1,58 @@
+'use client';
+
+import type { Me } from '@sentineldesk/contracts';
+import { useParams } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
+import { Go } from '@/components/go';
+import { LoadProblem } from '@/components/load-problem';
+import { Loading } from '@/components/loading';
+import { useMe, useSignOutElsewhere } from '@/lib/session';
+import { BottomBar, Sidebar, TopBar } from './navigation';
+
+/** The frame of every work page. */
+export function Shell({ children }: { children: ReactNode }) {
+  const me = useMe();
+  useSignOutElsewhere();
+
+  if (me.isPending)
+    return <Loading what="Opening your workspace" className="min-h-dvh content-center" />;
+  if (!me.data)
+    return (
+      <main className="p-6">
+        <h1 className="sr-only">SentinelDesk</h1>
+        <LoadProblem failure={me.error} retry={me.refetch} />
+      </main>
+    );
+  if (me.data.stage !== 'full') return <Go to="/" />;
+  return <Frame me={me.data}>{children}</Frame>;
+}
+
+function Frame({ me, children }: { me: Me; children: ReactNode }) {
+  const { org } = useParams<{ org?: string }>();
+  // Some pages have no organization in the address: stay in the one you came from.
+  const [latest, setLatest] = useState(org);
+  if (org && org !== latest) setLatest(org);
+  const { organizations } = me;
+  const current = organizations.find(({ slug }) => slug === (org ?? latest)) ?? organizations[0];
+
+  return (
+    <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0">
+      <a
+        href="#content"
+        className="sr-only z-30 rounded-lg bg-ink px-4 py-3 font-semibold text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to the content
+      </a>
+      <TopBar me={me} current={current} />
+      <Sidebar me={me} current={current} />
+      <main
+        id="content"
+        tabIndex={-1}
+        className="min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 md:px-9"
+      >
+        {children}
+      </main>
+      <BottomBar me={me} current={current} />
+    </div>
+  );
+}
