@@ -6,7 +6,8 @@ export type Role = z.infer<typeof Role>;
 
 export const AccountStatus = z.enum(['active', 'suspended']);
 
-export const Id = z.uuid();
+/** One spelling, so that ids can be compared as text. */
+export const Id = z.uuid().toLowerCase();
 export const Email = z
   .string()
   .trim()
@@ -50,7 +51,10 @@ export const Title = z
   .max(200, 'Use at most 200 characters.')
   .refine((title) => !hidden.test(title), 'Remove line breaks and invisible characters.');
 /** A date without a time. */
-export const Day = z.iso.date('Choose a date.');
+export const Day = z.iso
+  .date('Choose a date.')
+  // PostgreSQL has no year 0.
+  .refine((day) => day >= '0001-01-01', 'Choose a date.');
 export const Slug = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lower-case letters, numbers and hyphens.')

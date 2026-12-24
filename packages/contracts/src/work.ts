@@ -68,6 +68,13 @@ export const teams = {
 export const ProjectStatus = z.enum(['active', 'completed', 'archived']);
 export type ProjectStatus = z.infer<typeof ProjectStatus>;
 
+/** Shared so that the interface offers exactly the steps the API accepts. */
+export const nextProjectStatuses: Record<ProjectStatus, readonly ProjectStatus[]> = {
+  active: ['completed'],
+  completed: ['archived', 'active'],
+  archived: ['active'],
+};
+
 export const Project = z.strictObject({
   id: Id,
   slug: Slug,
