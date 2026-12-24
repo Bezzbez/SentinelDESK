@@ -1,0 +1,7 @@
+design/
+docs/
+CLAUDE.md
+pnpm-lock.yaml
+packages/database/src/generated/
+.next*/
+next-env.d.ts

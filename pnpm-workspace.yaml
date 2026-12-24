@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Only these packages may run install scripts.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  sharp: true
+
+# Refuse packages released in the last day, without silent exceptions.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+
+# Fixed versions of packages that Prisma's command-line tool brings in. Remove when Prisma has them.
+# GHSA-7589-6fvf-x4pw and GHSA-f763-mv98-7rv9
+overrides:
+  effect: 3.22.1
+  mysql2: 3.25.0
