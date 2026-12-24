@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { Role } from '@sentineldesk/contracts';
 import type { Database, TenantDb } from '@sentineldesk/database';
 import { hashPassword } from '../modules/auth/passwords';
+import { haldenWork, norrvikWork, peopleIn, seedWork, type SampleWork } from './sample-work';
 
 interface SamplePerson {
   name: string;
@@ -13,6 +14,7 @@ interface SampleOrganization {
   name: string;
   slug: string;
   people: SamplePerson[];
+  work: SampleWork;
 }
 
 const jun = { name: 'Jun Park', email: 'jun@halden.example' };
@@ -31,6 +33,7 @@ export const sampleOrganizations: SampleOrganization[] = [
       { name: 'Leo Brandt', email: 'leo@halden.example', role: 'member' },
       { name: 'Sofia Reyes', email: 'sofia@halden.example', role: 'member', suspended: true },
     ],
+    work: haldenWork,
   },
   {
     name: 'Norrvik Labs (sample)',
@@ -40,6 +43,7 @@ export const sampleOrganizations: SampleOrganization[] = [
       { ...jun, role: 'manager' },
       { name: 'Omar Haddad', email: 'omar@norrvik.example', role: 'member' },
     ],
+    work: norrvikWork,
   },
 ];
 
@@ -50,16 +54,36 @@ export interface NewLogin {
 export interface SeedResult {
   organization: string;
   created: boolean;
+  /** Teams, projects and tasks were added. */
+  workAdded: boolean;
   logins: NewLogin[];
 }
 
-/** Adds one sample organization, all of it or nothing. Does nothing when it is already there. */
+/** Projects only when there are none, so that someone's own trials are never mixed up or changed. */
+const addWork = (db: Database, id: string, work: SampleWork) =>
+  db.forOrganization(id, async (tenant) => {
+    if ((await tenant.project.count()) || (await tenant.team.count())) return false;
+    const members = await tenant.membership.findMany({ include: { user: true } });
+    const people = new Map(members.map((m) => [m.user.email.split('@')[0]!, m.id]));
+    // Someone may have changed the people of an older sample.
+    if (peopleIn(work).some((name) => !people.has(name))) return false;
+    await seedWork(tenant, id, people, work);
+    return true;
+  });
+
+/** Adds one sample organization, and its projects if it has none. Changes nothing that is there. */
 export async function seedOrganization(
   db: Database,
-  { name, slug, people }: SampleOrganization,
+  { name, slug, people, work }: SampleOrganization,
 ): Promise<SeedResult> {
   const existing = await db.forPlatform((t) => t.organization.findUnique({ where: { slug } }));
-  if (existing) return { organization: name, created: false, logins: [] };
+  if (existing)
+    return {
+      organization: name,
+      created: false,
+      workAdded: await addWork(db, existing.id, work),
+      logins: [],
+    };
 
   const accounts = await Promise.all(people.map((person) => prepareLogin(person)));
   const id = randomUUID();
@@ -88,7 +112,7 @@ export async function seedOrganization(
     });
     return added;
   });
-  return { organization: name, created: true, logins };
+  return { organization: name, created: true, workAdded: await addWork(db, id, work), logins };
 }
 
 async function prepareLogin(person: SamplePerson) {

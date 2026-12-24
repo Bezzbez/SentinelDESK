@@ -9,11 +9,13 @@ async function main() {
   const db = createDatabase(config.DATABASE_URL);
   try {
     for (const organization of sampleOrganizations) {
-      const { created, logins } = await seedOrganization(db, organization);
+      const { created, workAdded, logins } = await seedOrganization(db, organization);
       console.log(
         created
           ? `Added ${organization.name}.`
-          : `${organization.name} is already there. Nothing changed.`,
+          : workAdded
+            ? `${organization.name} is already there. Added its projects and tasks.`
+            : `${organization.name} is already there. Nothing changed.`,
       );
       // Printed straight away: only the hash is stored, so this is the one chance to read them.
       for (const { email, password } of logins) console.log(`  ${email}  ${password}`);

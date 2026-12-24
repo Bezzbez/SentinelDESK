@@ -112,4 +112,21 @@ describe('seed', () => {
     expect(second.output).not.toMatch(/@/);
     expect(await everything()).toEqual(before);
   });
+
+  it('adds the sample work once', async () => {
+    const { id } = (await find('halden-systems'))!;
+    const counts = () =>
+      h.db.forOrganization(id, async (t) => [
+        await t.team.count(),
+        await t.project.count(),
+        await t.task.count(),
+        await t.task.count({ where: { status: { not: 'done' }, endsOn: { lt: new Date() } } }),
+      ]);
+    // The late ones: "Scope the Reports API" and "File type checks", as in the prototype.
+    expect(await counts()).toEqual([3, 6, 24, 2]);
+    await h.db.forOrganization(id, (t) => t.team.deleteMany());
+    // With projects still there, nothing is added a second time.
+    expect((await run('./seed.ts')).output).not.toContain('Added');
+    expect(await counts()).toEqual([0, 6, 24, 2]);
+  });
 });
