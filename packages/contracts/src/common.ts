@@ -1,0 +1,73 @@
+import { z } from 'zod';
+
+export const roles = ['admin', 'manager', 'member'] as const;
+export const Role = z.enum(roles);
+export type Role = z.infer<typeof Role>;
+
+export const AccountStatus = z.enum(['active', 'suspended']);
+
+export const Id = z.uuid();
+export const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .pipe(z.email('Enter a valid email address.'));
+
+/**
+ * Control, invisible and direction-changing characters, and letters that look like nothing.
+ * The joiner between Arabic letters is allowed, because Persian names need it.
+ */
+const hidden =
+  /(?<!\p{Script=Arabic})\u200c|\u200c(?!\p{Script=Arabic})|(?!\u200c)[\p{C}\p{Zl}\p{Zp}\u115f\u1160\u2800\u3164\uffa0]/u;
+/** Names appear in emails and in the audit trail, so they must not pass for anything else. */
+export const Name = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name.')
+  .max(120)
+  .refine((name) => !hidden.test(name), 'Remove line breaks and invisible characters.')
+  .refine((name) => !/:\/\/|www\./i.test(name), 'A name cannot contain a link.')
+  .refine(
+    (name) => !/^sentineldesk/i.test(name.normalize('NFKC').replace(/\s/g, '')),
+    'This name is reserved. Choose another one.',
+  );
+export const Slug = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lower-case letters, numbers and hyphens.')
+  .min(2)
+  .max(60);
+export const Timestamp = z.iso.datetime();
+export const Version = z.int().positive();
+
+/** Checked as received: never trimmed or changed. */
+export const NewPassword = z
+  .string()
+  .min(12, 'Use at least 12 characters.')
+  .max(128, 'Use at most 128 characters.');
+export const Password = z.string().min(1, 'Enter your password.').max(128);
+export const Token = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This link is not valid.');
+/** Six digits from the app, or a recovery code such as ABCDE-FGHJK. */
+export const FactorCode = z.string().trim().min(6, 'Enter the code.').max(20);
+export const AppCode = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Enter the 6 digits.');
+export const TimeZone = z.string().refine((zone) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}, 'Choose a valid time zone.');
+
+export const ApiError = z.strictObject({
+  error: z.strictObject({
+    code: z.string(),
+    message: z.string(),
+    fields: z.record(z.string(), z.string()).optional(),
+    requestId: z.string(),
+  }),
+});
+export type ApiError = z.infer<typeof ApiError>;

@@ -1,0 +1,137 @@
+import { z } from 'zod';
+import {
+  AppCode,
+  Email,
+  FactorCode,
+  Id,
+  Name,
+  NewPassword,
+  Password,
+  Role,
+  Slug,
+  Timestamp,
+  Token,
+} from './common';
+import { endpoint } from './endpoint';
+
+/** setup: must add an authenticator app. code: must enter a code. full: signed in. */
+export const SessionStage = z.enum(['setup', 'code', 'full']);
+export type SessionStage = z.infer<typeof SessionStage>;
+
+const Next = z.strictObject({ stage: SessionStage });
+
+export const Me = z.strictObject({
+  stage: SessionStage,
+  user: z.strictObject({
+    id: Id,
+    name: z.string(),
+    email: z.string(),
+    isPlatformAdmin: z.boolean(),
+  }),
+  organizations: z.array(
+    z.strictObject({ name: z.string(), slug: Slug, role: Role, membershipId: Id }),
+  ),
+});
+export type Me = z.infer<typeof Me>;
+
+export const SessionInfo = z.strictObject({
+  id: Id,
+  userAgent: z.string(),
+  createdAt: Timestamp,
+  lastUsedAt: Timestamp,
+  current: z.boolean(),
+});
+
+export const auth = {
+  signIn: endpoint({
+    method: 'POST',
+    path: '/auth/sign-in',
+    body: z.strictObject({ email: Email, password: Password }),
+    response: Next,
+  }),
+  /** Finishes signing in when stage is code. */
+  verifyCode: endpoint({
+    method: 'POST',
+    path: '/auth/code',
+    body: z.strictObject({ code: FactorCode }),
+    response: Next,
+  }),
+  /** Starts adding an authenticator app when stage is setup. */
+  startSetup: endpoint({
+    method: 'POST',
+    path: '/auth/setup',
+    response: z.strictObject({ secret: z.string(), uri: z.string() }),
+  }),
+  /** Finishes setup. The recovery codes are shown this one time. */
+  confirmSetup: endpoint({
+    method: 'POST',
+    path: '/auth/setup/confirm',
+    body: z.strictObject({ code: AppCode }),
+    response: z.strictObject({ recoveryCodes: z.array(z.string()) }),
+  }),
+  signOut: endpoint({ method: 'POST', path: '/auth/sign-out' }),
+  /** Always answers 204, whether or not the email exists. */
+  requestReset: endpoint({
+    method: 'POST',
+    path: '/auth/password-reset',
+    body: z.strictObject({ email: Email }),
+  }),
+  confirmReset: endpoint({
+    method: 'POST',
+    path: '/auth/password-reset/confirm',
+    body: z.strictObject({ token: Token, password: NewPassword }),
+  }),
+  /** POST so the token stays out of URLs and logs. */
+  openInvitation: endpoint({
+    method: 'POST',
+    path: '/auth/invitation',
+    body: z.strictObject({ token: Token }),
+    response: z.strictObject({
+      organization: z.string(),
+      email: z.string(),
+      role: Role,
+      /** true: sign in as this email, then accept. false: accept with a name and password. */
+      hasAccount: z.boolean(),
+    }),
+  }),
+  /** Without an account: needs name and password. With one: needs a full session for that email. */
+  acceptInvitation: endpoint({
+    method: 'POST',
+    path: '/auth/invitation/accept',
+    body: z.strictObject({ token: Token, name: Name.optional(), password: NewPassword.optional() }),
+    response: z.strictObject({ slug: Slug }),
+  }),
+};
+
+export const me = {
+  /** Works at every session stage, so the web app knows what to show. */
+  get: endpoint({ method: 'GET', path: '/me', response: Me }),
+  update: endpoint({
+    method: 'PATCH',
+    path: '/me',
+    body: z.strictObject({ name: Name }),
+    response: Me,
+  }),
+  changePassword: endpoint({
+    method: 'POST',
+    path: '/me/password',
+    body: z.strictObject({ currentPassword: Password, newPassword: NewPassword }),
+  }),
+  renewRecoveryCodes: endpoint({
+    method: 'POST',
+    path: '/me/recovery-codes',
+    body: z.strictObject({ password: Password }),
+    response: z.strictObject({ recoveryCodes: z.array(z.string()) }),
+  }),
+  sessions: endpoint({
+    method: 'GET',
+    path: '/me/sessions',
+    response: z.strictObject({ sessions: z.array(SessionInfo) }),
+  }),
+  /** Ends the listed sessions, or every other one when ids is left out. */
+  endSessions: endpoint({
+    method: 'POST',
+    path: '/me/sessions/end',
+    body: z.strictObject({ password: Password, ids: z.array(Id).min(1).max(20).optional() }),
+  }),
+};
