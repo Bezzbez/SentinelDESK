@@ -3,6 +3,7 @@ import {
   type BodyInput,
   type Endpoint,
   type ParamsInput,
+  type QueryInput,
   type ResponseOf,
 } from '@sentineldesk/contracts';
 
@@ -35,7 +36,9 @@ const notFound = () => new ApiFailure(404, 'NOT_FOUND', "We couldn't find that."
 
 type Part<E, K extends string, V> =
   E extends Record<K, unknown> ? Record<K, V> : Partial<Record<K, undefined>>;
-type Input<E> = Part<E, 'params', ParamsInput<E>> & Part<E, 'body', BodyInput<E>>;
+type Input<E> = Part<E, 'params', ParamsInput<E>> &
+  Part<E, 'body', BodyInput<E>> &
+  Partial<Part<E, 'query', QueryInput<E>>>;
 type Args<E> = E extends { params: unknown } | { body: unknown } ? [input: Input<E>] : [];
 
 /** Calls the API. Always throws an ApiFailure when it does not work. */
@@ -44,9 +47,12 @@ export function call<E extends Endpoint>(endpoint: E, ...args: Args<E>): Promise
   return send(endpoint, input) as Promise<ResponseOf<E>>;
 }
 
-async function send(endpoint: Endpoint, input: { params?: unknown; body?: unknown }) {
+async function send(
+  endpoint: Endpoint,
+  input: { params?: unknown; query?: unknown; body?: unknown },
+) {
   const writes = endpoint.method !== 'GET';
-  const url = `/api/v1${fillPath(endpoint, input.params)}`;
+  const url = `/api/v1${fillPath(endpoint, input.params)}${search(input.query)}`;
 
   let answer: Response;
   try {
@@ -81,6 +87,12 @@ function fillPath({ path, params }: Endpoint, values: unknown) {
   return path.replace(/:(\w+)/g, (_match, name: string) =>
     encodeURIComponent(known.get(name) ?? ''),
   );
+}
+
+/** Values that are left out, or undefined, are not sent. */
+function search(query: unknown) {
+  const given = Object.entries(query ?? {}).filter(([, value]) => value !== undefined);
+  return given.length ? `?${new URLSearchParams(given.map(([k, v]) => [k, String(v)]))}` : '';
 }
 
 async function readFailure(answer: Response) {

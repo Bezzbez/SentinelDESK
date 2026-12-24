@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useForm, type DefaultValues, type FieldValues, type Path } from 'react-hook-form';
 import { z } from 'zod';
 import type { ApiFailure } from './api';
@@ -10,9 +11,15 @@ interface Options<Values extends FieldValues, Checked extends FieldValues, Resul
   send: (values: Checked) => Promise<Result>;
   onDone: (result: Result, values: Checked) => void;
   onFailure?: (failure: ApiFailure) => void;
+  /** Loads what is saved now. For forms that send a version, which someone else may change first. */
+  newest?: () => Promise<Values>;
   /** Set on forms that work without a session. */
   visitor?: boolean;
 }
+
+export const clash = 'CHANGED_MEANWHILE';
+const clashWords =
+  'Someone else saved changes first. What you typed is still here. Check it, then save again.';
 
 /** For limits that have no message of their own in the contract. */
 const words: z.core.$ZodErrorMap = (issue) => {
@@ -28,6 +35,7 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
   send,
   onDone,
   onFailure,
+  newest,
   visitor,
 }: Options<Values, Checked, Result>) {
   const form = useForm<Values, unknown, Checked>({
@@ -35,15 +43,32 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
     defaultValues,
   });
 
+  /** What someone else saved since this form was opened. */
+  const [theirs, setTheirs] = useState<Partial<Values>>({});
+  const takeNewest = async (load: () => Promise<Values>) => {
+    const before = form.formState.defaultValues as Partial<Values>;
+    const saved = await load();
+    const changed = Object.entries(saved).filter(([name, value]) => value !== before[name]);
+    setTheirs((earlier) => ({ ...earlier, ...Object.fromEntries(changed) }));
+    form.reset(saved, { keepDirtyValues: true, keepErrors: true });
+  };
+
   const mutation = useMutation({
     mutationFn: send,
-    onSuccess: onDone,
+    onSuccess: (result, values) => {
+      setTheirs({});
+      onDone(result, values);
+    },
     onError: (failure) => {
       const known = Object.entries(failure.fields).filter(([name]) => name in defaultValues);
       known.forEach(([name, message], index) =>
         form.setError(name as Path<Values>, { type: 'api', message }, { shouldFocus: index === 0 }),
       );
-      if (!known.length) form.setError('root.api', { message: failure.message });
+      if (failure.code === clash && newest) {
+        form.setError('root.api', { message: clashWords });
+        // When this fails too, the message above still stands and saving again asks once more.
+        takeNewest(newest).catch(() => undefined);
+      } else if (!known.length) form.setError('root.api', { message: failure.message });
       onFailure?.(failure);
     },
     meta: { visitor },
@@ -53,6 +78,7 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
     form,
     errors: form.formState.errors,
     problem: form.formState.errors.root?.api?.message,
+    theirs,
     pending: mutation.isPending,
     submit: form.handleSubmit((values) => {
       if (!mutation.isPending) mutation.mutate(values);

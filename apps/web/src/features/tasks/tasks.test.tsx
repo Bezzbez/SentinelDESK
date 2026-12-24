@@ -1,0 +1,328 @@
+import type { Comment, HistoryEvent, Person, TaskDetails } from '@sentineldesk/contracts';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { empty, failure, json, renderPage } from '@/test/render';
+import { goTo, id, jun, mara, priya, project, signedIn, task, useAddress } from '@/test/work';
+import { ProjectTasks } from '../projects/project-tasks';
+import { OrganizationGate } from '../shell/organization';
+import { readFilters, startFilters, toAddress, toQuery } from './filters';
+import { historyWords } from './history-words';
+import { scaleFor } from './scale';
+import { TaskPage } from './task-page';
+import { Tasks } from './tasks';
+
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ org: 'halden', id: task(1).id }),
+  useSearchParams: () => useAddress(),
+}));
+beforeEach(() => {
+  goTo('/');
+  vi.spyOn(window.history, 'replaceState').mockImplementation((_state, _title, url) =>
+    goTo(String(url)),
+  );
+});
+afterEach(cleanup);
+
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+/** Lists leave out what only the task's own page shows. */
+const pages = (tasks: TaskDetails[], next: string | null = null) =>
+  json({ tasks: tasks.map(({ description: _d, doneAt: _a, ...listed }) => listed), next });
+const clashed = failure(409, 'CHANGED_MEANWHILE', 'Someone changed this meanwhile.');
+
+test('filters go to the address and back, and nonsense in it is ignored', () => {
+  expect(toAddress(startFilters)).toBe('');
+  const filters = { ...startFilters, owner: 'everyone' as const, late: 'true' as const };
+  expect(toAddress(filters)).toBe('?owner=everyone&late=true');
+  expect(readFilters(new URLSearchParams('owner=everyone&late=true'))).toEqual(filters);
+  expect(readFilters(new URLSearchParams('owner=x&status=x&late=x&project=../a'))).toEqual(
+    startFilters,
+  );
+  expect(toQuery(startFilters)).toMatchObject({ owner: 'me', unfinished: 'true' });
+  expect(toQuery({ ...startFilters, status: 'done' })).toMatchObject({
+    status: 'done',
+    unfinished: undefined,
+  });
+});
+
+test('the history reads as sentences', () => {
+  const words = (action: string, changes: HistoryEvent['changes'] = {}) =>
+    historyWords({ id: id(1), at: '2026-12-24T10:00:00.000Z', actor: 'Mara', action, changes });
+  expect(words('task.created', { title: { from: null, to: 'A' } })).toBe('created the task');
+  expect(words('task.status_changed', { status: { from: 'todo', to: 'in_progress' } })).toBe(
+    'changed the status from To do to In progress',
+  );
+  expect(
+    words('task.updated', {
+      owner: { from: 'Jun', to: 'Priya' },
+      endsOn: { from: '2020-01-02', to: '2020-02-03' },
+      description: { from: null, to: null },
+    }),
+  ).toBe(
+    'changed the owner from Jun to Priya, the end date from 2 Jan 2020 to 3 Feb 2020 and the description',
+  );
+  expect(words('task.something_new')).toBe('changed the task');
+});
+
+test('the timeline covers whole months, always with today, and never too many labels', () => {
+  const scale = scaleFor([{ startsOn: '2026-12-01', endsOn: '2027-01-31' }], '2026-12-24');
+  expect(scale.labels.map(({ name }) => name)).toEqual(['Dec 2026', 'Jan 2027']);
+  expect(scale.at('2026-12-01')).toBe(0);
+  expect(scale.at('2027-01-31', 1)).toBe(100);
+  expect(scale.at('2027-01-01')).toBe(50);
+  expect(scaleFor([], '2026-12-24').labels).toHaveLength(1);
+  const ages = scaleFor([{ startsOn: '0001-01-01', endsOn: '9999-12-31' }], '2026-12-24');
+  expect(ages.labels.length).toBeLessThanOrEqual(18);
+});
+
+test('tasks start with my unfinished ones, and a filter changes the address and the question', async () => {
+  const everyones = '?owner=me&priority=high&unfinished=true';
+  const { requests } = renderPage(
+    <OrganizationGate>
+      <Tasks />
+    </OrganizationGate>,
+    {
+      ...signedIn('member'),
+      ...Object.fromEntries(
+        ['active', 'completed', 'archived'].map((status) => [
+          `GET /orgs/halden/projects?status=${status}`,
+          json({ projects: [], next: null }),
+        ]),
+      ),
+      'GET /orgs/halden/tasks?owner=me&unfinished=true': pages([task(1)], 'two'),
+      'GET /orgs/halden/tasks?owner=me&unfinished=true&cursor=two': pages([task(2)]),
+      'GET /orgs/halden/tasks?owner=me&unfinished=true&priority=high': pages([]),
+    },
+  );
+  await screen.findByRole('link', { name: 'Task 1' });
+  screen.getByText('First 1 task');
+  press('Show more tasks');
+  await screen.findByRole('link', { name: 'Task 2' });
+  // The button is gone, so the focus is on the words that replaced it.
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('All 2 tasks are shown.'));
+
+  fireEvent.change(screen.getByLabelText('Priority'), { target: { value: 'high' } });
+  await screen.findByText('No matching tasks');
+  expect(window.location.search).toBe('?priority=high');
+  expect(requests.some(({ route }) => route.includes(everyones))).toBe(false);
+  press('Show my unfinished tasks');
+  await screen.findByRole('link', { name: 'Task 1' });
+  expect(window.location.search).toBe('');
+});
+
+const renderBoard = (role: 'manager' | 'member', answers = {}) =>
+  renderPage(
+    <OrganizationGate>
+      <ProjectTasks project={project()} />
+    </OrganizationGate>,
+    { ...signedIn(role), ...answers },
+  );
+const projectTasks = 'GET /orgs/halden/tasks?project=portal&limit=100';
+
+test('the project loads every page, says how far it is, and can go on after a problem', async () => {
+  let broken = true;
+  renderBoard('member', {
+    [projectTasks]: pages([task(1)], 'two'),
+    [`${projectTasks}&cursor=two`]: () =>
+      broken ? failure(403, 'NO', 'Not now.')() : pages([task(2)])(),
+  });
+  await screen.findByText('Not now.');
+  screen.getByText('1 of 2 tasks loaded.');
+  screen.getByRole('link', { name: 'Task 1' });
+  broken = false;
+  press('Load the rest');
+  await screen.findByRole('link', { name: 'Task 2' });
+  expect(screen.queryByText(/loaded\./)).toBeNull();
+});
+
+test('the board offers only allowed steps, moves by keyboard and keeps the focus on the card', async () => {
+  goTo('/?view=board');
+  let now = task(1, { status: 'in_progress' });
+  const { requests } = renderBoard('member', {
+    [projectTasks]: () => pages([now, task(2, { owner: priya })])(),
+    [`POST /orgs/halden/tasks/${now.id}/status`]: () => {
+      now = { ...now, status: 'in_review', version: 2 };
+      return json(now)();
+    },
+  });
+  const trigger = await screen.findByRole('button', { name: 'Move Task 1' });
+  // Not my task: a member cannot move it.
+  expect(screen.queryByRole('button', { name: 'Move Task 2' })).toBeNull();
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  const items = await screen.findAllByRole('menuitem');
+  expect(items.map((item) => item.textContent)).toEqual(['Send to review', 'Move back to To do']);
+  fireEvent.click(items[0]!);
+
+  await screen.findByText('Moved to In review: Task 1');
+  expect(requests.find(({ body }) => body)?.body).toEqual({ status: 'in_review', version: 1 });
+  const column = screen.getByRole('region', { name: /In review/ });
+  const card = within(column).getByRole('button', { name: 'Move Task 1' });
+  await waitFor(() => expect(document.activeElement).toBe(card));
+});
+
+const author = ({ id, name }: Person) => ({ id, name });
+const comment = (n: number, more: Partial<Comment> = {}): Comment => ({
+  id: id(300 + n),
+  author: author(jun),
+  body: `Comment ${n}`,
+  createdAt: '2026-12-24T10:00:00.000Z',
+  edited: false,
+  mine: true,
+  version: 1,
+  ...more,
+});
+const address = `/orgs/halden/tasks/${task(1).id}`;
+const renderTask = (role: 'manager' | 'member', answers: Record<string, () => Response>) =>
+  renderPage(
+    <OrganizationGate>
+      <TaskPage />
+    </OrganizationGate>,
+    {
+      ...signedIn(role),
+      [`GET ${address}`]: json(task(1)),
+      [`GET ${address}/comments?limit=100`]: json({ comments: [], next: null }),
+      [`GET ${address}/history?limit=20`]: json({ events: [], next: null }),
+      'GET /orgs/halden/projects/portal': json(project()),
+      ...answers,
+    },
+  );
+
+test('a member who does not own the task sees where it is, without controls', async () => {
+  renderTask('member', { [`GET ${address}`]: json(task(1, { owner: priya })) });
+  await screen.findByText('Only Priya Nair, a manager or an admin can move this task.');
+  expect(screen.queryByRole('button', { name: 'Start the task' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
+  screen.getByRole('button', { name: 'Add the comment' });
+});
+
+test('a task of a project that ended offers no changes', async () => {
+  const ended = task(1, { project: { slug: 'portal', name: 'Portal', status: 'completed' } });
+  renderTask('manager', { [`GET ${address}`]: json(ended) });
+  await screen.findByText(/Portal is completed/);
+  await screen.findByText('No comments.');
+  expect(screen.queryAllByRole('button')).toEqual([]);
+});
+
+test('an owner who lost access is marked, and a manager can choose another one', async () => {
+  const { requests } = renderTask('manager', {
+    [`GET ${address}`]: json(task(1, { owner: { ...mara, id: id(8), active: false } })),
+    [`PATCH ${address}`]: json(task(1, { owner: priya, version: 2 })),
+  });
+  await screen.findByText('No longer has access');
+  press('Choose a new owner');
+  fireEvent.change(await screen.findByLabelText('Owner'), { target: { value: priya.id } });
+  press('Save the task');
+  await screen.findByText('Task saved.');
+  expect(requests.find(({ body }) => body)?.body).toMatchObject({ ownerId: priya.id, version: 1 });
+});
+
+test('after a clash the typed text stays, the other change is shown and saving works', async () => {
+  let saved = task(1, { description: 'Old' });
+  const { requests } = renderTask('manager', {
+    [`GET ${address}`]: () => json(saved)(),
+    [`PATCH ${address}`]: () => {
+      if (saved.version > 1) return json({ ...saved, title: 'Mine', version: 3 })();
+      saved = { ...saved, title: 'Theirs', priority: 'urgent', version: 2 };
+      return clashed();
+    },
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit the task' }));
+  fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Mine' } });
+  press('Save the task');
+
+  await screen.findByText(/What you typed is still here/);
+  await screen.findByText('Priority, as someone else saved it');
+  const dialog = within(screen.getByRole('dialog'));
+  dialog.getByText('Theirs');
+  expect(dialog.queryByText('Description, as someone else saved it')).toBeNull();
+  expect(dialog.getByLabelText<HTMLInputElement>('Title').value).toBe('Mine');
+  expect(dialog.getByLabelText<HTMLSelectElement>('Priority').value).toBe('urgent');
+
+  press('Save the task');
+  await screen.findByText('Task saved.');
+  expect(requests.findLast(({ body }) => body)?.body).toMatchObject({
+    title: 'Mine',
+    priority: 'urgent',
+    description: 'Old',
+    version: 2,
+  });
+});
+
+test('an end date before the start date is refused at the field, without asking the API', async () => {
+  const { requests } = renderTask('manager', {});
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit the task' }));
+  fireEvent.change(await screen.findByLabelText('End date'), { target: { value: '2026-11-30' } });
+  press('Save the task');
+  await screen.findByText('The end date must not be before the start date.');
+  expect(requests.every(({ body }) => body === undefined)).toBe(true);
+});
+
+test('a step that someone else took first is explained, and the task is shown as it is', async () => {
+  let now = task(1);
+  renderTask('member', {
+    [`GET ${address}`]: () => json(now)(),
+    [`POST ${address}/status`]: () => {
+      now = { ...now, status: 'in_progress', version: 2 };
+      return clashed();
+    },
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Start the task' }));
+  await screen.findByText(/Someone else changed this task first/);
+  await screen.findByRole('button', { name: 'Send to review' });
+});
+
+test('comments: text stays text, only my own can change, deleted ones say so', async () => {
+  const { requests } = renderTask('member', {
+    [`GET ${address}/comments?limit=100`]: json({
+      comments: [
+        comment(1, { body: '<b>one</b>\ntwo' }),
+        comment(2, { author: author(mara), mine: false }),
+        comment(3, { author: author(priya), mine: false, body: null }),
+      ],
+      next: null,
+    }),
+    [`POST ${address}/comments`]: json(comment(4, { body: 'New one' })),
+    [`DELETE /orgs/halden/comments/${id(301)}`]: empty,
+  });
+  await screen.findByText(/<b>one<\/b>/);
+  screen.getByText('This comment was deleted.');
+  expect(screen.getAllByRole('button', { name: 'Edit your comment' })).toHaveLength(1);
+
+  press('Add the comment');
+  await screen.findByText('Write something first.');
+  fireEvent.change(screen.getByLabelText('New comment'), { target: { value: 'New one' } });
+  press('Add the comment');
+  await screen.findByText('Comment added.');
+  expect(requests.find(({ body }) => body)?.body).toEqual({ body: 'New one' });
+  expect(screen.getByLabelText<HTMLTextAreaElement>('New comment').value).toBe('');
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Delete your comment' })[0]!);
+  press('Delete the comment');
+  await waitFor(() => expect(screen.getAllByText('This comment was deleted.')).toHaveLength(2));
+});
+
+test('a comment deleted in another tab keeps my text until I cancel', async () => {
+  let body: string | null = 'First';
+  renderTask('member', {
+    [`GET ${address}/comments?limit=100`]: () =>
+      json({ comments: [comment(1, { body })], next: null })(),
+    [`PATCH /orgs/halden/comments/${id(301)}`]: () => {
+      body = null;
+      return failure(409, 'COMMENT_DELETED', 'This comment was deleted.')();
+    },
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit your comment' }));
+  fireEvent.change(screen.getByLabelText('Your comment'), { target: { value: 'Better' } });
+  press('Save the comment');
+  await screen.findByText('This comment was deleted.');
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Your comment').value).toBe('Better');
+  press('Cancel');
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Edit your comment' })).toBeNull(),
+  );
+  screen.getByText('This comment was deleted.');
+});
+
+test('a task that is not there, or not mine to see, is the normal not-found page', async () => {
+  renderTask('member', { [`GET ${address}`]: failure(404, 'NOT_FOUND', 'x') });
+  await screen.findByRole('heading', { name: "We couldn't find this page" });
+});

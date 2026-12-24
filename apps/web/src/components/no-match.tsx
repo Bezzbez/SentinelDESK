@@ -1,3 +1,4 @@
+import { Empty } from './empty';
 import { Button } from './ui/button';
 
 interface Props {
@@ -10,13 +11,15 @@ interface Props {
 /** When a search or filter leaves nothing. */
 export function NoMatch({ title, advice, action, onClear }: Props) {
   return (
-    <div className="grid justify-items-center gap-3 px-4 pb-10 text-center">
-      <div aria-hidden="true" className="empty-art size-56" />
-      <h2 className="text-xl">{title}</h2>
-      <p className="text-soft">{advice}</p>
-      <Button look="quiet" onClick={onClear}>
-        {action}
-      </Button>
-    </div>
+    <Empty
+      title={title}
+      action={
+        <Button look="quiet" onClick={onClear}>
+          {action}
+        </Button>
+      }
+    >
+      {advice}
+    </Empty>
   );
 }

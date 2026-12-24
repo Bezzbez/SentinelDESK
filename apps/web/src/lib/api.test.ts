@@ -1,4 +1,4 @@
-import { auth, me, organizations } from '@sentineldesk/contracts';
+import { auth, me, organizations, tasks } from '@sentineldesk/contracts';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { ApiFailure, call } from './api';
 
@@ -47,6 +47,15 @@ test('a read has no body', async () => {
   );
   expect(sent().init?.body).toBeUndefined();
   expect(sent().headers.has('Content-Type')).toBe(false);
+});
+
+test('filters are sent in the address, without the ones left out', async () => {
+  fetchMock.mockResolvedValue(answer(200, { tasks: [], next: null }));
+  await call(tasks.list, {
+    params: { org: 'halden' },
+    query: { owner: 'me', late: 'true', search: 'a&b c', status: undefined, limit: 100 },
+  });
+  expect(sent().url).toBe('/api/v1/orgs/halden/tasks?owner=me&late=true&search=a%26b+c&limit=100');
 });
 
 test('an address that is not a slug is "not found" and sends nothing', async () => {

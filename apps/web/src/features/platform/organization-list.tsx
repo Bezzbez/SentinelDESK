@@ -2,6 +2,7 @@
 
 import type { PlatformOrganization } from '@sentineldesk/contracts';
 import { useRef, useState } from 'react';
+import { Empty } from '@/components/empty';
 import { NoMatch } from '@/components/no-match';
 import { Input } from '@/components/ui/field';
 import { matchesWords } from '@/lib/match-words';
@@ -19,11 +20,9 @@ export function OrganizationList({ organizations }: { organizations: PlatformOrg
 
   if (!organizations.length)
     return (
-      <div className="grid justify-items-center gap-3 px-4 pb-10 text-center">
-        <div aria-hidden="true" className="empty-art size-56" />
-        <h2 className="text-xl">No organizations yet</h2>
-        <p className="text-soft">Create the first one and invite the person who will run it.</p>
-      </div>
+      <Empty title="No organizations yet">
+        Create the first one and invite the person who will run it.
+      </Empty>
     );
 
   const shown = organizations.filter(({ name, slug }) => matchesWords(`${name} ${slug}`, search));

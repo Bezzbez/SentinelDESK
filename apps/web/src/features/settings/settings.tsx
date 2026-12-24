@@ -1,9 +1,10 @@
 'use client';
 
 import { Name, organizations, TimeZone, type Organization } from '@sentineldesk/contracts';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
+import { ChangedMeanwhile } from '@/components/changed-meanwhile';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
@@ -14,13 +15,8 @@ import { call } from '@/lib/api';
 import { meQuery } from '@/lib/session';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '../shell/organization';
+import { organizationQuery } from '../shell/queries';
 import { TimeZoneSelect, zoneName } from './time-zone-select';
-
-const organizationQuery = (org: string) =>
-  queryOptions({
-    queryKey: ['organization', org, 'settings'],
-    queryFn: () => call(organizations.get, { params: { org } }),
-  });
 
 export function Settings() {
   const { slug, role } = useOrganization();
@@ -75,15 +71,7 @@ function EditOrganization({ organization }: { organization: Organization }) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
-  /** After a clash: loads what someone else saved and keeps only what was changed here. */
-  const takeNewest = async () => {
-    const newest = await client.fetchQuery(organizationQuery(org));
-    form.reset(
-      { name: newest.name, timeZone: newest.timeZone },
-      { keepDirtyValues: true, keepErrors: true },
-    );
-  };
-  const { form, errors, problem, pending, submit } = useApiForm({
+  const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema,
     defaultValues: { name: organization.name, timeZone: organization.timeZone },
     send: (changes) =>
@@ -97,8 +85,9 @@ function EditOrganization({ organization }: { organization: Organization }) {
       void client.invalidateQueries(meQuery);
       announce('Settings saved.');
     },
-    onFailure: ({ status }) => {
-      if (status === 409) void takeNewest();
+    newest: async () => {
+      const { name, timeZone } = await client.fetchQuery(organizationQuery(org));
+      return { name, timeZone };
     },
   });
 
@@ -126,6 +115,12 @@ function EditOrganization({ organization }: { organization: Organization }) {
         )}
       </Field>
       <Problem>{problem}</Problem>
+      <ChangedMeanwhile
+        changes={[
+          ['Name', theirs.name],
+          ['Time zone', theirs.timeZone && zoneName(theirs.timeZone)],
+        ]}
+      />
       <Button type="submit" busy={pending} className="justify-self-start">
         Save the settings
       </Button>

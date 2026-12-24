@@ -9,6 +9,8 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from './ui/menu';
 interface Props<Action extends string> {
   /** Names the row for screen readers, such as "Actions for Jun Park". */
   label: string;
+  /** Shows the word Actions at every width, not only on phones. */
+  spelledOut?: boolean;
   possible: readonly Action[];
   details: Record<Action, { name: string; Icon: LucideIcon }>;
   /** Gets the menu button too, so that a dialog can give focus back to it. */
@@ -18,6 +20,7 @@ interface Props<Action extends string> {
 /** What can be done with one row of a table. */
 export function RowMenu<Action extends string>({
   label,
+  spelledOut,
   possible,
   details,
   onAction,
@@ -28,10 +31,10 @@ export function RowMenu<Action extends string>({
       <MenuTrigger
         ref={trigger}
         aria-label={label}
-        className={cn(buttonStyle({ look: 'quiet' }), 'px-3 max-sm:w-full')}
+        className={cn(buttonStyle({ look: 'quiet' }), spelledOut ? 'px-4' : 'px-3 max-sm:w-full')}
       >
         <Ellipsis aria-hidden="true" className="size-5" />
-        <span className="sm:hidden">Actions</span>
+        <span className={cn(!spelledOut && 'sm:hidden')}>Actions</span>
       </MenuTrigger>
       <MenuContent align="end">
         {possible.map((action) => {

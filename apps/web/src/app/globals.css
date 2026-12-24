@@ -98,6 +98,11 @@
   mask: radial-gradient(closest-side, #000 60%, transparent);
 }
 
+@utility folder-art {
+  background: url('/brand/folder.webp') center / cover;
+  mask: radial-gradient(closest-side, #000 60%, transparent);
+}
+
 /* Appears only when loading takes long enough to notice. */
 @utility animate-late {
   animation: late 0.2s 0.2s both;

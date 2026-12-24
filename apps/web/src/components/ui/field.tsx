@@ -57,6 +57,15 @@ export function Input({ className, ...rest }: ComponentProps<'input'>) {
   return <input className={cn(controlStyle, className)} {...rest} />;
 }
 
+export function Textarea({ className, ...rest }: ComponentProps<'textarea'>) {
+  return (
+    <textarea
+      className={cn(controlStyle, 'field-sizing-content max-h-80 min-h-24 py-2.5', className)}
+      {...rest}
+    />
+  );
+}
+
 export function Select({ className, ...rest }: ComponentProps<'select'>) {
   return <select className={cn(controlStyle, 'pr-2', className)} {...rest} />;
 }

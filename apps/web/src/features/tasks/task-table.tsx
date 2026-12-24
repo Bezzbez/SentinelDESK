@@ -1,0 +1,56 @@
+import type { Task } from '@sentineldesk/contracts';
+import Link from 'next/link';
+import { Cell, Row, Table } from '@/components/ui/table';
+import { taskPath } from '@/lib/paths';
+import { priorityName, projectStatusName, taskStatusName } from '@/lib/words';
+import { useOrganization } from '../shell/organization';
+import { Ends, Owner } from './task-parts';
+
+interface Props {
+  tasks: Task[];
+  /** For lists that mix the tasks of several projects. */
+  withProject?: boolean;
+}
+
+export function TaskTable({ tasks, withProject }: Props) {
+  const { slug: org } = useOrganization();
+  return (
+    <Table
+      label="Tasks"
+      columns={['Task', ...(withProject ? ['Project'] : []), 'Owner', 'Status', 'Priority', 'Ends']}
+    >
+      {tasks.map((task) => (
+        <Row key={task.id}>
+          <Cell className="py-1.5 sm:min-w-24 md:min-w-40">
+            <Link
+              href={taskPath(org, task.id)}
+              className="flex min-h-11 items-center font-medium wrap-anywhere hover:text-blue hover:underline"
+            >
+              {task.title}
+            </Link>
+          </Cell>
+          {withProject && (
+            <Cell label="Project">
+              <span className="wrap-anywhere sm:line-clamp-2">{task.project.name}</span>
+              {task.project.status !== 'active' && (
+                <span className="block text-sm text-soft">
+                  {projectStatusName[task.project.status]}
+                </span>
+              )}
+            </Cell>
+          )}
+          <Cell label="Owner" className="sm:min-w-32">
+            <Owner owner={task.owner} />
+          </Cell>
+          <Cell label="Status" className="sm:whitespace-nowrap">
+            {taskStatusName[task.status]}
+          </Cell>
+          <Cell label="Priority">{priorityName[task.priority]}</Cell>
+          <Cell label="Ends">
+            <Ends task={task} />
+          </Cell>
+        </Row>
+      ))}
+    </Table>
+  );
+}

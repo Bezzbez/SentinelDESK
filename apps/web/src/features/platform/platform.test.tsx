@@ -148,7 +148,7 @@ const halden = { name: 'Halden', slug: 'halden', role: 'member' as const, member
 
 test('a platform admin without an organization starts at the list, others where everyone does', () => {
   expect(homeFor(person(true))).toBe('/platform');
-  expect(homeFor(person(true, [halden]))).toBe('/o/halden/people');
+  expect(homeFor(person(true, [halden]))).toBe('/o/halden/projects');
   expect(homeFor(person(false))).toBeNull();
 });
 
@@ -158,9 +158,10 @@ test('only platform admins see the link', () => {
   cleanup();
   renderPage(<BottomBar me={person(true, [halden])} current={halden} />, {});
   expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Projects',
+    'Tasks',
     'People',
     'Settings',
     'Organizations',
-    'Account',
   ]);
 });

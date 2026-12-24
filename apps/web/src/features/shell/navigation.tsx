@@ -4,6 +4,8 @@ import type { Me } from '@sentineldesk/contracts';
 import {
   Building2,
   CircleUserRound,
+  Folder,
+  ListChecks,
   SlidersHorizontal,
   UsersRound,
   type LucideIcon,
@@ -14,7 +16,7 @@ import { Avatar } from '@/components/avatar';
 import { Hexagon } from '@/components/brand/hexagon';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
-import { peoplePath, platformPath, settingsPath } from '@/lib/paths';
+import { peoplePath, platformPath, projectsPath, settingsPath, tasksPath } from '@/lib/paths';
 import type { MyOrganization } from './organization';
 import { OrganizationSwitcher } from './organization-switcher';
 import { SignOutButton } from './sign-out-button';
@@ -35,6 +37,8 @@ function placesFor({ me, current }: Props): Place[] {
   const places: Place[] = [];
   if (current)
     places.push(
+      { href: projectsPath(current.slug), name: 'Projects', Icon: Folder },
+      { href: tasksPath(current.slug), name: 'Tasks', Icon: ListChecks },
       { href: peoplePath(current.slug), name: 'People', Icon: UsersRound },
       { href: settingsPath(current.slug), name: 'Settings', Icon: SlidersHorizontal },
     );
@@ -44,7 +48,8 @@ function placesFor({ me, current }: Props): Place[] {
 }
 
 function PlaceLink({ place, className }: { place: Place; className: string }) {
-  const here = usePathname() === place.href;
+  const path = usePathname();
+  const here = path === place.href || path.startsWith(`${place.href}/`);
   return (
     <Link
       href={place.href}
@@ -110,26 +115,30 @@ export function TopBar({ me, current }: Props) {
           <span className="font-head font-bold">SentinelDesk</span>
         )}
       </div>
-      <SignOutButton />
+      <Link
+        href="/account"
+        aria-label="Account"
+        aria-current={usePathname() === '/account' ? 'page' : undefined}
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-soft hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+      >
+        <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
+      </Link>
+      <SignOutButton className="px-2" />
     </header>
   );
 }
 
 export function BottomBar(props: Props) {
-  const places = [
-    ...placesFor(props),
-    { href: '/account', name: 'Account', Icon: CircleUserRound },
-  ];
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden"
     >
-      {places.map((place) => (
+      {placesFor(props).map((place) => (
         <PlaceLink
           key={place.href}
           place={place}
-          className="min-h-13 flex-1 flex-col justify-center gap-0.5 text-xs"
+          className="min-h-13 flex-auto flex-col justify-center gap-0.5 text-xs"
         />
       ))}
     </nav>

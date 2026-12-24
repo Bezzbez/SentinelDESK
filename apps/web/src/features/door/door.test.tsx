@@ -154,7 +154,7 @@ test('invitation: someone signed out keeps it only for the sign-in, then joins',
   });
   expect(window.sessionStorage.length).toBe(0);
   fireEvent.click(await screen.findByRole('button', { name: 'Join Halden Systems' }));
-  await waitFor(() => expect(replace).toHaveBeenCalledWith('/o/halden/people'));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/o/halden/projects'));
   expect(requests.at(-1)?.body).toEqual({ token });
 });
 

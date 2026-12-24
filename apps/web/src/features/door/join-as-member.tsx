@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { keepInvitation } from '@/lib/kept-invitation';
-import { peoplePath, stagePath } from '@/lib/paths';
+import { projectsPath, stagePath } from '@/lib/paths';
 import { meQuery, useSignOut, useVisitor } from '@/lib/session';
 import type { OpenedInvitation } from './invitation';
 
@@ -55,7 +55,7 @@ function Accept({ token, organization }: { token: string; organization: string }
     mutationFn: () => call(auth.acceptInvitation, { body: { token } }),
     onSuccess: ({ slug }) => {
       client.removeQueries(meQuery);
-      router.replace(peoplePath(slug));
+      router.replace(projectsPath(slug));
     },
     // The session ended or belongs to someone else by now: look again at who is signed in.
     onError: ({ code }) => {
