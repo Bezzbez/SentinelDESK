@@ -23,6 +23,8 @@ import { useOrganization } from '../shell/organization';
 import { Actor } from '../tasks/actor';
 import { historyWords } from '../tasks/history-words';
 import { startFilters, toAddress, type Filters } from '../tasks/filters';
+import { boxStyle } from './box';
+import { Trend } from './trend';
 
 interface Figure {
   n: number;
@@ -40,7 +42,7 @@ export function Side({ home }: { home: Home }) {
   const everyone = { owner: 'everyone' };
 
   return (
-    <div className="animate-rise after-80 grid gap-4 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+    <div className="animate-rise after-80 grid grid-cols-1 gap-4 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
       {progress.length > 0 && <ProjectProgress projects={progress} />}
       <Group
         name="Your tasks"
@@ -60,6 +62,7 @@ export function Side({ home }: { home: Home }) {
           href: `${findingsPath(org)}?severity=${severity}`,
         }))}
       />
+      <Trend />
       {projects && (
         <Group
           name="Projects"
@@ -108,8 +111,6 @@ export function Side({ home }: { home: Home }) {
     </div>
   );
 }
-
-const boxStyle = 'rounded-xl border border-line bg-panel p-2';
 
 /** The projects in trouble first, as the API orders them. */
 function ProjectProgress({ projects }: { projects: Project[] }) {

@@ -2,6 +2,7 @@
 
 import { AlertDialog, Dialog } from 'radix-ui';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { cn } from '@/lib/cn';
 import { hasUnsaved } from '@/lib/unsaved';
 import { Button } from './button';
 
@@ -13,13 +14,22 @@ interface Props {
   onClose: () => void;
   /** The control that opened the dialog. Focus goes back there. */
   opener: FocusTarget;
+  /** Hangs from the top, for content that grows and shrinks. Only its last part scrolls. */
+  hanging?: boolean;
 }
+
+const placeStyle = {
+  middle:
+    'top-1/2 grid gap-4 p-6 max-h-[calc(100dvh-2rem)] max-w-lg -translate-y-1/2 overflow-y-auto',
+  hanging:
+    'top-4 flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-3 p-4 sm:top-[10vh] sm:max-h-[80vh] sm:gap-4 sm:p-6',
+};
 
 /**
  * Shown while it is rendered. Escape, a click outside and the cancel button close it. Once
  * something is typed, a click outside does nothing and Escape asks first.
  */
-export function Modal({ title, children, onClose, opener }: Props) {
+export function Modal({ title, children, onClose, opener, hanging }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const [asking, setAsking] = useState(false);
   const unsaved = () => Boolean(content.current && hasUnsaved(content.current));
@@ -45,7 +55,10 @@ export function Modal({ title, children, onClose, opener }: Props) {
               : document.querySelector('h1');
             back?.focus();
           }}
-          className="lit animate-rise fixed inset-x-4 top-1/2 z-30 mx-auto grid max-h-[calc(100dvh-2rem)] max-w-lg -translate-y-1/2 gap-4 overflow-y-auto rounded-xl p-6"
+          className={cn(
+            'lit animate-rise fixed inset-x-4 z-30 mx-auto rounded-xl',
+            placeStyle[hanging ? 'hanging' : 'middle'],
+          )}
         >
           <Dialog.Title className="text-xl">{title}</Dialog.Title>
           {children}

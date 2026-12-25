@@ -14,6 +14,7 @@ import {
   findingsQuery,
   numbersQuery,
   systemsQuery,
+  trendQuery,
 } from '../findings/queries';
 import { homeQuery } from '../home/queries';
 import { onMap } from '../map/layout';
@@ -46,7 +47,7 @@ function asksOf(path: string, search: URLSearchParams): Ask[] {
   const settings = one(organizationQuery(org));
   switch (page) {
     case undefined:
-      return [one(homeQuery(org)), settings];
+      return [one(homeQuery(org)), one(trendQuery(org)), settings];
     case 'projects':
       return id
         ? [one(projectQuery(org, id)), list(tasksQuery(org, { project: id, limit: 100 })), settings]

@@ -123,6 +123,10 @@
         rgb(167 139 250 / 0.7)
       )
       border-box;
+  /* High contrast mode takes the gradients away, and the page would show through a dialog. */
+  @media (forced-colors: active) {
+    background: Canvas;
+  }
 }
 
 @utility empty-art {
@@ -292,7 +296,8 @@
 
 /* High contrast mode replaces every background, so the current place and progress need lines. */
 @media (forced-colors: active) {
-  [aria-current]:not([aria-current='false']) {
+  [aria-current]:not([aria-current='false']),
+  [role='option'][aria-selected='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

@@ -10,7 +10,8 @@ The first version. It is published only when the project owner approves it.
 - **Security findings:** each finding is linked to the task that fixes it and the system it affects. A map shows how they belong together. Dates that don't fit are pointed out.
 - **Closing a finding:** someone who had no part in the fix tests it again. A critical finding also needs an admin or manager who had no part in either.
 - **Assessments:** authorized tests with their scope, people and dates, and a report to print. The app never scans anything itself.
-- **Command center:** what needs attention today, with reminders for tasks and findings.
+- **Command center:** what needs attention today, with reminders for tasks and findings, and how many findings were opened and closed each week.
+- **Search:** Ctrl+K on every page finds findings by number, and tasks, projects, assessments, systems and people by name.
 - **Audit trail:** every change is recorded and sealed. A command finds the first record that was changed or removed.
 - **Lists:** filters and sorting that can be shared as a link, and CSV files of what is shown.
 - **Accounts:** invitation only, with an authenticator app for everyone. People can change their email address, password and authenticator app, and leave an organization, by themselves.

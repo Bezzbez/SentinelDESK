@@ -31,6 +31,7 @@ import {
   settingsPath,
   tasksPath,
 } from '@/lib/paths';
+import { SearchButton } from '../search/search-button';
 import { BellLink } from './bell';
 import type { MyOrganization } from './organization';
 import { OrganizationSwitcher } from './organization-switcher';
@@ -104,7 +105,10 @@ function PlaceLink({ place, short, className }: PlaceLinkProps) {
   );
 }
 
-type WithUnread = Props & { unread: number | undefined };
+interface BarProps extends Props {
+  unread: number | undefined;
+  onSearch: (from: HTMLElement) => void;
+}
 
 /** Slides to the current place. Every place is 2.75rem high with a gap of 0.25rem. */
 function Marker({ at }: { at: number }) {
@@ -120,7 +124,7 @@ function Marker({ at }: { at: number }) {
   );
 }
 
-export function Sidebar({ me, current, unread }: WithUnread) {
+export function Sidebar({ me, current, unread, onSearch }: BarProps) {
   const role = current && roleName[current.role];
   const path = usePathname();
   const places = placesFor({ me, current });
@@ -131,6 +135,7 @@ export function Sidebar({ me, current, unread }: WithUnread) {
         SentinelDesk
       </p>
       {current && <OrganizationSwitcher current={current} all={me.organizations} />}
+      {current && <SearchButton onSearch={onSearch} spelledOut />}
       <nav aria-label="Main" className="relative grid gap-1">
         <Marker at={places.findIndex((place) => isHere(path, place))} />
         {places.map((place) => (
@@ -163,27 +168,31 @@ export function Sidebar({ me, current, unread }: WithUnread) {
 }
 
 /** Phones and small tablets: who and where above, places below. */
-export function TopBar({ me, current, unread }: WithUnread) {
+export function TopBar({ me, current, unread, onSearch }: BarProps) {
   return (
-    <header className="flex items-center gap-1 border-b border-line bg-panel px-4 py-2 md:hidden print:hidden">
+    <header className="flex flex-wrap items-center gap-x-1 border-b border-line bg-panel px-4 py-2 md:hidden print:hidden">
       <Hexagon />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_3.5rem]">
         {current ? (
           <OrganizationSwitcher current={current} all={me.organizations} />
         ) : (
           <span className="font-head font-bold">SentinelDesk</span>
         )}
       </div>
-      {current && <BellLink org={current.slug} unread={unread} />}
-      <Link
-        href="/account"
-        aria-label="Account"
-        aria-current={usePathname() === '/account' ? 'page' : undefined}
-        className="grid size-11 shrink-0 place-items-center rounded-lg text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
-      >
-        <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
-      </Link>
-      <SignOutButton compact className="min-w-11 px-2" />
+      {/* With large text they go below the name, instead of out of the window. */}
+      <div className="ml-auto flex flex-wrap justify-end">
+        {current && <SearchButton onSearch={onSearch} />}
+        {current && <BellLink org={current.slug} unread={unread} />}
+        <Link
+          href="/account"
+          aria-label="Account"
+          aria-current={usePathname() === '/account' ? 'page' : undefined}
+          className="grid size-11 shrink-0 place-items-center rounded-lg text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+        >
+          <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        </Link>
+        <SignOutButton compact className="min-w-11 px-2" />
+      </div>
     </header>
   );
 }

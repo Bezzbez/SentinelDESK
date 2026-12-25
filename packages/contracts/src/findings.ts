@@ -247,6 +247,39 @@ export const FindingDetails = Finding.extend({
 });
 export type FindingDetails = z.infer<typeof FindingDetails>;
 
+/** How many weeks the trend looks back, with the present one. */
+export const trendWeeks = 12;
+
+/** What happened to the findings that the reader can see now. Nothing here is an estimate. */
+export const FindingTrend = z.strictObject({
+  /** How many are open now. */
+  open: z.int(),
+  /**
+   * Weeks from Monday to Sunday in the organization's time zone, the present one last. None is
+   * from before the organization existed, so a new one has fewer than 12.
+   */
+  weeks: z
+    .array(
+      z.strictObject({
+        /** Its Monday. */
+        startsOn: Day,
+        /** Added in that week, or reopened. */
+        opened: z.int(),
+        /** Closed in that week, with or without a fix. */
+        closed: z.int(),
+      }),
+    )
+    .min(1)
+    .max(trendWeeks),
+  /** Those that closed in these weeks, each time counted from when it was last opened. */
+  closing: z.strictObject({
+    count: z.int(),
+    /** Half of them took this long or less. Null when none closed. */
+    medianDays: z.number().nonnegative().nullable(),
+  }),
+});
+export type FindingTrend = z.infer<typeof FindingTrend>;
+
 const Text = longText(10_000);
 const AsvsRef = longText(120);
 
@@ -297,6 +330,13 @@ export const findings = {
     path: '/orgs/:org/findings/numbers',
     params: Org,
     response: z.record(Severity, z.strictObject({ open: z.int(), total: z.int() })),
+  }),
+  /** Opened and closed in each of the last weeks. */
+  trend: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/findings/trend',
+    params: Org,
+    response: FindingTrend,
   }),
   /** Only while the assessment is active. The author is taken from the session. */
   create: endpoint({

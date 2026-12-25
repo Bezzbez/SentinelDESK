@@ -2,12 +2,14 @@
 
 import type { Me } from '@sentineldesk/contracts';
 import { useParams } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Go } from '@/components/go';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { forgetPlace, keepPlace } from '@/lib/kept-place';
 import { useMe, useSignOutElsewhere } from '@/lib/session';
+import { SearchDialog } from '../search/search-dialog';
+import { useSearchKeys } from '../search/shortcuts';
 import { useUnread } from '../notifications/queries';
 import { usePagePrepared } from './prepare';
 import { BottomBar, Sidebar, TopBar } from './navigation';
@@ -44,6 +46,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const { organizations } = me;
   const current = organizations.find(({ slug }) => slug === (org ?? latest)) ?? organizations[0];
   const unread = useUnread(current?.slug);
+  const [searching, setSearching] = useState(false);
+  const searchedFrom = useRef<HTMLElement>(null);
+  const search = (from: Element | null) => {
+    if (!current) return;
+    searchedFrom.current = from instanceof HTMLElement && from !== document.body ? from : null;
+    setSearching(true);
+  };
+  useSearchKeys(() => search(document.activeElement));
   // Whoever sees a work page has arrived.
   useEffect(forgetPlace, []);
 
@@ -55,8 +65,8 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       >
         Skip to the content
       </a>
-      <TopBar me={me} current={current} unread={unread} />
-      <Sidebar me={me} current={current} unread={unread} />
+      <TopBar me={me} current={current} unread={unread} onSearch={search} />
+      <Sidebar me={me} current={current} unread={unread} onSearch={search} />
       {/* Each page arrives gently. The loading mark has its own, slower entrance. */}
       <main
         id="content"
@@ -66,6 +76,14 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
         {children}
       </main>
       <BottomBar me={me} current={current} />
+      {searching && current && (
+        <SearchDialog
+          key={current.slug}
+          organization={current}
+          opener={searchedFrom}
+          onClose={() => setSearching(false)}
+        />
+      )}
     </div>
   );
 }

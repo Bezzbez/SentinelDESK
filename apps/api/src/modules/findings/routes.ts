@@ -2,6 +2,7 @@ import { findings } from '@sentineldesk/contracts';
 import { route, type Route } from '../../core/route';
 import { exportFindings } from './export';
 import * as service from './service';
+import { getTrend } from './trend';
 
 /**
  * Everyone passes this check. The real one comes after the finding is found, so that someone who
@@ -13,6 +14,7 @@ export const findingRoutes: Route[] = [
   route(findings.list, afterFinding, (c) => service.listFindings(c, c.query)),
   route(findings.export, afterFinding, (c) => exportFindings(c, c.query)),
   route(findings.numbers, afterFinding, (c) => service.countNumbers(c)),
+  route(findings.trend, afterFinding, (c) => getTrend(c)),
   route(findings.create, afterFinding, (c) => service.createFinding(c, c.params.id, c.body)),
   route(findings.get, afterFinding, (c) => service.getFinding(c, c.params.number)),
   route(findings.update, afterFinding, (c) => service.updateFinding(c, c.params.number, c.body)),

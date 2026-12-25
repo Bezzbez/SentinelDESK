@@ -53,16 +53,22 @@ interface MemberFilters {
   details: boolean;
 }
 
+/** Someone who left is in no list, and only those who see the details learn who is suspended. */
+export const membersVisible = (details: boolean) =>
+  ({
+    leftAt: null,
+    ...(!details && { status: 'active' as const }),
+  }) satisfies Prisma.MembershipWhereInput;
+
 const matching = (
   organizationId: string,
   { search, role, status, details }: MemberFilters,
 ): Prisma.MembershipWhereInput => ({
   organizationId,
-  leftAt: null,
   ...(role && { role }),
   AND: [
     // Without the details both filters still work, but never tell more than the list does.
-    details ? {} : { status: 'active' },
+    membersVisible(details),
     status ? { status } : {},
     ...wordsOf(search).map((word) => ({
       user: details

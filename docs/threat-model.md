@@ -75,6 +75,7 @@ M = milestone where the test must pass.
 | T49 | A title runs as a formula when someone opens a downloaded file | An apostrophe in front of whatever a spreadsheet would run, also behind the separators of other countries | `csv.test.ts`, "one cell"; `export.test.ts`, "runs nothing" | V1.2.10 | 6 |
 | T50 | Someone takes all findings or the whole audit trail with them | Only what the page shows them, the audit trail only for admins, 20 files an hour, and an event with the number of rows before the file is sent | `export.test.ts`, "who may download what" and "what is written down" | V8.2.2, V16.2.1 | 6 |
 | T51 | The order of a list or a made up cursor tells about something hidden | Lists are sorted only by what their rows show; people by last sign-in only for those who see it, and suspended people last | `sorting.test.ts`, "what the reader cannot see" and "people" | V8.2.3 | 6 |
+| T52 | The search or the weekly counts tell that something hidden exists, or the log keeps what someone looked for | The access filters of the lists, also for "there are more"; a hidden number answers like a missing one; the log holds the pattern of the route only | `search.test.ts`, "who finds what" and "never writes the text"; `trend.test.ts`, "who counts what"; `e2e/search.spec.ts` | V8.2.2, V16.2.5 | 6 |
 
 ## Known limits
 - A downloaded file is out of the app's hands. The audit trail says who took how many findings and when, but not which filters were set. Downloads of tasks are not recorded.

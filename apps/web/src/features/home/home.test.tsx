@@ -1,12 +1,12 @@
-import { Project, type Home, type Role } from '@sentineldesk/contracts';
+import { Project, type FindingTrend, type Home, type Role } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
 import { id, listedFinding, listedTask, mara, project, signedIn, unplanned } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
 import { BottomBar } from '../shell/navigation';
 import { readFilters, toQuery } from '../tasks/filters';
-import { dayNumber } from '@/lib/days';
+import { dayFrom, dayNumber } from '@/lib/days';
 import { scaleOf } from './date-gap';
 import { HomePage } from './home-page';
 
@@ -39,12 +39,29 @@ const projects = {
 };
 const people = { active: 9, suspended: 1, openInvitations: 6 };
 
-const render = (role: Role, answer: () => Response) =>
+/** The last weeks up to 21 December 2026, from what was opened and closed in each. */
+const trend = (weeks: [opened: number, closed: number][], more: Partial<FindingTrend> = {}) =>
+  json({
+    open: 7,
+    weeks: weeks.map(([opened, closed], i) => ({
+      startsOn: dayFrom(dayNumber('2026-12-21') - 7 * (weeks.length - 1 - i)),
+      opened,
+      closed,
+    })),
+    closing: { count: 0, medianDays: null },
+    ...more,
+  });
+
+const render = (role: Role, answer: () => Response, weeks = trend([[0, 0]])) =>
   renderPage(
     <OrganizationGate>
       <HomePage />
     </OrganizationGate>,
-    { ...signedIn(role), 'GET /orgs/halden/home': answer },
+    {
+      ...signedIn(role),
+      'GET /orgs/halden/home': answer,
+      'GET /orgs/halden/findings/trend': weeks,
+    },
   );
 /** Every number on the page, with where it leads. */
 const numbers = () =>
@@ -278,4 +295,82 @@ test('Home is the current place only on Home itself', () => {
   expect(current()).toEqual(['Projects']);
   path = '/o/halden/audit';
   expect(current()).toEqual(['More']);
+});
+
+describe('opened and closed', () => {
+  const panel = async () =>
+    within(await screen.findByRole('region', { name: 'Opened and closed' }));
+
+  test('every week is in the table, the newest first, with what the chart cannot say', async () => {
+    const weeks = trend(
+      [
+        [4, 0],
+        [0, 1],
+        [2, 0],
+        [1, 3],
+      ],
+      { closing: { count: 4, medianDays: 6.4 } },
+    );
+    render('manager', json(home()), weeks);
+    const trendPanel = await panel();
+    await trendPanel.findByText('Findings you can see, in the last 4 weeks');
+    const table = trendPanel.getByRole('table', {
+      name: 'Findings opened and closed in each week',
+      hidden: true,
+    });
+    expect([...table.querySelectorAll('tbody tr')].map((row) => row.textContent)).toEqual([
+      '21 Dec, until today13',
+      '14 Dec20',
+      '7 Dec01',
+      '30 Nov40',
+    ]);
+    const [open, days] = [...document.querySelectorAll('dl > div')];
+    expect(open?.textContent).toBe('open now7');
+    expect(days?.textContent).toBe('days to close, the median of 46');
+    // Nothing is drawn for a week without any, and both kinds have one scale.
+    const heights = [...document.querySelectorAll('g > svg')].map((half) =>
+      [...half.querySelectorAll('rect')].map((bar) => Number(bar.getAttribute('height')) - 4),
+    );
+    expect(heights).toEqual([
+      [56, 28, 14],
+      [14, 42],
+    ]);
+  });
+
+  test('pointing at a week says its numbers', async () => {
+    const weeks: [number, number][] = [
+      [4, 0],
+      [0, 1],
+      [2, 0],
+      [1, 3],
+    ];
+    render('member', json(home()), trend(weeks));
+    const trendPanel = await panel();
+    await trendPanel.findByText('1 opened, 3 closed');
+    const chart = document.querySelector('svg:has(g)')!;
+    fireEvent.pointerEnter(chart.querySelector('rect')!);
+    trendPanel.getByText('4 opened, 0 closed');
+    trendPanel.getByText(/^Week of 30 Nov/);
+    trendPanel.getByText(/^None closed, too few/);
+  });
+
+  test('says so when it is too early, when nothing happened and when it fails', async () => {
+    render('admin', json(home()), trend([[3, 1]]));
+    await (await panel()).findByText(/^It is too early for a trend/);
+    expect(screen.queryByRole('table', { hidden: true })).toBeNull();
+    expect(document.querySelector('g > svg')).toBeNull();
+    cleanup();
+
+    render('admin', json(home()), trend(Array.from({ length: 12 }, () => [0, 0])));
+    await (await panel()).findByText('None was opened or closed.');
+    expect(document.querySelector('g > svg')).toBeNull();
+    cleanup();
+
+    render('admin', json(home()), failure(403, 'NOT_ALLOWED', 'You may not see this.'));
+    const alert = within(await (await panel()).findByRole('alert'));
+    alert.getByText(/You may not see this/);
+    alert.getByRole('button', { name: 'Try again' });
+    // The rest of the page does not depend on it.
+    screen.getByRole('list', { name: 'Needs attention today' });
+  });
 });
