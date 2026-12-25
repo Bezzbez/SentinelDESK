@@ -3,8 +3,8 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
-**Q4. License and hosting.**
-*Needed before:* part B of Milestone 6.
+**Q4. License and hosting.** On 25 December 2026 the owner decided not to host the app for now: first they look for a company to propose it to. The license is open.
+*Needed before:* anything is published.
 
 ## Decided
 **D1. ADMIN runs one organization.** A separate platform-admin flag manages organizations but cannot read their data. *Why:* the person who runs the service should not see customers' vulnerabilities.
