@@ -7,6 +7,7 @@ import { Go } from '@/components/go';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { useMe, useSignOutElsewhere } from '@/lib/session';
+import { useUnread } from '../notifications/queries';
 import { BottomBar, Sidebar, TopBar } from './navigation';
 
 /** The frame of every work page. */
@@ -34,6 +35,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   if (org && org !== latest) setLatest(org);
   const { organizations } = me;
   const current = organizations.find(({ slug }) => slug === (org ?? latest)) ?? organizations[0];
+  const unread = useUnread(current?.slug);
 
   return (
     <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0">
@@ -43,8 +45,8 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       >
         Skip to the content
       </a>
-      <TopBar me={me} current={current} />
-      <Sidebar me={me} current={current} />
+      <TopBar me={me} current={current} unread={unread} />
+      <Sidebar me={me} current={current} unread={unread} />
       <main
         id="content"
         tabIndex={-1}

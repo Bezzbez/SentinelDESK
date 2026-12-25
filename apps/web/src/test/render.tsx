@@ -6,7 +6,10 @@ import { Announcer } from '@/components/announcer';
 import { createQueryClient } from '@/lib/query-client';
 
 /** Renders with everything the pages expect around them, and a stand-in for the API. */
-export function renderPage(page: ReactNode, answers: Record<string, () => Response>) {
+export function renderPage(
+  page: ReactNode,
+  answers: Record<string, () => Response | Promise<Response>>,
+) {
   const requests: { route: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.replace('/api/v1', '')}`;

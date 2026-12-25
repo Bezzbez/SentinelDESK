@@ -1,12 +1,17 @@
 import type { Member } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
+import { goTo, useAddress } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
 import { filterMembers } from './filter-members';
 import { People } from './people';
 
-vi.mock('next/navigation', () => ({ useParams: () => ({ org: 'halden' }) }));
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ org: 'halden' }),
+  useSearchParams: () => useAddress(),
+}));
+beforeEach(() => goTo('/'));
 afterEach(cleanup);
 
 const id = (n: number) => `3f0e6c1e-7f0b-4c43-9d53-0a3f5b1f2c1${n}`;
@@ -49,6 +54,26 @@ test('search needs every word and the role filter narrows it', () => {
   expect(filterMembers([mara, jun], 'park jun', 'all')).toEqual([jun]);
   expect(filterMembers([mara, jun], 'halden.example', 'all')).toEqual([mara]);
   expect(filterMembers([mara, jun], '', 'admin')).toEqual([mara]);
+  expect(filterMembers([mara, jun], '', 'all', 'suspended')).toEqual([]);
+});
+
+test('the address chooses a status, and clearing the filters shows everyone again', async () => {
+  goTo('/?status=suspended');
+  vi.spyOn(window.history, 'replaceState').mockImplementation((_state, _title, url) =>
+    goTo(String(url)),
+  );
+  renderPage(page, {
+    'GET /me': me('manager'),
+    'GET /orgs/halden/members': json({ members: [mara, { ...jun, status: 'suspended' }] }),
+  });
+  await screen.findByText('Jun Park');
+  screen.getByText('1 of 2 people');
+  expect(screen.queryByText('Mara Lindqvist')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'admin' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
+  await screen.findByText('Mara Lindqvist');
+  screen.getByText('2 people');
+  expect(window.location.search).toBe('');
 });
 
 test('a member sees names and roles, without details or actions', async () => {

@@ -1,0 +1,167 @@
+'use client';
+
+import type { Notification, NotificationKind } from '@sentineldesk/contracts';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Clock, MessageSquare, UserRoundCheck, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { useAnnounce } from '@/components/announcer';
+import { Empty } from '@/components/empty';
+import { LoadMore } from '@/components/load-more';
+import { LoadProblem } from '@/components/load-problem';
+import { Loading } from '@/components/loading';
+import { PageTitle } from '@/components/page-title';
+import { Segments } from '@/components/segments';
+import { Button, buttonStyle } from '@/components/ui/button';
+import { Problem } from '@/components/ui/notice';
+import { dayText } from '@/lib/days';
+import { moment } from '@/lib/format';
+import { notificationsPath, taskPath } from '@/lib/paths';
+import { count } from '@/lib/words';
+import { useOrganization } from '../shell/organization';
+import { useToday } from '../shell/queries';
+import { notificationWords } from './notification-words';
+import { notificationsQuery, unreadQuery, useRead, useReadAll } from './queries';
+
+export function Notifications() {
+  const { slug: org } = useOrganization();
+  const show = useSearchParams().get('show') === 'unread' ? 'unread' : 'all';
+  const query = useInfiniteQuery(notificationsQuery(org, show));
+  const { data: shown, error, isError, refetch } = query;
+
+  // The number can be a minute old, and it should say the same as the list that opens now.
+  const client = useQueryClient();
+  useEffect(() => void client.invalidateQueries(unreadQuery(org)), [client, org]);
+  const unread = useQuery({ ...unreadQuery(org), enabled: false }).data?.unread;
+
+  const announce = useAnnounce();
+  const list = useRef<HTMLDivElement>(null);
+  const readAll = useReadAll(org, () => {
+    announce('Everything up to here is read.');
+    // The button is gone now, so its focus moves on instead of getting lost.
+    list.current?.focus();
+  });
+  const newest = shown?.[0];
+  const someUnread = Boolean(unread) || shown?.some(({ read }) => !read);
+
+  return (
+    <div className="grid grid-cols-1 gap-6">
+      <PageTitle>Notifications</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <Segments
+          label="Which notifications"
+          current={show}
+          items={[
+            { value: 'all', name: 'All', href: notificationsPath(org) },
+            { value: 'unread', name: 'Unread', href: `${notificationsPath(org)}?show=unread` },
+          ]}
+        />
+        {newest && someUnread && (
+          <Button look="quiet" busy={readAll.isPending} onClick={() => readAll.mutate(newest.id)}>
+            Mark all as read
+          </Button>
+        )}
+      </div>
+      <Problem>{readAll.error?.message}</Problem>
+      <div ref={list} tabIndex={-1} className="grid grid-cols-1 gap-4 outline-none">
+        {shown ? (
+          shown.length ? (
+            <>
+              <ul
+                aria-label="Notifications"
+                className="rounded-xl border border-line bg-panel *:first:rounded-t-xl *:last:rounded-b-xl"
+              >
+                {shown.map((notification) => (
+                  <NotificationRow key={notification.id} notification={notification} />
+                ))}
+              </ul>
+              <LoadMore
+                query={query}
+                action="Show older notifications"
+                end={`All ${count(shown.length, 'notification')} are shown.`}
+              />
+            </>
+          ) : (
+            <Nothing show={show} />
+          )
+        ) : isError ? (
+          <LoadProblem failure={error} retry={refetch} />
+        ) : (
+          <Loading what="Loading notifications" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Nothing({ show }: { show: 'all' | 'unread' }) {
+  const { slug: org } = useOrganization();
+  if (show === 'unread')
+    return (
+      <Empty
+        title="Nothing is unread"
+        action={
+          <Link href={notificationsPath(org)} className={buttonStyle({ look: 'quiet' })}>
+            Show all notifications
+          </Link>
+        }
+      >
+        New notifications appear here until you open them.
+      </Empty>
+    );
+  return (
+    <Empty title="No notifications">
+      You are told here when someone gives you a task or comments on one of yours, and when one of
+      them ends soon or is late. Notifications are kept for 90 days.
+    </Empty>
+  );
+}
+
+const icons: Record<NotificationKind, LucideIcon> = {
+  assigned: UserRoundCheck,
+  comment: MessageSquare,
+  due_soon: Clock,
+  late: Clock,
+};
+
+function NotificationRow({ notification }: { notification: Notification }) {
+  const { slug: org } = useOrganization();
+  const today = useToday();
+  const { mutate: markRead } = useRead(org);
+  const { id, kind, at, read, task } = notification;
+  const Icon = icons[kind];
+  return (
+    <li className="relative flex gap-3.5 px-4 py-3.5 not-first:border-t not-first:border-line focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-blue hover:bg-navy sm:px-5">
+      <span className="relative mt-0.5 h-fit text-soft">
+        <Icon aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        {!read && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-panel bg-blue"
+          />
+        )}
+      </span>
+      <div className="min-w-0 flex-1 leading-snug wrap-anywhere">
+        <p className={read ? 'text-soft' : 'font-semibold'}>
+          {!read && <span className="sr-only">Unread. </span>}
+          {notificationWords(notification, today)}
+        </p>
+        {/* The link covers the row, and the row shows its focus. */}
+        <Link
+          href={taskPath(org, task.id)}
+          onClick={() => !read && markRead(id)}
+          className="mt-0.5 block font-medium outline-none after:absolute after:inset-0"
+        >
+          {task.title}
+        </Link>
+        <p className="mt-0.5 text-sm text-soft">
+          {task.project.name}, end date {dayText(task.endsOn)}
+        </p>
+        <time dateTime={at} className="mt-0.5 block text-sm text-soft">
+          {moment(at)}
+        </time>
+      </div>
+    </li>
+  );
+}

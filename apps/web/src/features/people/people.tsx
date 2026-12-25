@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,13 @@ export function People() {
   const members = useQuery(membersQuery(organization.slug));
   const [inviting, setInviting] = useState(false);
   const inviteButton = useRef<HTMLButtonElement>(null);
+
+  // The list of members arrives later and would push a linked section out of sight.
+  const loaded = members.isSuccess;
+  useEffect(() => {
+    if (loaded && window.location.hash === '#invitations')
+      document.getElementById('invitations')?.scrollIntoView();
+  }, [loaded]);
 
   return (
     <div className="grid gap-6">

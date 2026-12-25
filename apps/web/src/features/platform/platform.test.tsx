@@ -148,20 +148,26 @@ const halden = { name: 'Halden', slug: 'halden', role: 'member' as const, member
 
 test('a platform admin without an organization starts at the list, others where everyone does', () => {
   expect(homeFor(person(true))).toBe('/platform');
-  expect(homeFor(person(true, [halden]))).toBe('/o/halden/projects');
+  expect(homeFor(person(true, [halden]))).toBe('/o/halden');
   expect(homeFor(person(false))).toBeNull();
 });
 
-test('only platform admins see the link', () => {
+test('only platform admins see the link', async () => {
+  const links = () => screen.getAllByRole('link').map((link) => link.textContent);
+  const openMore = async () => {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More' }), { key: 'Enter' });
+    return (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+  };
   renderPage(<BottomBar me={person(false, [halden])} current={halden} />, {});
-  expect(screen.queryByRole('link', { name: 'Organizations' })).toBeNull();
+  expect(links()).toEqual(['Home', 'Projects', 'Tasks', 'People']);
+  expect(await openMore()).toEqual(['Audit trail', 'Settings']);
   cleanup();
   renderPage(<BottomBar me={person(true, [halden])} current={halden} />, {});
-  expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
-    'Projects',
-    'Tasks',
-    'People',
-    'Settings',
-    'Organizations',
-  ]);
+  // One of the places behind it is open now.
+  expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('true');
+  expect(await openMore()).toEqual(['Audit trail', 'Settings', 'Organizations']);
+  cleanup();
+  renderPage(<BottomBar me={person(true)} />, {});
+  expect(links()).toEqual(['Organizations']);
+  expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
 });

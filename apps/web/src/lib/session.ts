@@ -3,7 +3,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { useEffect } from 'react';
 import { call } from './api';
 import { forgetInvitation } from './kept-invitation';
-import { platformPath, projectsPath, stagePath } from './paths';
+import { homePath, platformPath, stagePath } from './paths';
 import { leaveTo } from './query-client';
 
 export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => call(me.get) });
@@ -17,7 +17,7 @@ export const useVisitor = () => useQuery({ ...meQuery, meta: { visitor: true } }
 export function homeFor({ stage, user, organizations }: Me): string | null {
   if (stage !== 'full') return stagePath[stage];
   const first = organizations[0];
-  if (first) return projectsPath(first.slug);
+  if (first) return homePath(first.slug);
   return user.isPlatformAdmin ? platformPath : null;
 }
 

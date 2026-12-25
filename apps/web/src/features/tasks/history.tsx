@@ -6,6 +6,7 @@ import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { moment } from '@/lib/format';
 import { useOrganization } from '../shell/organization';
+import { Actor } from './actor';
 import { historyWords } from './history-words';
 import { historyQuery } from './queries';
 
@@ -23,8 +24,7 @@ export function History({ taskId }: { taskId: string }) {
             <ol className="grid gap-3">
               {history.data.map((event) => (
                 <li key={event.id} className="leading-snug wrap-anywhere">
-                  <span className="font-medium">{event.actor}</span>
-                  {event.actorNow && ` (now called ${event.actorNow})`} {historyWords(event)}.
+                  <Actor event={event} /> {historyWords(event)}.
                   <time dateTime={event.at} className="block text-sm text-soft">
                     {moment(event.at)}
                   </time>

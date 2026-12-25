@@ -4,7 +4,7 @@ import { Check, ChevronsUpDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { roleName } from '@/lib/format';
-import { projectsPath } from '@/lib/paths';
+import { homePath } from '@/lib/paths';
 import type { MyOrganization } from './organization';
 
 /** The name of the organization. It becomes a menu for people who have more than one. */
@@ -34,7 +34,7 @@ export function OrganizationSwitcher({
         {all.map((organization) => (
           <MenuItem
             key={organization.slug}
-            onSelect={() => router.push(projectsPath(organization.slug))}
+            onSelect={() => router.push(homePath(organization.slug))}
           >
             <span className="min-w-0 flex-1 py-1.5 leading-tight">
               <span className="block wrap-anywhere">{organization.name}</span>

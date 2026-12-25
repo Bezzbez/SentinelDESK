@@ -37,6 +37,12 @@ test('filters go to the address and back, and nonsense in it is ignored', () => 
   expect(readFilters(new URLSearchParams('owner=x&status=x&late=x&project=../a'))).toEqual(
     startFilters,
   );
+  // No task is both, so the address cannot ask for both.
+  expect(readFilters(new URLSearchParams('late=true&dueSoon=true'))).toEqual({
+    ...startFilters,
+    late: 'true',
+  });
+  expect(toQuery({ ...startFilters, dueSoon: 'true' })).toMatchObject({ dueSoon: 'true' });
   expect(toQuery(startFilters)).toMatchObject({ owner: 'me', unfinished: 'true' });
   expect(toQuery({ ...startFilters, status: 'done' })).toMatchObject({
     status: 'done',
@@ -46,14 +52,7 @@ test('filters go to the address and back, and nonsense in it is ignored', () => 
 
 test('the history reads as sentences', () => {
   const words = (action: string, changes: HistoryEvent['changes'] = {}) =>
-    historyWords({
-      id: id(1),
-      at: '2026-12-24T10:00:00.000Z',
-      actor: 'Mara',
-      actorNow: null,
-      action,
-      changes,
-    });
+    historyWords({ action, changes });
   expect(words('task.created', { title: { from: null, to: 'A' } })).toBe('created the task');
   expect(words('task.status_changed', { status: { from: 'todo', to: 'in_progress' } })).toBe(
     'changed the status from To do to In progress',
@@ -67,7 +66,99 @@ test('the history reads as sentences', () => {
   ).toBe(
     'changed the owner from Jun to Priya, the end date from 2 Jan 2020 to 3 Feb 2020 and the description',
   );
-  expect(words('task.something_new')).toBe('changed the task');
+  // Without values, because the reader cannot open the record any more.
+  expect(words('task.updated')).toBe('changed the task');
+});
+
+const both = (from: string | null, to: string | null) => ({ from, to });
+test.each<[action: string, changes: HistoryEvent['changes'], words: string, hidden: string]>([
+  ['organization.created', { name: both(null, 'A') }, 'created the organization', ''],
+  [
+    'organization.updated',
+    { name: both('A', 'B'), timeZone: both('UTC', 'Europe/Stockholm') },
+    'changed the name from “A” to “B” and the time zone from UTC to Europe, Stockholm',
+    'changed the settings',
+  ],
+  ['organization.suspended', {}, 'suspended the organization', ''],
+  ['organization.restored', {}, 'restored the organization', ''],
+  [
+    'member.role_changed',
+    { role: both('member', 'manager') },
+    'changed the role from Member to Manager',
+    'changed the role',
+  ],
+  ['member.suspended', { status: both('active', 'suspended') }, 'suspended the member', ''],
+  ['member.restored', { status: both('suspended', 'active') }, 'restored the member', ''],
+  ['member.sessions_ended', {}, 'signed the member out everywhere', ''],
+  [
+    'invitation.sent',
+    { email: both(null, 'a@b.example'), role: both(null, 'admin') },
+    'invited a@b.example as an admin',
+    'sent an invitation',
+  ],
+  [
+    'invitation.accepted',
+    { status: both('open', 'accepted'), role: both(null, 'member') },
+    'accepted the invitation and joined as a member',
+    'accepted the invitation',
+  ],
+  ['invitation.revoked', { status: both('open', 'revoked') }, 'revoked the invitation', ''],
+  ['team.created', { name: both(null, 'A'), members: both(null, 'Jun') }, 'created the team', ''],
+  [
+    'team.renamed',
+    { name: both('A', 'B') },
+    'changed the name from “A” to “B”',
+    'changed the name',
+  ],
+  [
+    'team.members_changed',
+    { members: both('Jun, Mara', 'Priya') },
+    'added Priya and removed Jun, Mara',
+    'changed who is in the team',
+  ],
+  [
+    'team.deleted',
+    { name: both('A', null), members: both('Jun', null), projects: both('Portal', null) },
+    'deleted the team “A”',
+    'deleted the team',
+  ],
+  ['project.created', { name: both(null, 'A') }, 'created the project', ''],
+  [
+    'project.updated',
+    { endsOn: both(null, '2020-02-03'), summary: both('A', ''), members: both(null, 'Priya') },
+    'changed the end date from nothing to 3 Feb 2020 and the summary from “A” to nothing and added Priya',
+    'changed the project',
+  ],
+  [
+    'project.access_changed',
+    { members: both(null, 'Priya'), teams: both('Design', null) },
+    'added Priya and removed team access for Design',
+    'changed who has access',
+  ],
+  [
+    'project.status_changed',
+    { status: both('active', 'completed') },
+    'changed the status from Active to Completed',
+    'changed the status',
+  ],
+  [
+    'task.status_changed',
+    { status: both('in_review', 'done') },
+    'changed the status from In review to Done',
+    'changed the status',
+  ],
+  ['comment.added', {}, 'added a comment', ''],
+  ['comment.edited', {}, 'edited a comment', ''],
+  ['comment.deleted', {}, 'deleted a comment', ''],
+  [
+    'task.something_new',
+    { priority: both('low', 'constructor') },
+    'changed the priority from Low to constructor (task.something_new)',
+    "did something that this page can't describe (task.something_new)",
+  ],
+])('%s reads as a sentence, also when its values are hidden', (action, changes, words, hidden) => {
+  expect(historyWords({ action, changes })).toBe(words);
+  expect(historyWords({ action, changes: {} })).toBe(hidden || words);
 });
 
 test('the timeline covers whole months, always with today, and never too many labels', () => {
@@ -98,6 +189,7 @@ test('tasks start with my unfinished ones, and a filter changes the address and 
       'GET /orgs/halden/tasks?owner=me&unfinished=true': pages([task(1)], 'two'),
       'GET /orgs/halden/tasks?owner=me&unfinished=true&cursor=two': pages([task(2)]),
       'GET /orgs/halden/tasks?owner=me&unfinished=true&priority=high': pages([]),
+      'GET /orgs/halden/tasks?owner=me&unfinished=true&dueSoon=true': pages([task(3)]),
     },
   );
   await screen.findByRole('link', { name: 'Task 1' });
@@ -114,6 +206,10 @@ test('tasks start with my unfinished ones, and a filter changes the address and 
   press('Show my unfinished tasks');
   await screen.findByRole('link', { name: 'Task 1' });
   expect(window.location.search).toBe('');
+
+  fireEvent.change(screen.getByLabelText('End date'), { target: { value: 'soon' } });
+  await screen.findByRole('link', { name: 'Task 3' });
+  expect(window.location.search).toBe('?dueSoon=true');
 });
 
 const renderBoard = (role: 'manager' | 'member', answers = {}) =>

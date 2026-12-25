@@ -1,4 +1,4 @@
-import type { ProjectDetails, Role, TaskDetails } from '@sentineldesk/contracts';
+import { Task, type ProjectDetails, type Role, type TaskDetails } from '@sentineldesk/contracts';
 import { useSyncExternalStore } from 'react';
 import { json } from './render';
 
@@ -58,6 +58,10 @@ export const task = (n: number, more: Partial<TaskDetails> = {}): TaskDetails =>
   doneAt: null,
   ...more,
 });
+
+/** As lists have it: without what only the task's own page shows. */
+export const listedTask = (n: number, more: Partial<TaskDetails> = {}): Task =>
+  Task.strip().parse(task(n, more));
 
 const watchers = new Set<() => void>();
 /** The part of next/navigation that follows window.history.replaceState, as Next does itself. */

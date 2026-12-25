@@ -4,8 +4,11 @@ import type { Me } from '@sentineldesk/contracts';
 import {
   Building2,
   CircleUserRound,
+  Ellipsis,
   Folder,
+  House,
   ListChecks,
+  ScrollText,
   SlidersHorizontal,
   UsersRound,
   type LucideIcon,
@@ -14,9 +17,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
 import { Hexagon } from '@/components/brand/hexagon';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
-import { peoplePath, platformPath, projectsPath, settingsPath, tasksPath } from '@/lib/paths';
+import {
+  auditPath,
+  homePath,
+  peoplePath,
+  platformPath,
+  projectsPath,
+  settingsPath,
+  tasksPath,
+} from '@/lib/paths';
+import { BellLink } from './bell';
 import type { MyOrganization } from './organization';
 import { OrganizationSwitcher } from './organization-switcher';
 import { SignOutButton } from './sign-out-button';
@@ -30,6 +43,8 @@ interface Place {
   href: string;
   name: string;
   Icon: LucideIcon;
+  /** Every other page of the organization is below this address, so only the page itself counts. */
+  exact?: boolean;
 }
 
 /** Only pages that have something for this person. The API decides what they may do there. */
@@ -37,9 +52,11 @@ function placesFor({ me, current }: Props): Place[] {
   const places: Place[] = [];
   if (current)
     places.push(
+      { href: homePath(current.slug), name: 'Home', Icon: House, exact: true },
       { href: projectsPath(current.slug), name: 'Projects', Icon: Folder },
       { href: tasksPath(current.slug), name: 'Tasks', Icon: ListChecks },
       { href: peoplePath(current.slug), name: 'People', Icon: UsersRound },
+      { href: auditPath(current.slug), name: 'Audit trail', Icon: ScrollText },
       { href: settingsPath(current.slug), name: 'Settings', Icon: SlidersHorizontal },
     );
   if (me.user.isPlatformAdmin)
@@ -47,17 +64,18 @@ function placesFor({ me, current }: Props): Place[] {
   return places;
 }
 
+const isHere = (path: string, { href, exact }: Place) =>
+  path === href || (!exact && path.startsWith(`${href}/`));
+
+const placeStyle =
+  'group flex min-h-11 items-center rounded-lg font-medium text-soft hover:text-ink aria-[current]:bg-line aria-[current]:text-ink';
+
 function PlaceLink({ place, className }: { place: Place; className: string }) {
-  const path = usePathname();
-  const here = path === place.href || path.startsWith(`${place.href}/`);
   return (
     <Link
       href={place.href}
-      aria-current={here ? 'page' : undefined}
-      className={cn(
-        'group flex min-h-11 items-center rounded-lg font-medium text-soft hover:text-ink aria-[current]:bg-line aria-[current]:text-ink',
-        className,
-      )}
+      aria-current={isHere(usePathname(), place) ? 'page' : undefined}
+      className={cn(placeStyle, className)}
     >
       <place.Icon
         aria-hidden="true"
@@ -69,7 +87,9 @@ function PlaceLink({ place, className }: { place: Place; className: string }) {
   );
 }
 
-export function Sidebar({ me, current }: Props) {
+type WithUnread = Props & { unread: number | undefined };
+
+export function Sidebar({ me, current, unread }: WithUnread) {
   const role = current && roleName[current.role];
   return (
     <div className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex">
@@ -84,6 +104,7 @@ export function Sidebar({ me, current }: Props) {
         ))}
       </nav>
       <div className="mt-auto grid gap-1 border-t border-line pt-4">
+        {current && <BellLink org={current.slug} unread={unread} spelledOut />}
         <Link
           href="/account"
           className="flex min-h-13 items-center gap-2.5 rounded-lg px-2 hover:bg-line aria-[current]:bg-line"
@@ -104,9 +125,9 @@ export function Sidebar({ me, current }: Props) {
 }
 
 /** Phones and small tablets: who and where above, places below. */
-export function TopBar({ me, current }: Props) {
+export function TopBar({ me, current, unread }: WithUnread) {
   return (
-    <header className="flex items-center gap-2 border-b border-line bg-panel px-4 py-2 md:hidden">
+    <header className="flex items-center gap-1 border-b border-line bg-panel px-4 py-2 md:hidden">
       <Hexagon />
       <div className="min-w-0 flex-1">
         {current ? (
@@ -115,6 +136,7 @@ export function TopBar({ me, current }: Props) {
           <span className="font-head font-bold">SentinelDesk</span>
         )}
       </div>
+      {current && <BellLink org={current.slug} unread={unread} />}
       <Link
         href="/account"
         aria-label="Account"
@@ -123,24 +145,57 @@ export function TopBar({ me, current }: Props) {
       >
         <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Link>
-      <SignOutButton className="px-2" />
+      <SignOutButton compact className="min-w-11 px-2" />
     </header>
   );
 }
 
+/** What fits next to each other on the narrowest phone without cutting a name. */
+const mostInBar = 5;
+const inBarStyle = 'min-h-13 flex-1 flex-col justify-center gap-0.5 text-xs';
+
 export function BottomBar(props: Props) {
+  const places = placesFor(props);
+  const shown = places.length > mostInBar ? places.slice(0, mostInBar - 1) : places;
+  const others = places.slice(shown.length);
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden"
     >
-      {placesFor(props).map((place) => (
-        <PlaceLink
-          key={place.href}
-          place={place}
-          className="min-h-13 flex-auto flex-col justify-center gap-0.5 text-xs"
-        />
+      {shown.map((place) => (
+        <PlaceLink key={place.href} place={place} className={inBarStyle} />
       ))}
+      {others.length > 0 && <MorePlaces places={others} />}
     </nav>
+  );
+}
+
+function MorePlaces({ places }: { places: Place[] }) {
+  const path = usePathname();
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-current={places.some((place) => isHere(path, place)) || undefined}
+        className={cn(placeStyle, inBarStyle)}
+      >
+        <Ellipsis
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="size-5 shrink-0 group-aria-[current]:text-blue"
+        />
+        More
+      </MenuTrigger>
+      <MenuContent side="top" align="end">
+        {places.map((place) => (
+          <MenuItem key={place.href} asChild>
+            <Link href={place.href} aria-current={isHere(path, place) ? 'page' : undefined}>
+              <place.Icon aria-hidden="true" strokeWidth={1.75} className="size-5 text-soft" />
+              {place.name}
+            </Link>
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
   );
 }

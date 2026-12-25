@@ -1,0 +1,192 @@
+import type { Notification, TaskDetails } from '@sentineldesk/contracts';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { empty, failure, json, renderPage } from '@/test/render';
+import { goTo, id, listedTask, signedIn, task, useAddress } from '@/test/work';
+import { OrganizationGate } from '../shell/organization';
+import { Shell } from '../shell/shell';
+import { notificationWords } from './notification-words';
+import { Notifications } from './notifications';
+
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ org: 'halden' }),
+  usePathname: () => '/o/halden/notifications',
+  useSearchParams: () => useAddress(),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+beforeEach(() => goTo('/'));
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const notification = (n: number, more: Partial<Notification> = {}): Notification => ({
+  id: id(400 + n),
+  kind: 'assigned',
+  at: '2026-12-24T10:00:00.000Z',
+  read: false,
+  actor: 'Mara Lindqvist',
+  task: listedTask(n),
+  ...more,
+});
+
+const listRoute = 'GET /orgs/halden/notifications';
+const countRoute = 'GET /orgs/halden/notifications/unread';
+const list = (notifications: Notification[], next: string | null = null) =>
+  json({ notifications, next });
+/** The page inside the real frame, because the bell and the list have to agree. */
+const render = (answers: Parameters<typeof renderPage>[1]) =>
+  renderPage(
+    <Shell>
+      <OrganizationGate>
+        <Notifications />
+      </OrganizationGate>
+    </Shell>,
+    { ...signedIn('member'), ...answers },
+  );
+/** One in the sidebar and one in the bar on phones. Styles decide which of them shows. */
+const bells = () =>
+  screen.getAllByRole('link', { name: /^Notifications/ }).map((bell) => bell.ariaLabel);
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+test('a reminder never calls a task late that is not late now', () => {
+  const words = (kind: Notification['kind'], more: Partial<TaskDetails> = {}) =>
+    notificationWords({ kind, actor: null, task: listedTask(1, more) }, '2026-12-18');
+  expect(words('due_soon')).toBe('Ends soon');
+  expect(words('due_soon', { late: true })).toBe('Late');
+  expect(words('due_soon', { endsOn: '2026-12-21' })).toBe('Reminder: no longer ending soon');
+  expect(words('late', { late: true })).toBe('Late');
+  expect(words('late', { status: 'done' })).toBe('Reminder: this task is done now');
+  expect(words('late', { endsOn: '2027-01-20' })).toBe('Reminder: no longer late');
+  const ended = { slug: 'portal', name: 'Portal', status: 'completed' } as const;
+  expect(words('late', { project: ended })).toBe('Reminder: this project has ended');
+  // The time zone is not loaded yet, or could not be.
+  expect(notificationWords(notification(1, { kind: 'due_soon' }), undefined)).toBe('Reminder');
+  expect(words('comment')).toBe('Someone commented');
+});
+
+test('the list says who and what, shows more, and the bell says how many', async () => {
+  render({
+    [listRoute]: list(
+      [
+        notification(1),
+        notification(2, { kind: 'comment', read: true }),
+        notification(3, { kind: 'late', actor: null, task: listedTask(3, { status: 'done' }) }),
+      ],
+      'two',
+    ),
+    [`${listRoute}?cursor=two`]: list([notification(4)]),
+    [countRoute]: json({ unread: 3 }),
+  });
+  await screen.findByText('Mara Lindqvist assigned this to you');
+  screen.getByText('Mara Lindqvist commented');
+  screen.getByText('Reminder: this task is done now');
+  expect(screen.queryByText('Late')).toBeNull();
+  expect(screen.getAllByText('Unread.')).toHaveLength(2);
+  expect(screen.getByRole('link', { name: 'Task 1' }).getAttribute('href')).toBe(
+    `/o/halden/tasks/${task(1).id}`,
+  );
+  await waitFor(() =>
+    expect(bells()).toEqual(['Notifications, 3 unread', 'Notifications, 3 unread']),
+  );
+  press('Show older notifications');
+  await screen.findByRole('link', { name: 'Task 4' });
+});
+
+test('opening one marks it as read, in the list and on the bell at once', async () => {
+  const { requests } = render({
+    [listRoute]: list([notification(1), notification(2)]),
+    [countRoute]: json({ unread: 2 }),
+    // Never answered: the page does not wait for it.
+    [`POST /orgs/halden/notifications/${id(401)}/read`]: () => new Promise<Response>(() => {}),
+  });
+  await screen.findByRole('link', { name: 'Task 1' });
+  await waitFor(() => expect(bells()[0]).toBe('Notifications, 2 unread'));
+  // jsdom cannot follow links.
+  const link = screen.getByRole('link', { name: 'Task 1' });
+  link.addEventListener('click', (event) => event.preventDefault());
+  fireEvent.click(link);
+  await waitFor(() => expect(bells()[0]).toBe('Notifications, 1 unread'));
+  expect(screen.getAllByText('Unread.')).toHaveLength(1);
+  expect(requests.some(({ route }) => route.endsWith(`${id(401)}/read`))).toBe(true);
+});
+
+test('marking all as read sends the newest one shown and empties the unread list', async () => {
+  goTo('/?show=unread');
+  let read = false;
+  const { requests } = render({
+    [`${listRoute}?unread=true`]: () => list(read ? [] : [notification(2), notification(1)])(),
+    [countRoute]: () => json({ unread: read ? 0 : 2 })(),
+    'POST /orgs/halden/notifications/read': () => {
+      read = true;
+      return empty();
+    },
+  });
+  await screen.findByRole('link', { name: 'Task 2' });
+  press('Mark all as read');
+  await screen.findByText('Nothing is unread');
+  expect(bells()).toEqual(['Notifications', 'Notifications']);
+  expect(requests.find(({ body }) => body)?.body).toEqual({ upTo: id(402) });
+  expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull();
+});
+
+test('when marking all fails, everything stays unread and the reason is shown', async () => {
+  render({
+    [listRoute]: list([notification(1)]),
+    [countRoute]: json({ unread: 1 }),
+    'POST /orgs/halden/notifications/read': failure(429, 'SLOW', 'Wait a moment.'),
+  });
+  await screen.findByRole('link', { name: 'Task 1' });
+  press('Mark all as read');
+  await screen.findByText('Wait a moment.');
+  screen.getByText('Unread.');
+  screen.getByRole('button', { name: 'Mark all as read' });
+});
+
+test('no notifications says what will come here', async () => {
+  render({ [listRoute]: list([]), [countRoute]: json({ unread: 0 }) });
+  await screen.findByRole('heading', { name: 'No notifications' });
+  expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull();
+});
+
+test('a number that cannot be loaded stays quiet, and a list that cannot says so', async () => {
+  const { requests, leave } = render({
+    [listRoute]: failure(403, 'NO', 'x'),
+    [countRoute]: failure(500, 'OOPS', 'x'),
+  });
+  await screen.findByText("Your role doesn't include this");
+  expect(screen.getAllByRole('alert').filter((alert) => alert.textContent)).toHaveLength(1);
+  expect(bells()).toEqual(['Notifications', 'Notifications']);
+  expect(leave).not.toHaveBeenCalled();
+  // No quick second try either: the next minute is soon enough.
+  const asked = () => requests.filter(({ route }) => route === countRoute).length;
+  const before = asked();
+  await act(() => new Promise((done) => setTimeout(done, 1200)));
+  expect(asked()).toBe(before);
+});
+
+test('only the number is asked for every minute, and only while the tab is visible', async () => {
+  vi.useFakeTimers();
+  let unread = 1;
+  const { requests } = render({
+    [listRoute]: list([notification(1)]),
+    [countRoute]: () => json({ unread })(),
+  });
+  const pass = (time: number) => act(() => vi.advanceTimersByTimeAsync(time));
+  await pass(1000);
+  expect(bells()[0]).toBe('Notifications, 1 unread');
+
+  requests.length = 0;
+  unread = 120;
+  await pass(180_000);
+  expect(requests.map(({ route }) => route)).toEqual([countRoute, countRoute, countRoute]);
+  expect(bells()[0]).toBe('Notifications, 120 unread');
+  expect(screen.getAllByText('99+')).toHaveLength(2);
+
+  const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  window.dispatchEvent(new Event('visibilitychange'));
+  requests.length = 0;
+  await pass(600_000);
+  expect(requests).toEqual([]);
+  visible.mockRestore();
+});

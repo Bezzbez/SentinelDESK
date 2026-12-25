@@ -1,43 +1,106 @@
-import { Day, Priority, TaskStatus, type HistoryEvent } from '@sentineldesk/contracts';
+import { Day, Role, type HistoryEvent } from '@sentineldesk/contracts';
 import { dayText } from '@/lib/days';
-import { priorityName, taskStatusName } from '@/lib/words';
+import { roleName, withArticle } from '@/lib/format';
+import { priorityName, projectStatusName, taskStatusName } from '@/lib/words';
+import { zoneName } from '../settings/time-zone-select';
+
+type Changes = HistoryEvent['changes'];
 
 const fieldName: Record<string, string> = {
-  title: 'the title',
-  owner: 'the owner',
-  priority: 'the priority',
-  status: 'the status',
   startsOn: 'the start date',
   endsOn: 'the end date',
+  timeZone: 'the time zone',
 };
-const actions: Record<string, string> = {
-  'task.created': 'created the task',
-  'comment.added': 'added a comment',
-  'comment.edited': 'edited a comment',
-  'comment.deleted': 'deleted a comment',
+const valueName: Record<string, Record<string, string>> = {
+  status: { ...taskStatusName, ...projectStatusName },
+  priority: priorityName,
+  role: roleName,
 };
+const quoted = ['title', 'name', 'summary'];
 const list = new Intl.ListFormat('en-GB');
 
-function valueText(field: string, value: string): string {
-  if (field === 'status') return named(TaskStatus.safeParse(value).data, taskStatusName, value);
-  if (field === 'priority') return named(Priority.safeParse(value).data, priorityName, value);
+/** Sentences for lists of people and teams, which hold only who came and who went. */
+const lists: Record<string, { to: string; from: string }> = {
+  members: { to: 'added', from: 'removed' },
+  teams: { to: 'added team access for', from: 'removed team access for' },
+};
+
+function valueText(field: string, value: string | null): string {
+  if (!value) return 'nothing';
+  if (field === 'timeZone') return zoneName(value);
   if (field.endsWith('On') && Day.safeParse(value).success) return dayText(value);
-  return field === 'title' ? `“${value}”` : value;
+  if (quoted.includes(field)) return `“${value}”`;
+  return new Map(Object.entries(valueName[field] ?? {})).get(value) ?? value;
 }
-const named = <Key extends string>(
-  key: Key | undefined,
-  names: Record<Key, string>,
-  other: string,
-) => (key ? names[key] : other);
+
+/** What the changed fields say by themselves, or nothing when there are none to read. */
+function changesText(changes: Changes): string {
+  const fields: string[] = [];
+  const others: string[] = [];
+  for (const [field, { from, to }] of Object.entries(changes)) {
+    const words = lists[field];
+    if (words) {
+      if (to) others.push(`${words.to} ${to}`);
+      if (from) others.push(`${words.from} ${from}`);
+      continue;
+    }
+    const name = fieldName[field] ?? `the ${field}`;
+    // Long texts are stored without their old and new value.
+    if (from === null && to === null) fields.push(name);
+    else fields.push(`${name} from ${valueText(field, from)} to ${valueText(field, to)}`);
+  }
+  return list.format([...(fields.length ? [`changed ${list.format(fields)}`] : []), ...others]);
+}
+
+/** For events that are the same every time. */
+const always = (text: string) => () => text;
+/** For events about fields. The text is for a reader who may not see their values. */
+const fieldsOr = (text: string) => (changes: Changes) => changesText(changes) || text;
+
+const roleIn = ({ role }: Changes) => Role.safeParse(role?.to).data;
+
+/** Every action the API writes. */
+const actions: Record<string, (changes: Changes) => string> = {
+  'organization.created': always('created the organization'),
+  'organization.updated': fieldsOr('changed the settings'),
+  'organization.suspended': always('suspended the organization'),
+  'organization.restored': always('restored the organization'),
+  'member.role_changed': fieldsOr('changed the role'),
+  'member.suspended': always('suspended the member'),
+  'member.restored': always('restored the member'),
+  'member.sessions_ended': always('signed the member out everywhere'),
+  'invitation.sent': (changes) => {
+    const role = roleIn(changes);
+    const email = changes.email?.to;
+    return email && role ? `invited ${email} as ${withArticle[role]}` : 'sent an invitation';
+  },
+  'invitation.accepted': (changes) => {
+    const role = roleIn(changes);
+    return `accepted the invitation${role ? ` and joined as ${withArticle[role]}` : ''}`;
+  },
+  'invitation.revoked': always('revoked the invitation'),
+  'team.created': always('created the team'),
+  'team.renamed': fieldsOr('changed the name'),
+  'team.members_changed': fieldsOr('changed who is in the team'),
+  // The team is gone, so this is the only place that still has its name.
+  'team.deleted': ({ name }) =>
+    `deleted the team${name?.from ? ` ${valueText('name', name.from)}` : ''}`,
+  'project.created': always('created the project'),
+  'project.updated': fieldsOr('changed the project'),
+  'project.access_changed': fieldsOr('changed who has access'),
+  'project.status_changed': fieldsOr('changed the status'),
+  'task.created': always('created the task'),
+  'task.updated': fieldsOr('changed the task'),
+  'task.status_changed': fieldsOr('changed the status'),
+  'comment.added': always('added a comment'),
+  'comment.edited': always('edited a comment'),
+  'comment.deleted': always('deleted a comment'),
+};
 
 /** What happened, as the rest of a sentence that starts with a name. */
-export function historyWords({ action, changes }: HistoryEvent): string {
-  const known = actions[action];
-  if (known) return known;
-  const parts = Object.entries(changes).map(([field, { from, to }]) => {
-    const name = fieldName[field] ?? `the ${field}`;
-    if (from === null || to === null) return name;
-    return `${name} from ${valueText(field, from)} to ${valueText(field, to)}`;
-  });
-  return `changed ${parts.length ? list.format(parts) : 'the task'}`;
+export function historyWords({ action, changes }: Pick<HistoryEvent, 'action' | 'changes'>) {
+  const known = new Map(Object.entries(actions)).get(action);
+  if (known) return known(changes);
+  // Events are kept for ever, so older and newer kinds appear. The name of the action is honest.
+  return `${changesText(changes) || "did something that this page can't describe"} (${action})`;
 }

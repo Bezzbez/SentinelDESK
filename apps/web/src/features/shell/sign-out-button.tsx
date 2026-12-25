@@ -3,9 +3,16 @@
 import { LogOut } from 'lucide-react';
 import { useAnnounce } from '@/components/announcer';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { useSignOut } from '@/lib/session';
 
-export function SignOutButton({ className }: { className?: string }) {
+interface Props {
+  className?: string;
+  /** Only the icon on phones. Its name stays for screen readers. */
+  compact?: boolean;
+}
+
+export function SignOutButton({ className, compact }: Props) {
   const announce = useAnnounce();
   const signOut = useSignOut();
   return (
@@ -20,7 +27,7 @@ export function SignOutButton({ className }: { className?: string }) {
       className={className}
     >
       <LogOut aria-hidden="true" strokeWidth={1.75} className="size-5" />
-      Sign out
+      <span className={cn(compact && 'max-sm:sr-only')}>Sign out</span>
     </Button>
   );
 }
