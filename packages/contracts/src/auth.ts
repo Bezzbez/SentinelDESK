@@ -92,6 +92,8 @@ export const auth = {
       role: Role,
       /** true: sign in as this email, then accept. false: accept with a name and password. */
       hasAccount: z.boolean(),
+      /** Who runs the organization now. Empty when nobody does. */
+      admins: z.array(z.strictObject({ name: z.string(), email: z.string() })),
     }),
   }),
   /** Without an account: needs name and password. With one: needs a full session for that email. */

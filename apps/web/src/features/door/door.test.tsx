@@ -116,8 +116,36 @@ test('reset: without a token there is a way to get a new link', () => {
   );
 });
 
-const invitation = (hasAccount: boolean) =>
-  json({ organization: 'Halden Systems', email: 'leo@halden.example', role: 'member', hasAccount });
+const priya = { name: 'Priya Raman', email: 'priya@halden.example' };
+const invitation = (hasAccount: boolean, more: { role?: string; admins?: object[] } = {}) =>
+  json({
+    organization: 'Halden Systems',
+    email: 'leo@halden.example',
+    role: 'member',
+    hasAccount,
+    admins: [priya],
+    ...more,
+  });
+
+test('invitation: names who runs the organization before joining', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  renderPage(<InvitationPage />, { 'POST /auth/invitation': invitation(false) });
+  const admins = await screen.findByRole('region', { name: 'Who runs this organization' });
+  expect(admins.textContent).toContain('Priya Raman');
+  expect(admins.textContent).toContain('priya@halden.example');
+});
+
+test.each([
+  ['admin', 'You would be the first. You decide who else gets in.'],
+  ['member', 'Ask the person who invited you who runs it before you join.'],
+])('invitation: tells a future %s that there is no admin yet', async (role, words) => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(false, { role, admins: [] }),
+  });
+  await screen.findByRole('heading', { name: 'This organization has no admin yet' });
+  screen.getByText(words);
+});
 
 test('invitation: a new person sets a name and password, then signs in', async () => {
   window.history.replaceState(null, '', `/invitation#${token}`);

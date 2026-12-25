@@ -164,11 +164,16 @@ export async function openInvitation(
   token: string,
 ): Promise<ResponseOf<typeof auth.openInvitation>> {
   const { invitation, organization, hasAccount } = await readInvitation(c, token);
+  const admins = await c.db.forOrganization(organization.id, (tenant) =>
+    repo.listAdmins(tenant, organization.id),
+  );
   return {
     organization: organization.name,
     email: invitation.email,
     role: invitation.role,
     hasAccount,
+    // Shown before joining: someone may have made themself admin with a second address.
+    admins: admins.map(({ user }) => ({ name: user.name, email: user.email })),
   };
 }
 

@@ -55,16 +55,22 @@ export type MemberRow = NonNullable<Awaited<ReturnType<typeof findMember>>>;
 export const findMemberByEmail = (db: TenantDb, organizationId: string, email: string) =>
   db.membership.findFirst({ where: { organizationId, user: { email } } });
 
-export const countOtherAdmins = (db: TenantDb, organizationId: string, id: string) =>
-  db.membership.count({
-    where: {
-      organizationId,
-      id: { not: id },
-      role: 'admin',
-      status: 'active',
-      user: { status: 'active' },
-    },
+/** Those who can act as one: a suspended account cannot sign in. */
+const activeAdmin = {
+  role: 'admin',
+  status: 'active',
+  user: { status: 'active' },
+} as const satisfies Prisma.MembershipWhereInput;
+
+export const listAdmins = (db: TenantDb, organizationId: string) =>
+  db.membership.findMany({
+    where: { organizationId, ...activeAdmin },
+    select: person,
+    orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
   });
+
+export const countOtherAdmins = (db: TenantDb, organizationId: string, id: string) =>
+  db.membership.count({ where: { organizationId, id: { not: id }, ...activeAdmin } });
 
 export const createMember = (
   db: TenantDb,

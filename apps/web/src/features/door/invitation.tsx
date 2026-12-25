@@ -46,7 +46,7 @@ function Invitation({ token }: { token: string }) {
     return <Unusable>{message}</Unusable>;
   }
 
-  const { organization, email, role, hasAccount } = invitation.data;
+  const { organization, email, role, hasAccount, admins } = invitation.data;
   const Join = hasAccount ? JoinAsMember : JoinAsNewPerson;
   return (
     <div className="grid gap-6">
@@ -59,8 +59,48 @@ function Invitation({ token }: { token: string }) {
           <b className="font-medium wrap-anywhere text-ink">{email}</b>.
         </p>
       </div>
+      <Admins admins={admins} asAdmin={role === 'admin'} />
       <Join token={token} invitation={invitation.data} />
     </div>
+  );
+}
+
+interface AdminsProps {
+  admins: OpenedInvitation['admins'];
+  /** Whether this person is invited as one. */
+  asAdmin: boolean;
+}
+
+/** Who can see and change what they do there, so they can judge it before joining. */
+function Admins({ admins, asAdmin }: AdminsProps) {
+  return (
+    <section
+      aria-labelledby="admins"
+      className="grid gap-2 rounded-xl border border-line bg-panel px-5 py-4"
+    >
+      <h2 id="admins" className="font-medium">
+        {admins.length ? 'Who runs this organization' : 'This organization has no admin yet'}
+      </h2>
+      {admins.length ? (
+        <>
+          <ul className="grid gap-2">
+            {admins.map(({ name, email }) => (
+              <li key={email} className="leading-snug wrap-anywhere">
+                {name}
+                <span className="block text-sm text-soft">{email}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-soft">Join only if you know who they are.</p>
+        </>
+      ) : (
+        <p className="text-soft">
+          {asAdmin
+            ? 'You would be the first. You decide who else gets in.'
+            : 'Ask the person who invited you who runs it before you join.'}
+        </p>
+      )}
+    </section>
   );
 }
 
