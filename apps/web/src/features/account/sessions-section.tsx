@@ -3,12 +3,13 @@
 import { me, type ResponseOf } from '@sentineldesk/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { call } from '@/lib/api';
-import { device, moment } from '@/lib/format';
+import { device } from '@/lib/format';
 import { PasswordDialog } from './password-dialog';
 import { sessionsQuery } from './queries';
 import { Section } from './section';
@@ -56,7 +57,8 @@ function SessionList({ sessions, email }: { sessions: Session[]; email: string }
             <div className="min-w-0">
               <p className="font-medium">{device(session.userAgent)}</p>
               <p className="text-sm text-soft">
-                Last used: {moment(session.lastUsedAt)}. Signed in: {moment(session.createdAt)}.
+                Last used: <Moment at={session.lastUsedAt} />. Signed in:{' '}
+                <Moment at={session.createdAt} />.
               </p>
             </div>
             {session.current ? (

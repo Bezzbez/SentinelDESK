@@ -14,7 +14,7 @@ import { useApiForm } from '@/lib/use-api-form';
 import { putAssessment, systemsQuery } from '../findings/queries';
 import { usePeople } from '../people/use-people';
 import { useOrganization } from '../shell/organization';
-import { useToday } from '../shell/queries';
+import { useTodayQuery } from '../shell/queries';
 import { AssessmentFields } from './assessment-fields';
 
 interface Props {
@@ -26,15 +26,16 @@ export function NewAssessmentDialog(props: Props) {
   const { slug: org } = useOrganization();
   const { people, failure, retry } = usePeople();
   const systems = useQuery(systemsQuery(org));
-  const today = useToday();
+  const { today, ...organization } = useTodayQuery();
   if (!people || !systems.data || !today)
     return (
       <LoadingDialog
         title="New assessment"
-        failure={failure ?? systems.error}
+        failure={failure ?? systems.error ?? organization.error}
         retry={() => {
           retry();
           void systems.refetch();
+          void organization.refetch();
         }}
         {...props}
       />

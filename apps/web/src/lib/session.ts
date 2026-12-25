@@ -3,10 +3,16 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { useEffect } from 'react';
 import { call } from './api';
 import { forgetInvitation } from './kept-invitation';
+import { forgetPlace } from './kept-place';
 import { homePath, platformPath, stagePath } from './paths';
 import { leaveTo } from './query-client';
 
-export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => call(me.get) });
+export const meQuery = queryOptions({
+  queryKey: ['me'],
+  queryFn: () => call(me.get),
+  // Several parts of a page ask who is signed in, some of them a moment later.
+  staleTime: 10_000,
+});
 
 /** The signed-in person. Without a session this leads to the sign-in page. */
 export const useMe = () => useQuery({ ...meQuery, meta: {} });
@@ -30,6 +36,7 @@ export function useSignOut(onLeft?: () => void) {
     onSuccess: () => {
       client.clear();
       forgetInvitation();
+      forgetPlace();
       onLeft?.();
       const channel = new BroadcastChannel(channelName);
       channel.postMessage('signed-out');
@@ -46,6 +53,7 @@ export function useSignOutElsewhere() {
     const channel = new BroadcastChannel(channelName);
     channel.onmessage = () => {
       client.clear();
+      forgetPlace();
       leaveTo('/sign-in?from=signed-out');
     };
     return () => channel.close();

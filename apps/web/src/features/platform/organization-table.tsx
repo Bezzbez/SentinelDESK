@@ -1,9 +1,9 @@
 import type { PlatformOrganization } from '@sentineldesk/contracts';
 import { CirclePause, CirclePlay, Hourglass, MailPlus } from 'lucide-react';
+import { Moment } from '@/components/moment';
 import { RowMenu } from '@/components/row-menu';
 import { Suspended } from '@/components/suspended';
 import { Cell, Row, Table } from '@/components/ui/table';
-import { moment } from '@/lib/format';
 import { actionsIn, stateOf, type Action, type State } from './state';
 
 const details = {
@@ -32,13 +32,13 @@ export function OrganizationTable({ organizations, onAction }: Props) {
             <Cell label="Address" className="wrap-anywhere">
               {organization.slug}
             </Cell>
-            <Cell label="Created" className="wide:whitespace-nowrap">
-              {moment(organization.createdAt)}
+            <Cell label="Created" className="columns:whitespace-nowrap">
+              <Moment at={organization.createdAt} />
             </Cell>
             <Cell label="State">
               <StateWords state={state} />
             </Cell>
-            <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
+            <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
               <RowMenu
                 label={`Actions for ${organization.name}`}
                 possible={actionsIn[state]}

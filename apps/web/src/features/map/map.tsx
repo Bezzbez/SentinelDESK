@@ -18,16 +18,13 @@ import { FindingsHeader } from '../findings/findings-header';
 import { findingsQuery } from '../findings/queries';
 import { useOrganization } from '../shell/organization';
 import { Drawing } from './drawing';
-import { nodeIds } from './layout';
+import { nodeIds, onMap } from './layout';
 import { Outline } from './outline';
-
-/** More would be a wall of boxes. The list has all of them. */
-const most = 100;
 
 export function FindingMap() {
   const { slug: org } = useOrganization();
   const wanted = Number(useSearchParams().get('finding')) || undefined;
-  const query = useInfiniteQuery(findingsQuery(org, { open: 'true', limit: most }));
+  const query = useInfiniteQuery(findingsQuery(org, onMap));
   const { data: found } = query;
   const [chosen, setChosen] = useState(wanted ? `finding ${wanted}` : undefined);
   // Drawn when someone opens it: with a hundred findings it is most of the page.
@@ -51,7 +48,7 @@ export function FindingMap() {
           <div className="@container grid grid-cols-1 gap-4">
             {query.hasNextPage && (
               <p className="text-soft">
-                These are the {most} most serious open findings. The{' '}
+                These are the {onMap.limit} most serious open findings. The{' '}
                 <Link href={findingsPath(org)} className="text-blue underline">
                   list
                 </Link>{' '}

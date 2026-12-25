@@ -137,7 +137,7 @@ function Events({ events, timeZone }: { events: AuditEvent[]; timeZone: string }
     <Table label="Audit trail" columns={['Who', 'What happened', 'Record', 'When']}>
       {events.map((event) => (
         <Row key={event.id}>
-          <Cell className="align-top wrap-anywhere wide:min-w-32">
+          <Cell className="align-top wrap-anywhere columns:min-w-32">
             <Actor event={event} />
           </Cell>
           {/* On phones it follows the name directly, and together they are a sentence. */}
@@ -147,10 +147,10 @@ function Events({ events, timeZone }: { events: AuditEvent[]; timeZone: string }
               {event.reason && <p className="mt-1 text-sm text-soft">Reason: {event.reason}</p>}
             </div>
           </Cell>
-          <Cell label="Record" className="align-top wide:min-w-52">
+          <Cell label="Record" className="align-top columns:min-w-52">
             <AuditRecord record={event.record} />
           </Cell>
-          <Cell label="When" className="align-top wide:whitespace-nowrap">
+          <Cell label="When" className="align-top columns:whitespace-nowrap">
             <time dateTime={event.at}>{fullMoment(event.at, timeZone)}</time>
           </Cell>
         </Row>

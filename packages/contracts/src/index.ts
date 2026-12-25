@@ -6,4 +6,5 @@ export * from './findings';
 export * from './home';
 export * from './notifications';
 export * from './organizations';
+export * from './problems';
 export * from './work';

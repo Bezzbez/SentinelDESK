@@ -194,13 +194,23 @@ export async function checkLayout(page: Page, name: string, info: TestInfo) {
     [1440, 900],
     [1366, 768],
     [1200, 800],
+    [1110, 800],
+    [980, 800],
+    [862, 1100],
     [860, 1100],
     [700, 1000],
     [390, 844],
+    [320, 700],
   ] as const) {
     await page.setViewportSize({ width, height });
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(extra, `${name} at ${width} px scrolls sideways`).toBeLessThanOrEqual(0);
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll('table')]
+        .filter((table) => table.offsetWidth > table.parentElement!.clientWidth)
+        .map((table) => table.getAttribute('aria-label')),
+    );
+    expect(cut, `${name} at ${width} px has a table that is cut off`).toEqual([]);
     await page.screenshot({ path: info.outputPath(`${name}-${width}.png`) });
   }
   await page.setViewportSize({ width: 1366, height: 768 });

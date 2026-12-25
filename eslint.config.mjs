@@ -1,4 +1,5 @@
 import next from '@next/eslint-plugin-next';
+import hooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const block = (group, message) => ({ group, message });
@@ -18,8 +19,8 @@ export default tseslint.config(
       '**/dist',
       'design',
       '**/next-env.d.ts',
-      'playwright-report',
-      'test-results',
+      'playwright-report*',
+      'test-results*',
     ],
   },
   ...tseslint.configs.recommended,
@@ -34,8 +35,10 @@ export default tseslint.config(
   // What each part may import: docs/architecture.md, "Repository".
   {
     files: ['apps/web/**'],
-    plugins: { '@next/next': next },
+    plugins: { '@next/next': next, 'react-hooks': hooks },
     rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
       ...next.configs.recommended.rules,
       ...next.configs['core-web-vitals'].rules,
       '@next/next/no-html-link-for-pages': 'off',

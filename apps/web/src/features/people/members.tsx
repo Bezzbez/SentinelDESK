@@ -1,17 +1,17 @@
 'use client';
 
-import { AccountStatus, roles, type Role } from '@sentineldesk/contracts';
+import { AccountStatus, longText, roles } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { NoMatch } from '@/components/no-match';
-import { Input, Select } from '@/components/ui/field';
+import { Filter, Input, Select } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
+import { useAddress } from '@/lib/use-address';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
@@ -23,23 +23,18 @@ const Status = AccountStatus.or(z.literal('all')).catch('all');
 
 export function Members() {
   const { slug: org, role: myRole } = useOrganization();
-  const [search, setSearch] = useState('');
-  const [text, setText] = useTyped(search, setSearch);
-  const [role, setRole] = useState<Role | 'all'>('all');
+  const [address, change] = useAddress();
+  const search = longText(120)
+    .catch('')
+    .parse(address.get('search') ?? '');
+  const [text, setText] = useTyped(search, (typed) => change({ search: typed }));
+  const role = roles.find((name) => name === address.get('role')) ?? 'all';
   const [open, setOpen] = useState<{ id: string; action: MemberAction }>();
   const opener = useRef<HTMLElement>(null);
 
   // Members do not learn who is suspended.
   const withStatus = myRole !== 'member';
-  // In the address, because the home page links to each status.
-  const wanted = Status.parse(useSearchParams().get('status'));
-  const status = withStatus ? wanted : 'all';
-  const showStatus = (next: z.infer<typeof Status>) =>
-    window.history.replaceState(
-      null,
-      '',
-      window.location.pathname + (next === 'all' ? '' : `?status=${next}`),
-    );
+  const status = withStatus ? Status.parse(address.get('status')) : 'all';
 
   const members = useInfiniteQuery({
     ...membersQuery(org, {
@@ -62,7 +57,7 @@ export function Members() {
 
   return (
     <section aria-label="Members" className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <Input
           type="search"
           value={text}
@@ -72,30 +67,32 @@ export function Members() {
           aria-label="Search people"
           className="max-w-100 flex-[1_1_15rem]"
         />
-        <Select
-          value={role}
-          onChange={(event) => setRole(roles.find((name) => name === event.target.value) ?? 'all')}
-          aria-label="Role"
-          className="w-auto"
-        >
-          <option value="all">All roles</option>
-          {roles.map((name) => (
-            <option key={name} value={name}>
-              {roleName[name]}
-            </option>
-          ))}
-        </Select>
-        {withStatus && (
+        <Filter name="Role">
           <Select
-            value={status}
-            onChange={(event) => showStatus(Status.parse(event.target.value))}
-            aria-label="Status"
-            className="w-auto"
+            value={role}
+            onChange={({ target: { value } }) => change({ role: value === 'all' ? '' : value })}
+            aria-label="Role"
           >
-            <option value="all">Every status</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
+            <option value="all">All roles</option>
+            {roles.map((name) => (
+              <option key={name} value={name}>
+                {roleName[name]}
+              </option>
+            ))}
           </Select>
+        </Filter>
+        {withStatus && (
+          <Filter name="Status">
+            <Select
+              value={status}
+              onChange={({ target: { value } }) => change({ status: value === 'all' ? '' : value })}
+              aria-label="Status"
+            >
+              <option value="all">Every status</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </Select>
+          </Filter>
         )}
         <p role="status" className="text-sm text-soft">
           {members.isPlaceholderData
@@ -132,11 +129,7 @@ export function Members() {
               title="No matching people"
               advice="Try another name or fewer filters."
               action="Show everyone"
-              onClear={() => {
-                setSearch('');
-                setRole('all');
-                showStatus('all');
-              }}
+              onClear={() => change({ search: '', role: '', status: '' })}
             />
           )}
         </div>

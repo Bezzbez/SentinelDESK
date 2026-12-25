@@ -1,7 +1,9 @@
 'use client';
 
-import { Dialog } from 'radix-ui';
-import type { ReactNode, RefObject } from 'react';
+import { AlertDialog, Dialog } from 'radix-ui';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { hasUnsaved } from '@/lib/unsaved';
+import { Button } from './button';
 
 export type FocusTarget = RefObject<HTMLElement | null>;
 
@@ -13,14 +15,29 @@ interface Props {
   opener: FocusTarget;
 }
 
-/** Shown while it is rendered. Escape, a click outside and the cancel button close it. */
+/**
+ * Shown while it is rendered. Escape, a click outside and the cancel button close it. Once
+ * something is typed, a click outside does nothing and Escape asks first.
+ */
 export function Modal({ title, children, onClose, opener }: Props) {
+  const content = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
+  const unsaved = () => Boolean(content.current && hasUnsaved(content.current));
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-20 bg-bg/80" />
         <Dialog.Content
+          ref={content}
           aria-describedby={undefined}
+          onInteractOutside={(event) => {
+            if (unsaved()) event.preventDefault();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (!unsaved()) return;
+            event.preventDefault();
+            setAsking(true);
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const back = opener.current?.isConnected
@@ -32,9 +49,34 @@ export function Modal({ title, children, onClose, opener }: Props) {
         >
           <Dialog.Title className="text-xl">{title}</Dialog.Title>
           {children}
+          {asking && <AskFirst onStay={() => setAsking(false)} onLeave={onClose} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+function AskFirst({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  return (
+    <AlertDialog.Root open onOpenChange={(open) => !open && onStay()}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-bg/80" />
+        <AlertDialog.Content className="lit animate-rise fixed inset-x-4 top-1/2 z-50 mx-auto grid max-w-sm -translate-y-1/2 gap-3 rounded-xl p-6">
+          <AlertDialog.Title className="text-xl">Close without saving?</AlertDialog.Title>
+          <AlertDialog.Description className="text-soft">
+            What you filled in will be lost.
+          </AlertDialog.Description>
+          <ModalActions>
+            <AlertDialog.Cancel asChild>
+              <Button look="quiet">Go on writing</Button>
+            </AlertDialog.Cancel>
+            <Button look="firm" onClick={onLeave}>
+              Close without saving
+            </Button>
+          </ModalActions>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }
 

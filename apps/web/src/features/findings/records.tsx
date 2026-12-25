@@ -1,8 +1,9 @@
 import type { AssessmentReport } from '@sentineldesk/contracts';
+import type { ReactNode } from 'react';
 import { CircleCheck, CircleX, FileX2, UserRoundCheck, UserRoundX } from 'lucide-react';
+import { Moment } from '@/components/moment';
 import { Flag } from '@/components/flag';
 import { dayText } from '@/lib/days';
-import { moment } from '@/lib/format';
 import { closureName, sd } from '@/lib/words';
 import { EvidenceLink } from './evidence';
 
@@ -11,12 +12,15 @@ interface Props {
     AssessmentReport['findings'][number],
     'retests' | 'closures' | 'evidence' | 'cycle'
   >;
-  /** How to write a time. A report uses the whole date. */
-  time?: (iso: string) => string;
+  /** How to show a time. A report uses the whole date. */
+  time?: (iso: string) => ReactNode;
 }
 
 /** Every retest and every decision to close without a fix, newest first. None is ever changed. */
-export function Records({ finding: { retests, closures, evidence, cycle }, time = moment }: Props) {
+export function Records({
+  finding: { retests, closures, evidence, cycle },
+  time = (iso) => <Moment at={iso} />,
+}: Props) {
   const rows = [
     ...retests.map((retest) => ({ ...retest, what: 'retest' as const })),
     ...closures.map((closure) => ({ ...closure, what: 'closure' as const })),

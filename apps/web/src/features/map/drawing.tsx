@@ -26,6 +26,12 @@ interface Props {
   onChoose: (id: string) => void;
 }
 
+/** The findings whose way leads through this box. */
+function numbersThrough(nodes: ReturnType<typeof mapOf>['nodes'], id: string | undefined) {
+  const through = nodes.find((node) => node.id === id)?.findings;
+  return through && new Set(through.map(({ number }) => number));
+}
+
 export function Drawing({ findings, chosen, onChoose }: Props) {
   const { nodes, lines, rows } = useMemo(() => mapOf(findings), [findings]);
   const systems = nodes.filter(({ column }) => column === 3).length;
@@ -33,12 +39,8 @@ export function Drawing({ findings, chosen, onChoose }: Props) {
   const [near, setNear] = useState<string>();
   // Everything on the way of a chosen box is lit, and the rest steps back. Pointing at a box only
   // lights its lines.
-  const numbersOf = (id: string | undefined) => {
-    const through = nodes.find((node) => node.id === id)?.findings;
-    return through && new Set(through.map(({ number }) => number));
-  };
-  const lit = useMemo(() => numbersOf(chosen), [nodes, chosen]);
-  const glows = useMemo(() => numbersOf(near), [nodes, near]);
+  const lit = useMemo(() => numbersThrough(nodes, chosen), [nodes, chosen]);
+  const glows = useMemo(() => numbersThrough(nodes, near), [nodes, near]);
   const meets = (some: Set<number> | undefined, through: Finding[]) =>
     some !== undefined && through.some(({ number }) => some.has(number));
 

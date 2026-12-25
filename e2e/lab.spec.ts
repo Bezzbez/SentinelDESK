@@ -69,10 +69,11 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
 
     // Without a scope and someone who allowed it, it cannot start.
     await press(tomas, 'Start');
-    await press(tomas, 'Start the assessment');
-    await expect(dialog(tomas).getByRole('alert')).toBeVisible();
-    await press(tomas, 'Cancel');
-    await pick(tomas, 'Actions for Release check', 'Edit the assessment');
+    await expect(
+      dialog(tomas).getByText('Still missing: the scope, who authorized it.'),
+    ).toBeVisible();
+    await expect(tomas.getByRole('button', { name: 'Start the assessment' })).toHaveCount(0);
+    await press(tomas, 'Edit the assessment');
     await dialog(tomas)
       .getByRole('textbox', { name: 'Scope' })
       .fill('The staging copy of the Reports API.\nNo load tests.');
@@ -170,8 +171,10 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await tomas.goto(project);
     await pick(tomas, 'Actions for Tenant isolation', 'Complete the project');
     await expect(dialog(tomas)).toContainText('1 critical finding is still open.');
-    await dialog(tomas).getByRole('button', { name: 'Complete the project' }).click();
-    await expect(dialog(tomas).getByRole('alert')).toBeVisible();
+    await expect(dialog(tomas).getByRole('link', { name: 'Show the open findings' })).toBeVisible();
+    await expect(dialog(tomas).getByRole('button', { name: 'Complete the project' })).toHaveCount(
+      0,
+    );
     await press(tomas, 'Cancel');
     await expect(tomas.getByRole('button', { name: 'New task' })).toBeVisible();
   });
@@ -218,6 +221,9 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await dialog(priya)
       .getByLabel('What did you test?')
       .fill('Asked for the same report from two sides.');
+    await dialog(priya)
+      .getByRole('radio', { name: /^Passed/ })
+      .check();
     await press(priya, 'Record the retest');
     const evidence = dialog(priya).getByLabel('Link to the evidence');
     await expect(evidence).toHaveAttribute('aria-invalid', 'true');
@@ -238,6 +244,9 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await mara.getByRole('link', { name: critical }).first().click();
     await press(mara, 'Review the fix');
     await expect(dialog(mara)).toContainText('What Priya Nair tested');
+    await dialog(mara)
+      .getByRole('radio', { name: /^Confirm/ })
+      .check();
     await expect(dialog(mara).getByRole('checkbox', { name: /Also mark the task/ })).toBeChecked();
     await press(mara, 'Confirm and close');
     await expect(step(mara)).toHaveText('Closed');

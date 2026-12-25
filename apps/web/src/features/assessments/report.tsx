@@ -27,11 +27,14 @@ import { organizationQuery } from '../shell/queries';
 export function Report() {
   const { slug: org } = useOrganization();
   const { id } = useParams<{ id: string }>();
-  const { data, error, refetch } = useQuery(reportQuery(org, id));
-  const timeZone = useQuery(organizationQuery(org)).data?.timeZone;
+  const report = useQuery(reportQuery(org, id));
+  const organization = useQuery(organizationQuery(org));
+  const { data } = report;
+  const timeZone = organization.data?.timeZone;
+  const error = report.error ?? (timeZone ? null : organization.error);
   useTabTitle(data && `Report on ${data.assessment.name}`);
 
-  if (error?.status === 404) return <PageMissing />;
+  if (report.error?.status === 404) return <PageMissing />;
   return (
     <div className="grid max-w-4xl grid-cols-1 gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
@@ -49,7 +52,13 @@ export function Report() {
         <>
           <PageTitle className="sr-only">Report</PageTitle>
           {error ? (
-            <LoadProblem failure={error} retry={refetch} />
+            <LoadProblem
+              failure={error}
+              retry={() => {
+                void report.refetch();
+                void organization.refetch();
+              }}
+            />
           ) : (
             <Loading what="Preparing the report" />
           )}

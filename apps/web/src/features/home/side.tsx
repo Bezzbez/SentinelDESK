@@ -2,10 +2,10 @@ import { Severity, type AuditEvent, type Home, type Project } from '@sentineldes
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Moment } from '@/components/moment';
 import { ProgressBar } from '@/components/progress';
 import { SeverityName, severityStyle } from '@/components/severity';
 import { cn } from '@/lib/cn';
-import { moment } from '@/lib/format';
 import {
   auditPath,
   findingsPath,
@@ -188,9 +188,7 @@ function Recent({ title, events }: { title: string; events: AuditEvent[] }) {
               <Actor event={event} /> {historyWords(event)}
             </p>
             <AuditRecord record={event.record} />
-            <time dateTime={event.at} className="text-soft">
-              {moment(event.at)}
-            </time>
+            <Moment at={event.at} className="text-soft" />
           </li>
         ))}
       </ol>

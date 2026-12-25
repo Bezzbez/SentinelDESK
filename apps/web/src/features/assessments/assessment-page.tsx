@@ -182,7 +182,9 @@ function LoadedAssessment({ assessment }: { assessment: AssessmentDetails }) {
 
       {open === 'edit' && <EditAssessmentDialog {...dialog} />}
       {open === 'people' && <ParticipantsDialog {...dialog} />}
-      {(open === 'active' || open === 'completed') && <StatusDialog to={open} {...dialog} />}
+      {(open === 'active' || open === 'completed') && (
+        <StatusDialog to={open} onEdit={() => setOpen('edit')} {...dialog} />
+      )}
       {open === 'finding' && (
         <NewFindingDialog assessments={[assessment]} opener={opener} onClose={dialog.onClose} />
       )}
@@ -216,19 +218,28 @@ interface StatusProps {
   to: 'active' | 'completed';
   opener: React.RefObject<HTMLElement | null>;
   onClose: () => void;
+  onEdit: () => void;
 }
 
-function StatusDialog({ assessment, to, opener, onClose }: StatusProps) {
+function StatusDialog({ assessment, to, opener, onClose, onEdit }: StatusProps) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
   const { id, name, version, findings } = assessment;
   const start = to === 'active';
+  const missing = [
+    !assessment.scope && 'the scope',
+    !assessment.authorizedBy && 'who authorized it',
+    !assessment.systems.length && 'a system',
+  ].filter((what) => what !== false);
   return (
     <ConfirmDialog
       title={start ? `Start ${name}?` : `Complete ${name}?`}
       action={actions[to].name}
       look={start ? 'main' : 'firm'}
+      instead={
+        start && missing.length ? <Button onClick={onEdit}>{actions.edit.name}</Button> : undefined
+      }
       send={() =>
         call(assessments.changeStatus, { params: { org, id }, body: { status: to, version } })
       }
@@ -240,7 +251,12 @@ function StatusDialog({ assessment, to, opener, onClose }: StatusProps) {
       opener={opener}
       onClose={onClose}
     >
-      {start ? (
+      {start && missing.length ? (
+        <p>
+          <span className="font-medium text-ink">Still missing: {missing.join(', ')}.</span> Write
+          that down first, so that it is clear what may be tested and who allowed it.
+        </p>
+      ) : start ? (
         <p>
           It needs a written scope, the name of the person who authorized it, and at least one
           system. After that, everyone who takes part can record findings.

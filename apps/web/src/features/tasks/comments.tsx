@@ -3,6 +3,7 @@
 import { comments, type Comment } from '@sentineldesk/contracts';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { Avatar } from '@/components/avatar';
 import { ChangedMeanwhile } from '@/components/changed-meanwhile';
@@ -13,7 +14,6 @@ import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
-import { moment } from '@/lib/format';
 import { useAllPages } from '@/lib/pages';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '../shell/organization';
@@ -121,7 +121,7 @@ function CommentRow({ taskId, comment, open }: Props & { comment: Comment }) {
           <span className="font-medium">{author.name}</span>
           {mine && <span className="text-soft"> (you)</span>}
           <span className="block text-sm text-soft">
-            <time dateTime={createdAt}>{moment(createdAt)}</time>
+            <Moment at={createdAt} />
             {edited && body !== null && ', edited'}
           </span>
         </p>

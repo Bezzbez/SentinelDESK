@@ -9,6 +9,7 @@ import {
   id,
   jun,
   listedFinding,
+  listedTask,
   mara,
   priya,
   project,
@@ -245,10 +246,15 @@ test('a retest names me, sends no tester, and can finish the task', async () => 
   fireEvent.click(await screen.findByRole('button', { name: 'Record a retest' }));
   screen.getByText(/^Recorded under your name, Jun Park\./);
   screen.getByText(/^Needed to close a finding with severity High\./);
-  type('What did you test?', 'too short');
   type('Link to the evidence', 'http://notes.example/1');
   press('Record the retest');
   await screen.findByText('Describe what you tested and what happened.');
+  // The answer cannot be changed afterwards, so nothing is chosen in advance.
+  screen.getByText('Choose what the retest showed.');
+  fireEvent.click(screen.getByRole('radio', { name: /^Passed/ }));
+  type('What did you test?', 'Ran it again.');
+  press('Record the retest');
+  await screen.findByText('Write at least 15 characters. You wrote 13.');
   screen.getByText(/^Enter a link that starts with https/);
   type('What did you test?', 'Asked for the report of another customer.');
   type('Link to the evidence', '');
@@ -304,6 +310,7 @@ test('a passed retest of a critical finding asks for a second person', async () 
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Record a retest' }));
   screen.getByText(/An admin or manager then confirms it/);
+  fireEvent.click(screen.getByRole('radio', { name: /^Passed/ }));
   type('What did you test?', 'Asked for the report of another customer.');
   type('Link to the evidence', 'https://notes.example/1');
   press('Record the retest');
@@ -339,6 +346,9 @@ test('the second person sees what was tested, and confirms it', async () => {
   dialog.getByText('What Priya Nair tested');
   dialog.getByText(tested.notes);
   dialog.getByRole('link', { name: /notes\.example/ });
+  press('Record the decision');
+  await screen.findByText('Choose one of the two.');
+  fireEvent.click(screen.getByRole('radio', { name: /^Confirm/ }));
   press('Confirm and close');
   await screen.findByText('SD-6 is confirmed and closed.');
   expect(sent(requests)).toEqual([{ confirmed: true, notes: '', finishTask: true, version: 4 }]);
@@ -489,6 +499,52 @@ test('a critical finding can move to another task, but not out of its task', asy
   expect(screen.queryByRole('radio')).toBeNull();
   press('Move the fix');
   await screen.findByText('Choose a task.');
+});
+
+test('a task of the project shown before is never sent', async () => {
+  const answer = await projects['GET /orgs/halden/projects?status=active']().json();
+  const [first] = answer.projects as [object];
+  const both = [first, { ...first, id: id(101), slug: 'other', name: 'Other project' }];
+  const { requests } = renderFinding('manager', finding(6, { ...unplanned, may: { plan: true } }), {
+    ...projects,
+    'GET /orgs/halden/projects?status=active': json({ projects: both, next: null }),
+    'GET /orgs/halden/projects/other': json(project({ slug: 'other', name: 'Other project' })),
+    'GET /orgs/halden/tasks?project=portal&unfinished=true&limit=100': json({
+      tasks: [listedTask(1)],
+      next: null,
+    }),
+    'GET /orgs/halden/tasks?project=other&unfinished=true&limit=100': json({
+      tasks: [listedTask(2)],
+      next: null,
+    }),
+  });
+  await screen.findByText(/^Nobody works on this yet\./);
+  press('Plan the fix');
+  fireEvent.click(await screen.findByRole('radio', { name: /^A task that exists/ }));
+  await screen.findByRole('option', { name: /^Task 1,/ });
+  type('Task', listedTask(1).id);
+  type('Project', 'other');
+  await screen.findByRole('option', { name: /^Task 2,/ });
+  expect(screen.getByLabelText<HTMLSelectElement>('Task').value).toBe('');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Plan the fix' }));
+  await screen.findByText('Choose a task.');
+  expect(sent(requests)).toEqual([]);
+});
+
+test('planning says when it cannot load, and can try again', async () => {
+  let works = false;
+  const { requests } = renderFinding('manager', finding(6, { ...unplanned, may: { plan: true } }), {
+    ...projects,
+    'GET /orgs/halden': () =>
+      works ? signedIn('manager')['GET /orgs/halden']!() : failure(400, 'INVALID', 'Not now.')(),
+  });
+  await screen.findByText(/^Nobody works on this yet\./);
+  press('Plan the fix');
+  await screen.findByText('Not now.');
+  works = true;
+  press('Try again');
+  await screen.findByLabelText('Title');
+  expect(sent(requests)).toEqual([]);
 });
 
 test('taking a finding out of its task needs nothing but a reason', async () => {

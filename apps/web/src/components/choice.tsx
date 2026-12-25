@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
+import { FieldError } from './ui/field';
 
 interface Props extends Omit<ComponentProps<'input'>, 'title' | 'about'> {
   name: string;
@@ -19,11 +20,19 @@ export function Choice({ title, about, ...rest }: Props) {
   );
 }
 
-export function Choices({ legend, children }: { legend: string; children: ReactNode }) {
+interface ChoicesProps {
+  legend: string;
+  error?: string;
+  children: ReactNode;
+}
+
+export function Choices({ legend, error, children }: ChoicesProps) {
+  const errorId = useId();
   return (
-    <fieldset className="grid min-w-0 gap-2">
+    <fieldset aria-describedby={errorId} className="grid min-w-0 gap-2">
       <legend className="mb-1.5 font-medium">{legend}</legend>
       {children}
+      <FieldError id={errorId}>{error}</FieldError>
     </fieldset>
   );
 }

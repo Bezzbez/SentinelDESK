@@ -1,10 +1,10 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Moment } from '@/components/moment';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
-import { moment } from '@/lib/format';
 import { Actor } from './actor';
 import { historyWords } from './history-words';
 import type { historyQuery } from './queries';
@@ -29,9 +29,7 @@ export function History({ query }: { query: HistoryQuery }) {
                   {event.reason && (
                     <span className="block text-sm text-soft">Reason: {event.reason}</span>
                   )}
-                  <time dateTime={event.at} className="block text-sm text-soft">
-                    {moment(event.at)}
-                  </time>
+                  <Moment at={event.at} className="block text-sm text-soft" />
                 </li>
               ))}
             </ol>

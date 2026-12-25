@@ -6,6 +6,7 @@ import { CalendarX2, FileX2, ListChecks, Map, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
+import { Moment } from '@/components/moment';
 import { BackLink } from '@/components/back-link';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
@@ -16,7 +17,6 @@ import { RowMenu } from '@/components/row-menu';
 import { SeverityName } from '@/components/severity';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { dayText } from '@/lib/days';
-import { moment } from '@/lib/format';
 import { assessmentPath, findingsPath, mapPath, taskPath } from '@/lib/paths';
 import { useTabTitle } from '@/lib/use-tab-title';
 import { count, sd } from '@/lib/words';
@@ -173,7 +173,9 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
             <Detail name="Due">
               <Due finding={finding} />
             </Detail>
-            <Detail name="Recorded">{moment(finding.createdAt)}</Detail>
+            <Detail name="Recorded">
+              <Moment at={finding.createdAt} />
+            </Detail>
             {finding.asvsRef && <Detail name="ASVS 5.0">{finding.asvsRef}</Detail>}
             {assessment && (
               <Detail name="Assessment">

@@ -37,9 +37,13 @@
 
   /* The sidebar becomes a bottom bar at 860 px and below. */
   --breakpoint-md: 861px;
-  /* Tables become labelled rows below this. */
   --breakpoint-wide: 761px;
 }
+
+/* A table shows columns where it has the room, and labelled rows where it does not. In rem, so that
+   a large browser font counts too. */
+@custom-variant columns (@container table (width >= 52rem));
+@custom-variant rows (@container table (width < 52rem));
 
 /* The landing page has room for its text beside the crystal. Upright tablets do not. */
 @custom-variant beside (@media (width > 760px) and (orientation: landscape));
@@ -283,5 +287,27 @@
   from {
     opacity: 0;
     translate: 0 8px;
+  }
+}
+
+/* High contrast mode replaces every background, so the current place and progress need lines. */
+@media (forced-colors: active) {
+  [aria-current]:not([aria-current='false']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  progress {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+  progress::-webkit-progress-bar {
+    background: Canvas;
+  }
+  progress::-webkit-progress-value {
+    background: Highlight;
+  }
+  progress::-moz-progress-bar {
+    background: Highlight;
   }
 }

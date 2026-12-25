@@ -69,3 +69,11 @@ export function Textarea({ className, ...rest }: ComponentProps<'textarea'>) {
 export function Select({ className, ...rest }: ComponentProps<'select'>) {
   return <select className={cn(controlStyle, 'pr-2', className)} {...rest} />;
 }
+
+/** A filter above a list, with its name in view. Put the same name on the control inside. */
+export const Filter = ({ name, children }: { name: string; children: ReactNode }) => (
+  <label className="grid min-w-0 gap-1 max-sm:flex-[1_1_8rem] sm:max-w-44">
+    <span className="text-sm text-soft">{name}</span>
+    {children}
+  </label>
+);

@@ -15,6 +15,7 @@ import {
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
@@ -25,7 +26,6 @@ import { Segments } from '@/components/segments';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { dayText } from '@/lib/days';
-import { moment } from '@/lib/format';
 import { findingPath, notificationsPath, taskPath } from '@/lib/paths';
 import { count, sd, severityName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
@@ -209,9 +209,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
             <p className="mt-0.5 text-sm text-soft">{about.more}</p>
           </>
         )}
-        <time dateTime={at} className="mt-0.5 block text-sm text-soft">
-          {moment(at)}
-        </time>
+        <Moment at={at} className="mt-0.5 block text-sm text-soft" />
       </div>
     </li>
   );

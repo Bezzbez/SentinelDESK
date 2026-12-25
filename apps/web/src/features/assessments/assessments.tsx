@@ -10,10 +10,11 @@ import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/field';
+import { Filter, Select } from '@/components/ui/field';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { dayText } from '@/lib/days';
 import { assessmentPath } from '@/lib/paths';
+import { useAddress } from '@/lib/use-address';
 import { assessmentStatusName, count } from '@/lib/words';
 import { FindingsHeader } from '../findings/findings-header';
 import { assessmentsQuery } from '../findings/queries';
@@ -23,7 +24,8 @@ import { NewAssessmentDialog } from './new-assessment-dialog';
 export function Assessments() {
   const { slug: org, role } = useOrganization();
   const manages = role !== 'member';
-  const [status, setStatus] = useState<AssessmentStatus>();
+  const [address, change] = useAddress();
+  const status = AssessmentStatus.safeParse(address.get('status')).data;
   const query = useInfiniteQuery({
     ...assessmentsQuery(org, { status }),
     placeholderData: keepPreviousData,
@@ -45,19 +47,20 @@ export function Assessments() {
       {found ? (
         <div className="grid grid-cols-1 gap-4">
           {(found.length > 0 || status) && (
-            <Select
-              aria-label="Status"
-              value={status ?? ''}
-              onChange={(event) => setStatus(AssessmentStatus.safeParse(event.target.value).data)}
-              className="w-auto justify-self-start"
-            >
-              <option value="">Every status</option>
-              {AssessmentStatus.options.map((one) => (
-                <option key={one} value={one}>
-                  {assessmentStatusName[one]}
-                </option>
-              ))}
-            </Select>
+            <Filter name="Status">
+              <Select
+                aria-label="Status"
+                value={status ?? ''}
+                onChange={(event) => change({ status: event.target.value })}
+              >
+                <option value="">Every status</option>
+                {AssessmentStatus.options.map((one) => (
+                  <option key={one} value={one}>
+                    {assessmentStatusName[one]}
+                  </option>
+                ))}
+              </Select>
+            </Filter>
           )}
           {found.length ? (
             <>
@@ -67,7 +70,7 @@ export function Assessments() {
               >
                 {found.map((one) => (
                   <Row key={one.id}>
-                    <Cell className="py-1.5 wide:w-1/3">
+                    <Cell className="py-1.5 columns:w-1/3">
                       <Link
                         href={assessmentPath(org, one.id)}
                         className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"

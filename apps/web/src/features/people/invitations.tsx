@@ -1,8 +1,9 @@
 'use client';
 
-import { organizations, type Invitation } from '@sentineldesk/contracts';
+import { longText, organizations, type Invitation } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadMore } from '@/components/load-more';
@@ -12,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { call } from '@/lib/api';
-import { moment, roleName } from '@/lib/format';
+import { roleName } from '@/lib/format';
+import { useAddress } from '@/lib/use-address';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
@@ -24,8 +26,11 @@ const handful = 5;
 /** For admins: who has been invited and has not joined yet. */
 export function Invitations() {
   const { slug: org } = useOrganization();
-  const [search, setSearch] = useState('');
-  const [text, setText] = useTyped(search, setSearch);
+  const [address, change] = useAddress();
+  const search = longText(120)
+    .catch('')
+    .parse(address.get('invited') ?? '');
+  const [text, setText] = useTyped(search, (invited) => change({ invited }));
   const invitations = useInfiniteQuery({
     ...invitationsQuery(org, search),
     placeholderData: keepPreviousData,
@@ -93,14 +98,14 @@ function InvitationList({ invitations, searched }: ListProps) {
             <Cell className="font-medium wrap-anywhere">{invitation.email}</Cell>
             <Cell label="Role">{roleName[invitation.role]}</Cell>
             <Cell label="Invited by">{invitation.invitedBy ?? 'A platform admin'}</Cell>
-            <Cell label="Expires" className="wide:whitespace-nowrap">
-              {moment(invitation.expiresAt)}
+            <Cell label="Expires" className="columns:whitespace-nowrap">
+              <Moment at={invitation.expiresAt} />
             </Cell>
-            <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
+            <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
               <Button
                 look="quiet"
                 aria-label={`Revoke the invitation for ${invitation.email}`}
-                className="max-wide:w-full"
+                className="rows:w-full"
                 onClick={(event) => {
                   opener.current = event.currentTarget;
                   setRevoking(invitation);

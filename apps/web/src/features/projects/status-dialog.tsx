@@ -2,10 +2,13 @@
 
 import { projects, type ProjectDetails, type ProjectStatus } from '@sentineldesk/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { buttonStyle } from '@/components/ui/button';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
+import { findingsPath } from '@/lib/paths';
 import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { putProject } from './queries';
@@ -33,12 +36,22 @@ export function StatusDialog({ project, to, ...shared }: Props) {
     announce(text);
   };
 
+  const openFindings = (severity = '') => (
+    <Link
+      href={`${findingsPath(org)}?project=${encodeURIComponent(slug)}${severity}`}
+      className={buttonStyle()}
+    >
+      Show the open findings
+    </Link>
+  );
+
   switch (to) {
     case 'completed':
       return (
         <ConfirmDialog
           title={`Complete ${name}?`}
           action="Complete the project"
+          instead={findings.critical ? openFindings('&severity=critical') : undefined}
           send={send}
           onDone={done(`${name} is completed.`)}
           {...shared}
@@ -65,6 +78,7 @@ export function StatusDialog({ project, to, ...shared }: Props) {
         <ConfirmDialog
           title={`Archive ${name}?`}
           action="Archive the project"
+          instead={findings.open ? openFindings() : undefined}
           send={send}
           onDone={done(`${name} is in the archive.`)}
           {...shared}

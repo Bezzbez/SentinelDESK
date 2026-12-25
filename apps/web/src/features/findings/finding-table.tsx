@@ -23,13 +23,13 @@ export function FindingTable({ findings, label = 'Findings', withTask = true }: 
     >
       {findings.map((finding) => (
         <Row key={finding.number}>
-          <Cell className="wide:pr-0">
+          <Cell className="columns:pr-0">
             <SeverityName severity={finding.severity} />
           </Cell>
-          <Cell className="py-1.5 wide:min-w-48">
+          <Cell className="py-1.5 columns:min-w-48">
             <Link
               href={findingPath(org, finding.number)}
-              className="flex min-h-9 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline max-wide:min-h-11"
+              className="flex min-h-9 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline rows:min-h-11"
             >
               {finding.title}
             </Link>
@@ -37,7 +37,7 @@ export function FindingTable({ findings, label = 'Findings', withTask = true }: 
               {sd(finding.number)}, {finding.system.name}
             </span>
           </Cell>
-          <Cell label="Status" className="wide:whitespace-nowrap">
+          <Cell label="Status" className="columns:whitespace-nowrap">
             {findingStatus(finding)}
           </Cell>
           <Cell label="Owner">

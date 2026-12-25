@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
+import { Moment } from '@/components/moment';
 import { BackLink } from '@/components/back-link';
 import { Late } from '@/components/flag';
 import { LoadProblem } from '@/components/load-problem';
@@ -13,7 +14,6 @@ import { PageMissing } from '@/components/page-missing';
 import { PageTitle } from '@/components/page-title';
 import { Button } from '@/components/ui/button';
 import { dayText } from '@/lib/days';
-import { moment } from '@/lib/format';
 import { projectPath } from '@/lib/paths';
 import { priorityName } from '@/lib/words';
 import { useTabTitle } from '@/lib/use-tab-title';
@@ -121,7 +121,11 @@ function LoadedTask({ task }: { task: TaskDetails }) {
             <Detail name="Ends">
               <Ends task={task} />
             </Detail>
-            {task.doneAt && <Detail name="Done">{moment(task.doneAt)}</Detail>}
+            {task.doneAt && (
+              <Detail name="Done">
+                <Moment at={task.doneAt} />
+              </Detail>
+            )}
           </dl>
         </section>
         <div className="grid min-w-0 content-start gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">

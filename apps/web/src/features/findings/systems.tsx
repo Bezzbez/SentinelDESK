@@ -49,10 +49,10 @@ export function Systems() {
           <Table label="Systems" columns={['System', 'Kind', 'Environment', 'Actions']}>
             {data.systems.map((system) => (
               <Row key={system.id}>
-                <Cell className="font-medium wrap-anywhere wide:w-2/5">{system.name}</Cell>
+                <Cell className="font-medium wrap-anywhere columns:w-2/5">{system.name}</Cell>
                 <Cell label="Kind">{systemKindName[system.kind]}</Cell>
                 <Cell label="Environment">{environmentName[system.environment]}</Cell>
-                <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
+                <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
                   <Button
                     look="quiet"
                     className="px-4"

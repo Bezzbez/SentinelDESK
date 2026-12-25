@@ -11,7 +11,7 @@ import {
   type Project,
 } from '@sentineldesk/contracts';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
@@ -28,7 +28,7 @@ import { useApiForm } from '@/lib/use-api-form';
 import { count, priorityName, sd } from '@/lib/words';
 import { projectQuery, projectsQuery } from '../projects/queries';
 import { useOrganization } from '../shell/organization';
-import { useToday } from '../shell/queries';
+import { useTodayQuery } from '../shell/queries';
 import { tasksQuery } from '../tasks/queries';
 import { useFindingForm } from './queries';
 
@@ -45,17 +45,24 @@ export function PlanDialog(props: Props) {
   const { finding, onClose, opener } = props;
   const projects = useInfiniteQuery(projectsQuery(org, 'active'));
   useAllPages(projects);
-  const today = useToday();
+  const { today, ...organization } = useTodayQuery();
   const [how, setHow] = useState<How>(finding.planned ? 'existing' : 'new');
   const [chosen, setChosen] = useState(finding.task?.project.slug);
 
   const title = finding.planned ? 'Change the plan' : `Plan the fix of ${sd(finding.number)}`;
   const waiting = !projects.data || projects.hasNextPage || !today;
+  const failure = waiting ? (projects.error ?? organization.error) : null;
   if (waiting || !projects.data.length)
     return (
       <Modal title={title} onClose={onClose} opener={opener}>
-        {projects.isError ? (
-          <LoadProblem failure={projects.error} retry={projects.refetch} />
+        {failure ? (
+          <LoadProblem
+            failure={failure}
+            retry={() => {
+              if (projects.isError) void projects.refetch();
+              if (organization.error) void organization.refetch();
+            }}
+          />
         ) : waiting ? (
           <Loading what="Loading" />
         ) : (
@@ -190,7 +197,12 @@ function NewTask({ finding, project, today, onClose, ...rest }: InProject & { to
     },
     ...shared,
   });
-  const endsOn = form.watch('endsOn');
+  const [endsOn, ownerId] = form.watch(['endsOn', 'ownerId']);
+  // The list of another project may not have the chosen person. What is not shown is not sent.
+  const ownerGone = Boolean(people && ownerId && !people.some(({ id }) => id === ownerId));
+  useEffect(() => {
+    if (ownerGone) form.setValue('ownerId', '');
+  }, [ownerGone, form]);
 
   return (
     <form method="post" noValidate onSubmit={submit} className="grid gap-4">
@@ -285,6 +297,12 @@ function OtherTask({
     },
     ...shared,
   });
+  // The task of the project before, or one that was finished meanwhile. What is not shown is not sent.
+  const taskId = form.watch('taskId');
+  const taskGone = Boolean(taskId) && !tasks?.some(({ id }) => id === taskId);
+  useEffect(() => {
+    if (taskGone) form.setValue('taskId', '');
+  }, [taskGone, form]);
 
   return (
     <form method="post" noValidate onSubmit={submit} className="grid gap-4">

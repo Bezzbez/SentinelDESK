@@ -74,6 +74,9 @@ test('the API searches and filters, and clearing shows everyone again', async ()
   await screen.findByText('No matching people');
   fireEvent.change(screen.getByLabelText('Search people'), { target: { value: ' park jun ' } });
   await waitFor(() => expect(screen.queryByText('Loading people')).toBeNull());
+  await waitFor(() =>
+    expect(window.location.search).toBe('?status=suspended&role=admin&search=park+jun'),
+  );
   fireEvent.click(await screen.findByRole('button', { name: 'Show everyone' }));
   await screen.findByText('Mara Lindqvist');
   screen.getByText('2 people');

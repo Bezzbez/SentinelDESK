@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
- * A table that becomes labelled rows on phones and narrow windows (globals.css, "wide").
+ * A table that becomes labelled rows where its columns do not fit (globals.css, "columns").
  * The roles are written out because changing `display` makes some browsers forget them.
  */
 export function Table({
@@ -15,9 +15,9 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-panel">
-      <table role="table" aria-label={label} className="w-full border-collapse max-wide:block">
-        <thead role="rowgroup" className="max-wide:sr-only">
+    <div className="@container/table overflow-x-auto rounded-xl border border-line bg-panel">
+      <table role="table" aria-label={label} className="w-full border-collapse rows:block">
+        <thead role="rowgroup" className="rows:sr-only">
           <tr role="row">
             {columns.map((column) => (
               <th
@@ -31,7 +31,7 @@ export function Table({
             ))}
           </tr>
         </thead>
-        <tbody role="rowgroup" className="max-wide:block">
+        <tbody role="rowgroup" className="rows:block">
           {children}
         </tbody>
       </table>
@@ -43,7 +43,7 @@ export function Row({ children }: { children: ReactNode }) {
   return (
     <tr
       role="row"
-      className="not-first:border-t not-first:border-line transition-colors duration-150 hover:bg-navy max-wide:grid max-wide:gap-1 max-wide:px-4 max-wide:py-3"
+      className="not-first:border-t not-first:border-line transition-colors duration-150 hover:bg-navy rows:flex rows:flex-wrap rows:items-baseline rows:gap-x-5 rows:gap-y-1 rows:px-4 rows:py-3"
     >
       {children}
     </tr>
@@ -57,9 +57,10 @@ export function Cell({ label, className, ...rest }: ComponentProps<'td'> & { lab
       role="cell"
       data-label={label}
       className={cn(
-        'px-4 py-3 align-middle max-wide:px-0 max-wide:py-0.5 max-wide:empty:hidden',
-        label &&
-          'max-wide:grid max-wide:grid-cols-[6.5rem_minmax(0,1fr)] max-wide:items-baseline max-wide:before:text-sm max-wide:before:text-soft max-wide:before:content-[attr(data-label)]',
+        'px-4 py-3 align-middle rows:min-w-0 rows:px-0 rows:py-0.5 rows:empty:hidden',
+        label
+          ? 'rows:inline-flex rows:max-w-full rows:items-baseline rows:gap-1.5 rows:before:shrink-0 rows:before:text-sm rows:before:text-soft rows:before:content-[attr(data-label)]'
+          : 'rows:basis-full',
         className,
       )}
       {...rest}

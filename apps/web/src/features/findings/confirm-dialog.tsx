@@ -1,6 +1,6 @@
 'use client';
 
-import { findings, type FindingDetails } from '@sentineldesk/contracts';
+import { findings, whatIsMissing, type FindingDetails } from '@sentineldesk/contracts';
 import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
@@ -23,10 +23,13 @@ interface Props {
 
 const { notes } = findings.confirm.body.shape;
 const schema = z
-  .strictObject({ decision: z.enum(['confirm', 'back']), notes, finishTask: z.boolean() })
-  .refine(({ decision, notes }) => decision === 'confirm' || notes.length >= 10, {
-    path: ['notes'],
-    message: 'Say what is missing, in a few words.',
+  .strictObject({
+    decision: z.enum(['confirm', 'back'], 'Choose one of the two.'),
+    notes,
+    finishTask: z.boolean(),
+  })
+  .superRefine(({ decision, notes }, context) => {
+    if (decision === 'back') whatIsMissing(notes, context, ['notes']);
   });
 
 /** R11: the second person looks at what the first one tested, then closes it or sends it back. */
@@ -38,7 +41,8 @@ export function ConfirmFixDialog({ finding, opener, onClose }: Props) {
   const { form, errors, problem, pending, submit } = useApiForm({
     schema,
     defaultValues: {
-      decision: 'confirm' as 'confirm' | 'back',
+      // Nobody should confirm something that they did not choose.
+      decision: undefined,
       notes: '',
       finishTask: finding.may.finishTask,
     },
@@ -60,12 +64,14 @@ export function ConfirmFixDialog({ finding, opener, onClose }: Props) {
     },
     ...shared,
   });
-  const confirms = form.watch('decision') === 'confirm';
+  const decision = form.watch('decision');
+  const confirms = decision === 'confirm';
+  const sendsBack = decision === 'back';
 
   return (
     <FormDialog
       title={`Confirm the fix of ${sd(finding.number)}`}
-      action={confirms ? 'Confirm and close' : 'Send it back'}
+      action={confirms ? 'Confirm and close' : sendsBack ? 'Send it back' : 'Record the decision'}
       pending={pending}
       problem={problem}
       onSubmit={submit}
@@ -86,7 +92,7 @@ export function ConfirmFixDialog({ finding, opener, onClose }: Props) {
       <p className="text-soft wrap-anywhere">
         Recorded under your name{name && `, ${name}`}. It cannot be changed afterwards.
       </p>
-      <Choices legend="Decision">
+      <Choices legend="Decision" error={errors.decision?.message}>
         <Choice
           title="Confirm"
           about="The evidence shows that the problem is gone. This closes the finding."
@@ -101,8 +107,8 @@ export function ConfirmFixDialog({ finding, opener, onClose }: Props) {
         />
       </Choices>
       <Field
-        label={confirms ? 'What did you check? (optional)' : 'What is missing?'}
-        hint={confirms ? undefined : 'So that the next retest can show it.'}
+        label={sendsBack ? 'What is missing?' : 'What did you check? (optional)'}
+        hint={sendsBack ? 'So that the next retest can show it.' : undefined}
         error={errors.notes?.message}
       >
         {(control) => <Textarea {...control} {...form.register('notes')} />}

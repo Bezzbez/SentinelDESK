@@ -1,6 +1,6 @@
 'use client';
 
-import type { Task, TaskStatus } from '@sentineldesk/contracts';
+import { TaskStatus, type Task } from '@sentineldesk/contracts';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef } from 'react';
 import { Late } from '@/components/flag';
@@ -56,7 +56,22 @@ export function Timeline({ tasks }: { tasks: Task[] }) {
   }, [ready]);
 
   return (
-    <div className="@container">
+    <div className="@container grid gap-3">
+      {/* Each row says its status in words, so this is only for the colors. */}
+      <ul
+        aria-hidden="true"
+        className="hidden flex-wrap gap-x-5 gap-y-1 text-sm text-soft @2xl:flex"
+      >
+        {TaskStatus.options.map((status) => (
+          <li key={status} className="flex items-center gap-2">
+            <span className={cn('h-3 w-6 rounded-[4px] border', barStyle[status])} />
+            {taskStatusName[status]}
+          </li>
+        ))}
+        <li className="flex items-center gap-2">
+          <span className="ml-2.5 h-4 border-l-2 border-dashed border-ink" />A finding is due
+        </li>
+      </ul>
       <div
         ref={frame}
         role="region"

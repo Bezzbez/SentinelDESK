@@ -23,6 +23,8 @@ const rules = {
   setupLinkAccount: { points: 10, duration: hour },
   tokenIp: { points: 30, duration: 15 * minute },
   inviteOrganization: { points: 50, duration: 24 * hour },
+  /** Faults that browsers report by themselves. */
+  problemIp: { points: 20, duration: hour },
   write: { points: 120, duration: minute },
   read: { points: 600, duration: minute },
 } as const;

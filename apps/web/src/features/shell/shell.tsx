@@ -2,16 +2,19 @@
 
 import type { Me } from '@sentineldesk/contracts';
 import { useParams } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Go } from '@/components/go';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
+import { forgetPlace, keepPlace } from '@/lib/kept-place';
 import { useMe, useSignOutElsewhere } from '@/lib/session';
 import { useUnread } from '../notifications/queries';
+import { usePagePrepared } from './prepare';
 import { BottomBar, Sidebar, TopBar } from './navigation';
 
 /** The frame of every work page. */
 export function Shell({ children }: { children: ReactNode }) {
+  usePagePrepared();
   const me = useMe();
   useSignOutElsewhere();
 
@@ -24,8 +27,13 @@ export function Shell({ children }: { children: ReactNode }) {
         <LoadProblem failure={me.error} retry={me.refetch} />
       </main>
     );
-  if (me.data.stage !== 'full') return <Go to="/" />;
+  if (me.data.stage !== 'full') return <FinishSignIn />;
   return <Frame me={me.data}>{children}</Frame>;
+}
+
+function FinishSignIn() {
+  useEffect(() => keepPlace(), []);
+  return <Go to="/" />;
 }
 
 function Frame({ me, children }: { me: Me; children: ReactNode }) {
@@ -36,6 +44,8 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const { organizations } = me;
   const current = organizations.find(({ slug }) => slug === (org ?? latest)) ?? organizations[0];
   const unread = useUnread(current?.slug);
+  // Whoever sees a work page has arrived.
+  useEffect(forgetPlace, []);
 
   return (
     <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0">

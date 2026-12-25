@@ -1,8 +1,9 @@
 import type { Member } from '@sentineldesk/contracts';
+import { Moment } from '@/components/moment';
 import { Avatar } from '@/components/avatar';
 import { Suspended } from '@/components/suspended';
 import { Cell, Row, Table } from '@/components/ui/table';
-import { moment, roleName } from '@/lib/format';
+import { roleName } from '@/lib/format';
 import { useOrganization } from '../shell/organization';
 import type { MemberAction } from './member-dialog';
 import { MemberMenu } from './member-menu';
@@ -43,18 +44,20 @@ export function MembersTable({ members, onAction }: Props) {
           <Cell label="Role">{roleName[member.role]}</Cell>
           {detailed && (
             <>
-              <Cell label="Last sign-in" className="wide:whitespace-nowrap">
-                {member.status === 'suspended'
-                  ? 'Not shown'
-                  : member.lastSeenAt
-                    ? moment(member.lastSeenAt)
-                    : 'Never'}
+              <Cell label="Last sign-in" className="columns:whitespace-nowrap">
+                {member.status === 'suspended' ? (
+                  'Not shown'
+                ) : member.lastSeenAt ? (
+                  <Moment at={member.lastSeenAt} />
+                ) : (
+                  'Never'
+                )}
               </Cell>
               <Cell label="Status">{member.status === 'suspended' ? <Suspended /> : 'Active'}</Cell>
             </>
           )}
           {admin && (
-            <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
+            <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
               {member.id !== membershipId && (
                 <MemberMenu
                   member={member}

@@ -17,6 +17,7 @@ import { DoorLink } from './door-link';
 
 const notices = {
   ended: 'You were signed out. Sign in again to continue.',
+  needed: 'Sign in to open that page.',
   'signed-out': 'You are signed out.',
   reset: 'Your password is changed. Sign in with the new one.',
   joined: 'Your account is ready. Sign in to add your authenticator app.',

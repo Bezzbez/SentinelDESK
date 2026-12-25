@@ -3,6 +3,7 @@
 import { findings, type Evidence as Piece, type FindingDetails } from '@sentineldesk/contracts';
 import { ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormDialog } from '@/components/form-dialog';
@@ -10,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
-import { moment } from '@/lib/format';
 import { useApiForm } from '@/lib/use-api-form';
 import { useFindingForm } from './queries';
 
@@ -77,7 +77,7 @@ export function Evidence({ finding }: { finding: FindingDetails }) {
                 {piece.url && <EvidenceLink url={piece.url} />}
                 {piece.note && <p className="whitespace-pre-line">{piece.note}</p>}
                 <p className="mt-0.5 text-sm text-soft">
-                  {piece.addedBy.name}, {moment(piece.at)}
+                  {piece.addedBy.name}, <Moment at={piece.at} />
                 </p>
               </div>
               {piece.removable && (

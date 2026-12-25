@@ -105,3 +105,12 @@ export const ApiError = z.strictObject({
   }),
 });
 export type ApiError = z.infer<typeof ApiError>;
+
+/** For texts that must say something. A short one is told how much is missing. */
+export const atLeast =
+  (least: number, ask: string) =>
+  (text: string, context: z.core.$RefinementCtx, path?: string[]) => {
+    if (text.length >= least) return;
+    const message = text ? `Write at least ${least} characters. You wrote ${text.length}.` : ask;
+    context.addIssue({ code: 'custom', message, input: text, ...(path && { path }) });
+  };

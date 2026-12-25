@@ -6,6 +6,12 @@ import { useOrganization } from '../shell/organization';
 
 type Page = 'findings' | 'map' | 'assessments' | 'systems';
 
+const title: Record<Page, string> = {
+  findings: 'Findings',
+  map: 'Map of findings',
+  assessments: 'Assessments',
+  systems: 'Systems',
+};
 const about: Record<Page, string> = {
   findings: 'Security problems, and the work that fixes them',
   map: 'How projects, tasks, findings and systems belong together',
@@ -20,7 +26,7 @@ export function FindingsHeader({ current, children }: { current: Page; children?
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <PageTitle>Findings</PageTitle>
+          <PageTitle>{title[current]}</PageTitle>
           <p className="mt-1 text-soft">{about[current]}</p>
         </div>
         {children}

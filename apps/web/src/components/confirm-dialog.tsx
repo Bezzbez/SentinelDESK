@@ -12,6 +12,8 @@ interface Props<Result> {
   children: ReactNode;
   action: string;
   look?: 'main' | 'firm';
+  /** What to do first, when the page already knows that this would be refused. */
+  instead?: ReactNode;
   send: () => Promise<Result>;
   onDone: (result: Result) => void;
   onFailure?: (failure: ApiFailure) => void;
@@ -25,6 +27,7 @@ export function ConfirmDialog<Result>({
   children,
   action,
   look = 'firm',
+  instead,
   send,
   onDone,
   onFailure,
@@ -47,9 +50,11 @@ export function ConfirmDialog<Result>({
         <Button look="quiet" onClick={onClose}>
           Cancel
         </Button>
-        <Button look={look} busy={isPending} onClick={() => mutate()}>
-          {action}
-        </Button>
+        {instead ?? (
+          <Button look={look} busy={isPending} onClick={() => mutate()}>
+            {action}
+          </Button>
+        )}
       </ModalActions>
     </Modal>
   );

@@ -1,5 +1,8 @@
 import type { Finding } from '@sentineldesk/contracts';
 
+/** What the map shows. More would be a wall of boxes. The list has all of them. */
+export const onMap = { open: 'true', limit: 100 } as const;
+
 /** A node is one box on the map: a project, a task, a finding or a system. */
 export interface MapNode {
   id: string;

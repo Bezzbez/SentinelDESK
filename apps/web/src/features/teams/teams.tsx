@@ -82,7 +82,7 @@ function TeamTable({ teams }: { teams: Team[] }) {
       <Table label="Teams" columns={['Team', 'People', ...(anyActions ? ['Actions'] : [])]}>
         {teams.map((one) => (
           <Row key={one.id}>
-            <Cell className="font-medium wrap-anywhere wide:w-2/5">{one.name}</Cell>
+            <Cell className="font-medium wrap-anywhere columns:w-2/5">{one.name}</Cell>
             <Cell label="People" className="wrap-anywhere">
               {one.members.length ? (
                 one.members
@@ -93,7 +93,7 @@ function TeamTable({ teams }: { teams: Team[] }) {
               )}
             </Cell>
             {anyActions && (
-              <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
+              <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
                 {canChange(one, organization) && (
                   <RowMenu
                     label={`Actions for ${one.name}`}

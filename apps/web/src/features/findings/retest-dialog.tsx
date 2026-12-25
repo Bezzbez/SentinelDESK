@@ -6,6 +6,7 @@ import {
   needsEvidence,
   type FindingDetails,
 } from '@sentineldesk/contracts';
+import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
 import { FormDialog } from '@/components/form-dialog';
@@ -24,7 +25,9 @@ interface Props {
   onClose: () => void;
 }
 
-const schema = findings.retest.body.omit({ version: true });
+const schema = findings.retest.body
+  .omit({ version: true })
+  .extend({ result: z.enum(['passed', 'failed'], 'Choose what the retest showed.') });
 
 /** R4 to R7. The tester is whoever is signed in, so there is no field for it. */
 export function RetestDialog({ finding, opener, onClose }: Props) {
@@ -35,7 +38,8 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
   const { form, errors, problem, pending, submit } = useApiForm({
     schema,
     defaultValues: {
-      result: 'passed' as 'passed' | 'failed',
+      // Nobody should record a result that they did not choose.
+      result: undefined,
       notes: '',
       evidenceUrl: null,
       finishTask: finding.may.finishTask,
@@ -58,7 +62,8 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
     },
     ...shared,
   });
-  const passed = form.watch('result') === 'passed';
+  const result = form.watch('result');
+  const passed = result === 'passed';
 
   return (
     <FormDialog
@@ -73,7 +78,7 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
       <p className="text-soft wrap-anywhere">
         Recorded under your name{name && `, ${name}`}. It cannot be changed afterwards.
       </p>
-      <Choices legend="Result">
+      <Choices legend="Result" error={errors.result?.message}>
         <Choice
           title="Passed"
           about={
@@ -101,7 +106,7 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
       <Field
         label="Link to the evidence"
         hint={
-          passed && strict
+          result !== 'failed' && strict
             ? `Needed to close a finding with severity ${severityName[finding.severity]}. It has to start with https://.`
             : 'Optional. It has to start with https://.'
         }

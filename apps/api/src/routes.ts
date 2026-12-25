@@ -8,6 +8,7 @@ import { meRoutes } from './modules/me/routes';
 import { notificationRoutes } from './modules/notifications/routes';
 import { organizationRoutes } from './modules/organizations/routes';
 import { platformRoutes } from './modules/platform/routes';
+import { problemRoutes } from './modules/problems/routes';
 import { projectRoutes } from './modules/projects/routes';
 import { systemRoutes } from './modules/systems/routes';
 import { taskRoutes } from './modules/tasks/routes';
@@ -28,4 +29,5 @@ export const routes: Route[] = [
   ...homeRoutes,
   ...notificationRoutes,
   ...auditRoutes,
+  ...problemRoutes,
 ];

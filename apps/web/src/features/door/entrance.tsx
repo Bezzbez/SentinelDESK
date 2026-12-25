@@ -8,6 +8,7 @@ import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
+import { keptPlace } from '@/lib/kept-place';
 import { keptInvitation } from '@/lib/kept-invitation';
 import { homeFor, useSignOut, useVisitor } from '@/lib/session';
 import { DoorLink } from './door-link';
@@ -24,7 +25,7 @@ export function Entrance() {
     return <LoadProblem failure={me.error} retry={me.refetch} />;
   }
   if (me.data.stage === 'full' && invited) return <Go to="/invitation" />;
-  const home = homeFor(me.data);
+  const home = (me.data.stage === 'full' && keptPlace(me.data)) || homeFor(me.data);
   return home ? <Go to={home} /> : <NoOrganization me={me.data} />;
 }
 

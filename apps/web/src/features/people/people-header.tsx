@@ -17,7 +17,7 @@ export function PeopleHeader({ current, children }: Props) {
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <PageTitle>People</PageTitle>
+          <PageTitle>{current === 'members' ? 'People' : 'Teams'}</PageTitle>
           <p className="mt-1 wrap-anywhere text-soft">
             {current === 'members' ? 'Members' : 'Teams'} of {name}
           </p>

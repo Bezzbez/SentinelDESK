@@ -2,7 +2,7 @@ import type { AssessmentDetails, Role } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
-import { assessment, finding, id, jun, mara, priya, signedIn } from '@/test/work';
+import { assessment, finding, goTo, id, jun, mara, priya, signedIn, useAddress } from '@/test/work';
 import { Systems } from '../findings/systems';
 import { OrganizationGate } from '../shell/organization';
 import { AssessmentPage } from './assessment-page';
@@ -13,6 +13,7 @@ const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({
   useParams: () => ({ org: 'halden', id: assessment().id }),
   useRouter: () => router,
+  useSearchParams: () => useAddress(),
 }));
 afterEach(() => {
   cleanup();
@@ -60,6 +61,15 @@ test('a member without assessments learns how to get one, and cannot make one', 
   expect(screen.queryByRole('link', { name: 'Systems' })).toBeNull();
 });
 
+test('the chosen status is in the address', async () => {
+  goTo('/?status=completed');
+  render(<Assessments />, 'member', {
+    'GET /orgs/halden/assessments?status=completed': json({ assessments: [], next: null }),
+  });
+  await screen.findByRole('heading', { name: 'No assessments with this status' });
+  goTo('/');
+});
+
 test('a manager writes a draft with its systems and people', async () => {
   const { requests } = render(<Assessments />, 'manager', {
     'GET /orgs/halden/assessments': json({ assessments: [], next: null }),
@@ -103,14 +113,15 @@ test('starting is refused with the reason, and completing cannot be found in a d
     authorizedBy: '',
     may: { manage: true, addFinding: false, report: true },
   });
-  renderOne('manager', draft, {
-    [`POST ${address}/status`]: failure(409, 'ASSESSMENT_NOT_READY', 'Write down who allowed it.'),
-  });
+  renderOne('manager', draft, {});
   await screen.findByText('Not written down yet');
   press('Start');
-  press('Start the assessment');
-  await screen.findByText('Write down who allowed it.');
-  press('Cancel');
+  // What the API would refuse is not offered. What is missing can be filled in from here.
+  screen.getByText('Still missing: who authorized it.');
+  expect(screen.queryByRole('button', { name: 'Start the assessment' })).toBeNull();
+  press('Edit the assessment');
+  fireEvent.keyDown(await screen.findByRole('dialog', { name: /^Edit/ }), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   fireEvent.keyDown(screen.getByRole('button', { name: /^Actions for/ }), { key: 'Enter' });
   expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
     'Edit the assessment',

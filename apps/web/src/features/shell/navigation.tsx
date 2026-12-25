@@ -125,7 +125,7 @@ export function Sidebar({ me, current, unread }: WithUnread) {
   const path = usePathname();
   const places = placesFor({ me, current });
   return (
-    <div className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex md:print:hidden">
+    <header className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex md:print:hidden">
       <p className="flex items-center gap-2.5 px-2 font-head font-bold">
         <Hexagon />
         SentinelDesk
@@ -158,7 +158,7 @@ export function Sidebar({ me, current, unread }: WithUnread) {
         </Link>
         <SignOutButton className="justify-start px-3" />
       </div>
-    </div>
+    </header>
   );
 }
 

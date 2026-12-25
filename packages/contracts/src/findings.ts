@@ -1,5 +1,17 @@
 import { z } from 'zod';
-import { Day, Id, longText, Name, Next, Paging, Slug, Timestamp, Title, Version } from './common';
+import {
+  atLeast,
+  Day,
+  Id,
+  longText,
+  Name,
+  Next,
+  Paging,
+  Slug,
+  Timestamp,
+  Title,
+  Version,
+} from './common';
 import { endpoint } from './endpoint';
 import {
   FindingNumber,
@@ -16,10 +28,10 @@ const OrgRecord = z.strictObject({ org: Slug, id: Id });
 const OrgFinding = z.strictObject({ org: Slug, number: FindingNumber });
 const Ids = z.array(Id).max(100);
 /** Why a rule was bent, or why something closed. Shown in the history. */
-const Reason = longText(1_000).refine(
-  (text) => text.length >= 10,
-  'Give a reason, in a few words.',
-);
+const Reason = longText(1_000).superRefine(atLeast(10, 'Give a reason, in a few words.'));
+
+/** Needed to send a finding back instead of confirming its fix. */
+export const whatIsMissing = atLeast(10, 'Say what is missing, in a few words.');
 
 /**
  * Only https, so that a link can never run a script or travel unprotected. A name or password
@@ -360,9 +372,8 @@ export const findings = {
     params: OrgFinding,
     body: z.strictObject({
       result: RetestResult,
-      notes: longText(5_000).refine(
-        (text) => text.length >= 15,
-        'Describe what you tested and what happened.',
+      notes: longText(5_000).superRefine(
+        atLeast(15, 'Describe what you tested and what happened.'),
       ),
       evidenceUrl: EvidenceUrl.nullable().default(null),
       /** When this closes it, also mark its task as done. */
@@ -385,9 +396,8 @@ export const findings = {
         finishTask: z.boolean().default(false),
         version: Version,
       })
-      .refine(({ confirmed, notes }) => confirmed || notes.length >= 10, {
-        path: ['notes'],
-        message: 'Say what is missing, in a few words.',
+      .superRefine(({ confirmed, notes }, context) => {
+        if (!confirmed) whatIsMissing(notes, context, ['notes']);
       }),
     response: FindingDetails,
   }),

@@ -33,6 +33,8 @@ export default defineConfig({
   ],
   use: {
     baseURL: web,
+    // A button that never comes fails here, and not at the end of the whole journey.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     ...(calm && { contextOptions: { reducedMotion: 'reduce' as const } }),
     // A browser that is already installed, so nothing has to be downloaded. Edge ships with Windows.
