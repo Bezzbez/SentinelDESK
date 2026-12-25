@@ -79,7 +79,9 @@ beforeAll(async () => {
     await t.findingInvolvement.create({
       data: { ...about, cycle: 1, membershipId, role: 'owner' },
     });
-    await t.retest.create({
+    // Not by the person who tested it: the database would refuse that.
+    const second = await h.createPerson(b, 'manager');
+    const retest = await t.retest.create({
       data: {
         ...about,
         cycle: 1,
@@ -87,6 +89,14 @@ beforeAll(async () => {
         result: 'failed',
         notes: 'Still there after the fix.',
         severityAtTest: 'low',
+      },
+    });
+    await t.retestConfirmation.create({
+      data: {
+        ...about,
+        retestId: retest.id,
+        confirmerId: second.membershipId,
+        confirmed: true,
       },
     });
     await t.closure.create({
@@ -208,6 +218,7 @@ describe('the database, as the API user', () => {
     const changed: Record<string, string> = {
       retest: `result = 'passed'`,
       closure: `reason = 'x'`,
+      retest_confirmation: 'confirmed = true',
       finding_involvement: 'cycle = 9',
       task_ownership: 'membership_id = membership_id',
       audit_seal: 'later = true',
@@ -217,6 +228,7 @@ describe('the database, as the API user', () => {
       'security_event',
       'retest',
       'closure',
+      'retest_confirmation',
       'finding_involvement',
       'task_ownership',
       'audit_seal',
@@ -340,6 +352,7 @@ const validBody: Record<string, object | undefined> = {
     notes: 'Still there after the fix.',
     version: 1,
   },
+  'POST /orgs/:org/findings/:number/confirmation': { confirmed: true, version: 1 },
   'POST /orgs/:org/findings/:number/closure': {
     kind: 'false_alarm',
     reason: 'Not a real problem.',

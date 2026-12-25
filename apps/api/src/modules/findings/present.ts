@@ -54,6 +54,12 @@ export async function presentRecords(
         evidenceUrl: shown ? retest.evidenceUrl : null,
         severity: retest.severityAtTest,
         at: retest.at.toISOString(),
+        confirmation: retest.confirmation && {
+          by: nameOf(retest.confirmation.confirmer),
+          confirmed: retest.confirmation.confirmed,
+          notes: retest.confirmation.notes,
+          at: retest.confirmation.at.toISOString(),
+        },
       })),
       closures: row.closures.map((closure) => ({
         id: closure.id,

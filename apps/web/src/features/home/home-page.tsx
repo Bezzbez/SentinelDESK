@@ -11,9 +11,11 @@ import { PageTitle } from '@/components/page-title';
 import { buttonStyle } from '@/components/ui/button';
 import { findingsPath, projectsPath, tasksPath } from '@/lib/paths';
 import { useOrganization } from '../shell/organization';
+import { useToday } from '../shell/queries';
 import { startFilters, toAddress } from '../tasks/filters';
 import { AttentionRow, FindingRow } from './attention';
-import { Numbers } from './numbers';
+import { DateGap, isPlanned, scaleOf } from './date-gap';
+import { Side } from './side';
 import { homeQuery } from './queries';
 import { TaskRows } from './task-rows';
 
@@ -73,7 +75,7 @@ function LoadedHome({ home }: { home: Home }) {
           <NextTasks home={home} />
         </div>
       )}
-      <Numbers home={home} />
+      <Side home={home} />
     </div>
   );
 }
@@ -126,6 +128,7 @@ function AttentionList({ attention: { total, items } }: Pick<Home, 'attention'>)
 /** R8: what a project tool or a scanner alone cannot see. */
 function Conflicts({ conflicts: { total, findings } }: Pick<Home, 'conflicts'>) {
   const { slug: org } = useOrganization();
+  const at = scaleOf(findings, useToday());
   if (!total) return null;
   return (
     <section aria-labelledby="conflicts" className="animate-rise after-40 grid grid-cols-1 gap-4">
@@ -141,7 +144,9 @@ function Conflicts({ conflicts: { total, findings } }: Pick<Home, 'conflicts'>) 
       <div className="rounded-xl border border-line bg-panel">
         <ul aria-label="Dates that don't fit">
           {findings.map((finding) => (
-            <FindingRow key={finding.number} finding={finding} />
+            <FindingRow key={finding.number} finding={finding}>
+              {isPlanned(finding) && <DateGap finding={finding} at={at} />}
+            </FindingRow>
           ))}
         </ul>
         {total > findings.length && (

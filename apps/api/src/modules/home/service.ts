@@ -1,12 +1,16 @@
 import type { home, ResponseOf } from '@sentineldesk/contracts';
 import { can } from '../../core/permissions';
+import { listEvents } from '../audit/service';
 import { type Context, currentCaller, visibleTo } from '../projects/access';
+import { listByTrouble } from '../projects/service';
 import { listTasks } from '../tasks/repository';
 import { countTasks, presentTasks, today } from '../tasks/service';
 import { countOpen, findAttention, findConflicts } from './attention';
 import * as repo from './repository';
 
 const mostNext = 5;
+const mostProjects = 5;
+const mostRecent = 4;
 
 export async function getHome(c: Context): Promise<ResponseOf<typeof home.get>> {
   const caller = await currentCaller(c);
@@ -35,6 +39,8 @@ export async function getHome(c: Context): Promise<ResponseOf<typeof home.get>> 
     people: can(caller.role, 'member.manage')
       ? await repo.countPeople(c.tenant, c.organization.id)
       : null,
+    progress: await listByTrouble(c, caller, now, mostProjects),
+    recent: (await listEvents(c, { limit: mostRecent })).events,
     findings: await countOpen(c, caller),
     attention: await findAttention(c, caller, now),
     conflicts: await findConflicts(c, caller, now),

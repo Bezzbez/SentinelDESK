@@ -3,9 +3,6 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
-**Q5. Must a second person confirm that a critical finding is closed?** Today one honest tester is enough, and two people who agree to lie could close anything. *Recommended:* after a passed retest of a Critical finding, an admin or manager who had no part in the fix or the test confirms it before it closes. It costs one more step for the few findings that matter most.
-*Needed before:* the end of part A of Milestone 6.
-
 **Q4. License and hosting.**
 *Needed before:* part B of Milestone 6.
 
@@ -137,3 +134,23 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D56. Work pages show the glass icons of the prototype** (25 December 2026, changes D11 for how work pages look). The review of the prototype asked for a calmer background, and "no 3D on work pages" went further than that: it also took away the icons that made the command center and the map recognizable. They are back as drawings, without a 3D library and without the background image. *Why drawings:* they are sharp at every size, cost almost nothing to load, and work without a graphics chip.
 
 **D57. Work pages move only what the graphics chip can move** (25 December 2026). Movement on work pages uses transforms and opacity. The glow of an icon is a gradient, not a blur filter, and the lights on the map are animated by the browser and not by the page. *Why:* measured on the map with 100 findings and a processor slowed to a sixth, 21 frames a second reached the screen before and 143 after. *Also:* pages change with React's own `ViewTransition`, so no library was added. The Back button and older browsers show the new page at once. A link loads its page's data when someone points at it, because only a page that opens complete can glide.
+
+**D58. A second person confirms that a critical finding is fixed** (was Q5, approved 25 December 2026, adds R11). After a passed retest the finding keeps the status "Retest" and is marked "To confirm". An admin or manager who sees it, had no part in the fix and recorded no retest since it was last opened, confirms it or sends it back with a reason. Only the step that closes the finding can finish its task. Participants with one of those roles are asked first, and the admins when there is none. *In detail:* once asked for, it stays needed when the severity is lowered meanwhile. Whoever recorded an earlier, failed retest had a part in the test too. Closing without a fix keeps its own rule (D37). Findings that closed before this stay closed.
+
+**D59. Every owner a task ever had counts** (25 December 2026, changes D41). When a finding is linked to a task, everyone who ever owned that task is written down as involved, also those who gave it away before. The database keeps that list itself, so no way to change an owner can forget it. For existing tasks it was filled from the audit trail.
+
+**D60. Numbers and addresses that say nothing** (25 December 2026, replaces the first limit of D51). A finding gets a random number of at least four digits, and every project address ends in four random characters. *Why:* a gap or an `acme-2` told people that something hidden exists. *Cost:* numbers no longer show which finding is newer. What existed keeps its number and address.
+
+**D61. Leaving an organization** (25 December 2026). Anyone can leave, except the last active admin. Projects they lead, unfinished tasks and open findings get a new owner first. Their row stays with the time they left, so the history keeps their name. Nobody can restore them: only an invitation they accept brings them back.
+
+**D62. The first authenticator app needs the email address too** (25 December 2026, adds to D14). A password alone no longer finishes an account. The person opens an emailed link in the same browser, unless that browser has just used an invitation or a reset link.
+
+**D63. An invitation names the admins** (25 December 2026). Before joining, a person sees the names and email addresses of the active admins, or that there is none yet. *Why:* it shows who can see what they write. Lists of people and organizations load in pages and can be searched.
+
+**D64. The audit trail is sealed** (25 December 2026). Each event gets an HMAC over itself and the seal before it. The key is made from `SECRET_KEY` and is never in the database. PostgreSQL refuses an event without a seal from the API. `pnpm audit:verify` checks everything and names the first event that was changed or removed. `pnpm audit:seal-old` seals what existed before, once. *Cost:* events of one organization are saved one after another.
+
+**D65. Reminders for findings** (25 December 2026, replaces the second limit of D51). The owner of an open finding is told three days before it is due and the day after. It also comes while the finding waits for a retest and when its project has ended, because the problem is still there. Reminders are looked for every minute.
+
+**D66. Cards on the board can be dragged** (25 December 2026). With a mouse, or with a finger after a short press. Columns that the rules allow show an arrow, the others a "no" sign. The menu stays, for the keyboard and for screen readers. *Why own code:* the animation library knows no long press, and its part for dragging would make the board a larger download.
+
+**D67. The command center has the side column of the prototype** (25 December 2026, changes D34 and D47). The menu calls the page "Command center", on phones "Home" because the space is short. Next to the list are the progress of up to five active projects with those in trouble first, the open findings as one bar, and the four newest events that the person may read in the audit trail. Dates that don't fit are also drawn as bars on one scale.

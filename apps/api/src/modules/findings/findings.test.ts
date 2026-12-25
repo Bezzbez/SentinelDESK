@@ -54,6 +54,7 @@ describe('adding a finding', () => {
       planned: false,
       task: null,
       daysShort: null,
+      awaitsConfirmation: false,
       cycle: 1,
       createdAt: expect.any(String),
       retests: [],
@@ -67,6 +68,7 @@ describe('adding a finding', () => {
         plan: false,
         advance: false,
         retest: false,
+        confirm: false,
         finishTask: false,
         closeWithoutFix: false,
         reopen: false,
@@ -449,6 +451,27 @@ describe('notifications', () => {
     const second = await lab.createFinding({ status: 'in_progress', assessmentId: alone.id });
     await lab.act(lab.auditor, second, 'status', { status: 'retest' });
     expect(await kindsOf(lab.admin)).toEqual(['retest_wanted']);
+  });
+
+  it('ask a manager who can be the second person, and tell owner and tester the answer', async () => {
+    const finding = await lab.createFinding({ severity: 'critical', status: 'retest' });
+    const notes = 'Asked for the report as another customer.';
+    const test = () =>
+      lab.act(lab.tester, finding, 'retests', { result: 'passed', notes, evidenceUrl });
+    await test();
+    expect(await kindsOf(lab.auditor)).toEqual(['confirmation_wanted']);
+    expect(await kindsOf(lab.admin)).toEqual([]);
+    await lab.act(lab.auditor, finding, 'confirmation', { confirmed: false, notes });
+    for (const by of [lab.owner, lab.tester]) expect(await kindsOf(by)).toEqual(['fix_sent_back']);
+
+    // The only manager among the participants owns it now, so the admins are asked.
+    await lab.act(lab.admin, finding, 'edit', { ownerId: lab.auditor.membershipId });
+    await lab.act(lab.manager, finding, 'status', { status: 'retest' });
+    await test();
+    expect(await kindsOf(lab.admin)).toEqual(['confirmation_wanted']);
+    await lab.act(lab.admin, finding, 'confirmation', { confirmed: true });
+    expect((await kindsOf(lab.tester))[0]).toBe('finding_closed');
+    expect((await kindsOf(lab.auditor))[0]).toBe('finding_closed');
   });
 
   it('tell the owner how the retest went, and that it came back', async () => {

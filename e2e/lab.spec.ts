@@ -211,23 +211,39 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await expect(jun.getByRole('button', { name: 'Mark as done' })).toHaveCount(0);
   });
 
-  await test.step('closing it takes evidence, and finishes the task', async () => {
-    await mara.goto(home);
-    await mara.getByRole('link', { name: critical }).first().click();
-    await press(mara, 'Record a retest');
-    await expect(mara.getByText(/^Recorded under your name, Mara Lindqvist/)).toBeVisible();
-    await dialog(mara)
+  await test.step('closing it takes evidence and a second person, and finishes the task', async () => {
+    await priya.goto(finding);
+    await press(priya, 'Record a retest');
+    await expect(priya.getByText(/^Recorded under your name, Priya Nair/)).toBeVisible();
+    await dialog(priya)
       .getByLabel('What did you test?')
       .fill('Asked for the same report from two sides.');
-    await press(mara, 'Record the retest');
-    const evidence = dialog(mara).getByLabel('Link to the evidence');
+    await press(priya, 'Record the retest');
+    const evidence = dialog(priya).getByLabel('Link to the evidence');
     await expect(evidence).toHaveAttribute('aria-invalid', 'true');
     await expect(evidence).toBeFocused();
     await evidence.fill('https://notes.halden.example/retest-1');
+    await press(priya, 'Record the retest');
+    await expect(step(priya)).toHaveText('Retest');
+    await expect(priya.getByText(/^It passed its retest\. An admin or manager/)).toBeVisible();
+    await expect(priya.getByRole('button', { name: 'Review the fix' })).toHaveCount(0);
+
+    // The manager sent an earlier attempt to retest, so only the admin is left.
+    await tomas.goto(finding);
+    await expect(tomas.getByText(/^It passed its retest\. An admin or manager/)).toBeVisible();
+    await expect(tomas.getByRole('button', { name: 'Review the fix' })).toHaveCount(0);
+
+    await mara.goto(home);
+    await expect(mara.getByText('Waits for a second person to confirm the fix')).toBeVisible();
+    await mara.getByRole('link', { name: critical }).first().click();
+    await press(mara, 'Review the fix');
+    await expect(dialog(mara)).toContainText('What Priya Nair tested');
     await expect(dialog(mara).getByRole('checkbox', { name: /Also mark the task/ })).toBeChecked();
-    await press(mara, 'Record the retest');
+    await press(mara, 'Confirm and close');
     await expect(step(mara)).toHaveText('Closed');
-    await expect(mara.getByText('Fixed. Mara Lindqvist retested it.')).toBeVisible();
+    await expect(
+      mara.getByText('Fixed. Priya Nair retested it. Mara Lindqvist confirmed it.'),
+    ).toBeVisible();
 
     await mara.goto(project);
     await expect(mara.getByText('1 of 1 task done').first()).toBeVisible();
@@ -236,7 +252,10 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await expect(
       mara.getByRole('list', { name: 'Needs attention today' }).getByRole('listitem').first(),
     ).toContainText(high);
-    await expect(mara.getByRole('main')).not.toContainText(critical);
+    await expect(
+      mara.getByRole('list', { name: 'Needs attention today' }).getByText(critical),
+    ).toHaveCount(0);
+    await expect(mara.getByRole('region', { name: 'Recent changes' })).toContainText(critical);
   });
 
   await test.step('the report has the numbers of the list', async () => {

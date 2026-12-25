@@ -127,7 +127,10 @@ export const countBySeverity = async (
 
 export const withEverything = {
   ...withLinks,
-  retests: { include: { tester: person }, orderBy: [{ at: 'desc' }, { id: 'desc' }] },
+  retests: {
+    include: { tester: person, confirmation: { include: { confirmer: person } } },
+    orderBy: [{ at: 'desc' }, { id: 'desc' }],
+  },
   closures: {
     include: { approver: person, duplicateOf: { select: { number: true } } },
     orderBy: [{ at: 'desc' }, { id: 'desc' }],

@@ -24,6 +24,7 @@ import { useOrganization } from '../shell/organization';
 import { History } from '../tasks/history';
 import { Chain } from './chain';
 import { CloseDialog } from './close-dialog';
+import { ConfirmFixDialog } from './confirm-dialog';
 import { EditFindingDialog } from './edit-finding-dialog';
 import { Evidence } from './evidence';
 import { Due, FindingOwner } from './finding-parts';
@@ -60,7 +61,7 @@ const actions = {
   plan: { name: 'Change the plan', Icon: ListChecks },
   close: { name: 'Close without a fix', Icon: FileX2 },
 };
-type Open = keyof typeof actions | 'retest' | 'reopen';
+type Open = keyof typeof actions | 'retest' | 'confirm' | 'reopen';
 
 function LoadedFinding({ finding }: { finding: FindingDetails }) {
   const { slug: org } = useOrganization();
@@ -109,6 +110,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
       <FindingSteps
         finding={finding}
         onRetest={(from) => ask('retest', from)}
+        onConfirm={(from) => ask('confirm', from)}
         onReopen={(from) => ask('reopen', from)}
       />
 
@@ -207,6 +209,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
       {open === 'plan' && <PlanDialog {...dialog} />}
       {open === 'close' && <CloseDialog {...dialog} />}
       {open === 'retest' && <RetestDialog {...dialog} />}
+      {open === 'confirm' && <ConfirmFixDialog {...dialog} />}
       {open === 'reopen' && <ReopenDialog {...dialog} />}
     </div>
   );

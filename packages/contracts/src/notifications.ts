@@ -24,6 +24,8 @@ export const NotificationKind = z.enum([
   'finding_reopened',
   'finding_due_soon',
   'finding_overdue',
+  'confirmation_wanted',
+  'fix_sent_back',
 ]);
 export type NotificationKind = z.infer<typeof NotificationKind>;
 

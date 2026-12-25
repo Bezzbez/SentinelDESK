@@ -69,6 +69,7 @@ export async function presentFindings(
         open && working && task.endsOn > row.dueOn
           ? Math.round((task.endsOn.getTime() - row.dueOn.getTime()) / 86_400_000)
           : null,
+      awaitsConfirmation: row.confirmingRetestId !== null,
       version: row.version,
     };
   });

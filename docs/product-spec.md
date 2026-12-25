@@ -41,9 +41,11 @@ These are the product. The API enforces every one of them.
 
 **R10. No quiet shortcuts.** Lowering a severity, extending a due date and moving a finding to another task each need a manager and a reason, and are audited. A finding's owner cannot lower its severity, and only an admin can lower it from Critical. An open critical finding can move to another task but cannot be unlinked. Findings are never deleted.
 
+**R11. Critical needs a second person.** A critical finding that passed its retest stays open until an admin or manager confirms it. That person had no part in the fix and did not test it since the finding was last opened. They see what was tested, then close the finding or send it back to work with a reason.
+
 ## Status flows
 - **Task:** To do → In progress → In review → Done. One step back is allowed. Done can be reopened.
-- **Finding:** Open → In progress → Retest → Closed. Retest → In progress when it fails. Closed → Open when it returns.
+- **Finding:** Open → In progress → Retest → Closed. Retest → In progress when it fails, or when a critical one is not confirmed. Closed → Open when it returns.
 - **Project:** Active → Completed → Archived. Archived can be restored.
 - **Assessment:** Draft → Active → Completed. Findings can be added only while Active.
 

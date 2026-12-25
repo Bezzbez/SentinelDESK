@@ -234,7 +234,7 @@ test('a step is sent with the version I saw, and a clash is explained', async ()
 
 test('a retest names me, sends no tester, and can finish the task', async () => {
   const waiting = finding(6, {
-    severity: 'critical',
+    severity: 'high',
     status: 'retest',
     may: { retest: true, finishTask: true },
   });
@@ -244,7 +244,7 @@ test('a retest names me, sends no tester, and can finish the task', async () => 
   });
   fireEvent.click(await screen.findByRole('button', { name: 'Record a retest' }));
   screen.getByText(/^Recorded under your name, Jun Park\./);
-  screen.getByText(/^Needed to close a finding with severity Critical\./);
+  screen.getByText(/^Needed to close a finding with severity High\./);
   type('What did you test?', 'too short');
   type('Link to the evidence', 'http://notes.example/1');
   press('Record the retest');
@@ -254,7 +254,7 @@ test('a retest names me, sends no tester, and can finish the task', async () => 
   type('Link to the evidence', '');
   press('Record the retest');
   await screen.findByText('Add a link to the evidence.');
-  answer = json(finding(6, { severity: 'critical', status: 'closed', version: 6 }));
+  answer = json(finding(6, { status: 'closed', version: 6 }));
   type('Link to the evidence', 'https://notes.example/1');
   press('Record the retest');
   await screen.findByText('SD-6 passed its retest and is closed.');
@@ -265,6 +265,105 @@ test('a retest names me, sends no tester, and can finish the task', async () => 
     finishTask: true,
     version: 4,
   });
+});
+
+const tested = {
+  id: id(1),
+  cycle: 1,
+  tester: { id: priya.id, name: priya.name },
+  result: 'passed',
+  notes: 'Asked for the report of another customer: 404.',
+  evidenceUrl: 'https://notes.example/1',
+  severity: 'critical',
+  at: '2026-12-12T10:00:00.000Z',
+  confirmation: null,
+} satisfies FindingDetails['retests'][number];
+const toConfirm = {
+  severity: 'critical',
+  status: 'retest',
+  awaitsConfirmation: true,
+  retests: [tested],
+} satisfies Partial<FindingDetails>;
+/** The page asks again after a change, so the answer to that has to change too. */
+const renderChanging = (before: FindingDetails, after: FindingDetails, action: string) => {
+  let shown = before;
+  return renderFinding('manager', before, {
+    [`GET ${address}`]: () => json(shown)(),
+    [`POST ${address}/${action}`]: () => {
+      shown = after;
+      return json(after)();
+    },
+  });
+};
+
+test('a passed retest of a critical finding asks for a second person', async () => {
+  renderChanging(
+    finding(6, { severity: 'critical', status: 'retest', may: { retest: true } }),
+    finding(6, toConfirm),
+    'retests',
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Record a retest' }));
+  screen.getByText(/An admin or manager then confirms it/);
+  type('What did you test?', 'Asked for the report of another customer.');
+  type('Link to the evidence', 'https://notes.example/1');
+  press('Record the retest');
+  await screen.findByText('SD-6 passed its retest. A second person is asked to confirm it.');
+  screen.getByText(/^It passed its retest\. An admin or manager who had no part/);
+  expect(screen.queryByRole('button', { name: 'Review the fix' })).toBeNull();
+});
+
+test('the second person sees what was tested, and confirms it', async () => {
+  const closed = {
+    ...toConfirm,
+    status: 'closed',
+    awaitsConfirmation: false,
+    retests: [
+      {
+        ...tested,
+        confirmation: {
+          by: { id: mara.id, name: mara.name },
+          confirmed: true,
+          notes: 'Read the log.',
+          at: '2026-12-13T10:00:00.000Z',
+        },
+      },
+    ],
+  } satisfies Partial<FindingDetails>;
+  const { requests } = renderChanging(
+    finding(6, { ...toConfirm, may: { confirm: true, finishTask: true } }),
+    finding(6, closed),
+    'confirmation',
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Review the fix' }));
+  const dialog = within(screen.getByRole('dialog'));
+  dialog.getByText('What Priya Nair tested');
+  dialog.getByText(tested.notes);
+  dialog.getByRole('link', { name: /notes\.example/ });
+  press('Confirm and close');
+  await screen.findByText('SD-6 is confirmed and closed.');
+  expect(sent(requests)).toEqual([{ confirmed: true, notes: '', finishTask: true, version: 4 }]);
+  screen.getByText('Fixed. Priya Nair retested it. Mara Lindqvist confirmed it.');
+  screen.getByText('Confirmed by a second person');
+  screen.getByText('Read the log.');
+});
+
+test('sending a fix back needs to say what is missing, and leaves the task alone', async () => {
+  const { requests } = renderFinding(
+    'manager',
+    finding(6, { ...toConfirm, may: { confirm: true, finishTask: true } }),
+    { [`POST ${address}/confirmation`]: json(finding(6, { status: 'in_progress' })) },
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Review the fix' }));
+  fireEvent.click(screen.getByRole('radio', { name: /^Send back/ }));
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  press('Send it back');
+  await screen.findByText('Say what is missing, in a few words.');
+  type('What is missing?', 'The export still shows it.');
+  press('Send it back');
+  await screen.findByText('SD-6 goes back to work.');
+  expect(sent(requests)).toEqual([
+    { confirmed: false, notes: 'The export still shows it.', finishTask: false, version: 4 },
+  ]);
 });
 
 test('a failed retest never finishes the task', async () => {
@@ -449,6 +548,7 @@ test('retests, decisions and evidence stay on record, and hidden ones say so', a
         evidenceUrl: null,
         severity: 'high',
         at,
+        confirmation: null,
       },
     ],
     evidence: null,

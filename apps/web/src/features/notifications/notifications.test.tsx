@@ -94,6 +94,11 @@ test('a finding is told by its number, and a retest that is over is not asked fo
   expect(words('retest_wanted', { status: 'retest' })).toBe('Mara Lindqvist asks for a retest');
   expect(words('retest_wanted', { status: 'closed' })).toMatch(/no longer waits for one$/);
   expect(words('retest_failed')).toBe('Mara Lindqvist retested the fix: it failed');
+  expect(words('confirmation_wanted', { status: 'retest', awaitsConfirmation: true })).toBe(
+    'Mara Lindqvist retested a critical fix: please confirm it',
+  );
+  expect(words('confirmation_wanted', { status: 'closed' })).toMatch(/no longer waits for that$/);
+  expect(words('fix_sent_back')).toBe('Mara Lindqvist did not confirm the fix');
   render({ [listRoute]: list([about('finding_assigned')]), [countRoute]: counted(1) });
   const link = await screen.findByRole('link', { name: 'Finding 6' });
   expect(link.getAttribute('href')).toBe('/o/halden/findings/6');

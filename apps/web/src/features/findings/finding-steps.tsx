@@ -27,11 +27,12 @@ const because: Record<InvolvementRole, string> = {
 interface Props {
   finding: FindingDetails;
   onRetest: (opener: HTMLElement) => void;
+  onConfirm: (opener: HTMLElement) => void;
   onReopen: (opener: HTMLElement) => void;
 }
 
 /** Where the finding is, and what this person can do next. */
-export function FindingSteps({ finding, onRetest, onReopen }: Props) {
+export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) {
   const { status, may, involvedAs, owner } = finding;
   const { put, params, version, onFailure } = useFindingForm(finding);
   const announce = useAnnounce();
@@ -63,6 +64,18 @@ export function FindingSteps({ finding, onRetest, onReopen }: Props) {
             <Button look="quiet" onClick={(event) => onReopen(event.currentTarget)}>
               Reopen the finding
             </Button>
+          )}
+        </Step>
+      ) : finding.awaitsConfirmation ? (
+        <Step
+          says={
+            may.confirm
+              ? 'It passed its retest. Check the evidence, then confirm the fix or send it back.'
+              : 'It passed its retest. An admin or manager who had no part in the fix or the test has to confirm it.'
+          }
+        >
+          {may.confirm && (
+            <Button onClick={(event) => onConfirm(event.currentTarget)}>Review the fix</Button>
           )}
         </Step>
       ) : status === 'retest' ? (
@@ -108,7 +121,9 @@ function closedWords({ cycle, closures, retests }: FindingDetails): string {
   if (closure)
     return `Closed without a fix by ${closure.approver.name}: ${closureName[closure.kind].toLowerCase()}.`;
   const passed = retests.find((one) => one.cycle === cycle && one.result === 'passed');
-  return passed ? `Fixed. ${passed.tester.name} retested it.` : 'Closed.';
+  if (!passed) return 'Closed.';
+  const second = passed.confirmation && ` ${passed.confirmation.by.name} confirmed it.`;
+  return `Fixed. ${passed.tester.name} retested it.${second ?? ''}`;
 }
 
 function Step({ says, children }: { says: string; children: ReactNode }) {

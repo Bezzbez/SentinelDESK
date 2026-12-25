@@ -44,6 +44,8 @@ interface Props {
 interface Place {
   href: string;
   name: string;
+  /** For the bar at the bottom of a phone, when the name is too long for it. */
+  short?: string;
   Icon: LucideIcon;
   /** Every other page of the organization is below this address, so only the page itself counts. */
   exact?: boolean;
@@ -54,7 +56,13 @@ function placesFor({ me, current }: Props): Place[] {
   const places: Place[] = [];
   if (current)
     places.push(
-      { href: homePath(current.slug), name: 'Home', Icon: House, exact: true },
+      {
+        href: homePath(current.slug),
+        name: 'Command center',
+        short: 'Home',
+        Icon: House,
+        exact: true,
+      },
       { href: projectsPath(current.slug), name: 'Projects', Icon: Folder },
       { href: tasksPath(current.slug), name: 'Tasks', Icon: ListChecks },
       { href: findingsPath(current.slug), name: 'Findings', Icon: ShieldAlert },
@@ -73,7 +81,13 @@ const isHere = (path: string, { href, exact }: Place) =>
 const placeStyle =
   'group flex min-h-11 items-center rounded-lg font-medium text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink';
 
-function PlaceLink({ place, className }: { place: Place; className: string }) {
+interface PlaceLinkProps {
+  place: Place;
+  short?: boolean;
+  className: string;
+}
+
+function PlaceLink({ place, short, className }: PlaceLinkProps) {
   return (
     <Link
       href={place.href}
@@ -85,7 +99,7 @@ function PlaceLink({ place, className }: { place: Place; className: string }) {
         strokeWidth={1.75}
         className="size-5 shrink-0 transition-colors duration-150 group-aria-[current]:text-blue"
       />
-      {place.name}
+      {(short && place.short) || place.name}
     </Link>
   );
 }
@@ -188,7 +202,7 @@ export function BottomBar(props: Props) {
       className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden print:hidden"
     >
       {shown.map((place) => (
-        <PlaceLink key={place.href} place={place} className={inBarStyle} />
+        <PlaceLink key={place.href} place={place} short className={inBarStyle} />
       ))}
       {others.length > 0 && <MorePlaces places={others} />}
     </nav>

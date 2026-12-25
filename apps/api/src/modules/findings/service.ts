@@ -7,6 +7,7 @@ import {
   mostEvidenceTogether,
   mostFailedRetests,
   mostFindings,
+  needsConfirmation,
   type QueryOf,
   type ResponseOf,
 } from '@sentineldesk/contracts';
@@ -40,12 +41,13 @@ import {
   involveTaskOwners,
   isLower,
   reopenTask,
-  requireProjectGoesOn,
+  requireConfirmer,
   requireEvidence,
+  requireProjectGoesOn,
   requireTester,
   seesEvidence,
 } from '../links/rules';
-import { notifyFinding, notifyTesters } from './notices';
+import { notifyConfirmers, notifyFinding, notifyTesters } from './notices';
 import { presentDetails } from './present';
 import * as repo from './repository';
 
@@ -406,6 +408,22 @@ export async function advance(
   return details(c, number);
 }
 
+/** A report holds every retest. One that closes the finding is never refused for their number. */
+async function requireRoomToFail(c: Context, findingId: string) {
+  const failed = await c.tenant.retest.count({
+    where: {
+      organizationId: c.organization.id,
+      findingId,
+      OR: [{ result: 'failed' }, { confirmation: { confirmed: false } }],
+    },
+  });
+  if (failed >= mostFailedRetests)
+    throw conflict(
+      'TOO_MANY_RETESTS',
+      `This finding has failed ${mostFailedRetests} retests already. Record a new finding.`,
+    );
+}
+
 export async function recordRetest(
   c: Context,
   number: number,
@@ -422,17 +440,19 @@ export async function recordRetest(
       'NOT_WAITING_FOR_RETEST',
       'This finding is not waiting for a retest. Its owner sends it when the fix is ready.',
     );
+  if (finding.confirmingRetestId)
+    throw conflict(
+      'WAITS_FOR_CONFIRMATION',
+      'This fix passed its retest already. A second person has to confirm it.',
+    );
   const passed = result === 'passed';
-  if (!passed) {
-    const failed = await c.tenant.retest.count({
-      where: { organizationId: c.organization.id, findingId: finding.id, result: 'failed' },
-    });
-    if (failed >= mostFailedRetests)
-      throw conflict(
-        'TOO_MANY_RETESTS',
-        `This finding has failed ${mostFailedRetests} retests already. Record a new finding.`,
-      );
-  }
+  const second = passed && needsConfirmation(finding.severity);
+  if (second && alsoTask)
+    throw conflict(
+      'WAITS_FOR_CONFIRMATION',
+      'A critical finding closes when a second person confirms it. Its task can be done then.',
+    );
+  if (!passed) await requireRoomToFail(c, finding.id);
   if (passed) requireEvidence(finding.severity, evidenceUrl);
 
   const retest = await c.tenant.retest.create({
@@ -447,6 +467,14 @@ export async function recordRetest(
       severityAtTest: finding.severity,
     },
   });
+  if (second) {
+    await repo.updateFinding(c.tenant, c.organization.id, finding.id, {
+      confirmingRetestId: retest.id,
+    });
+    await auditFinding(c, 'finding.retest_to_confirm', finding.id);
+    await notifyConfirmers(c, finding);
+    return details(c, number);
+  }
   await repo.updateFinding(
     c.tenant,
     c.organization.id,
@@ -458,6 +486,57 @@ export async function recordRetest(
   });
   if (passed && alsoTask && finding.task) await finishTask(c, finding.task, number);
   await notifyFinding(c, finding.ownerId, passed ? 'finding_closed' : 'retest_failed', finding.id);
+  return details(c, number);
+}
+
+/** R11: the second person closes it, or sends it back to work. */
+export async function confirmFix(
+  c: Context,
+  number: number,
+  { confirmed, notes, finishTask: alsoTask, version }: BodyOf<typeof findings.confirm>,
+): Promise<FindingDetails> {
+  const opened = await openFinding(c, number, { lock: true });
+  const { finding, caller, is } = opened;
+  requireConfirmer(opened);
+  if (alsoTask && !(can(caller.role, 'task.manage') && finding.task && is.seesTask))
+    throw notAllowed('Only a manager of its project can finish the task that fixes this.');
+  requireVersion(opened, version);
+  const retestId = finding.confirmingRetestId;
+  if (!retestId)
+    throw conflict(
+      'NOT_WAITING_FOR_CONFIRMATION',
+      'This finding is not waiting for a confirmation. A passed retest of it comes first.',
+    );
+  if (!confirmed) await requireRoomToFail(c, finding.id);
+  const { testerId } = await c.tenant.retest.findUniqueOrThrow({
+    where: { id: retestId, organizationId: c.organization.id },
+    select: { testerId: true },
+  });
+
+  await c.tenant.retestConfirmation.create({
+    data: {
+      organizationId: c.organization.id,
+      findingId: finding.id,
+      retestId,
+      confirmerId: caller.id,
+      confirmed,
+      notes,
+    },
+  });
+  await repo.updateFinding(c.tenant, c.organization.id, finding.id, {
+    confirmingRetestId: null,
+    ...(confirmed ? { status: 'closed', closingRetestId: retestId } : { status: 'in_progress' }),
+  });
+  await auditFinding(
+    c,
+    confirmed ? 'finding.fix_confirmed' : 'finding.fix_sent_back',
+    finding.id,
+    { status: { from: 'retest', to: confirmed ? 'closed' : 'in_progress' } },
+    notes || undefined,
+  );
+  if (confirmed && alsoTask && finding.task) await finishTask(c, finding.task, number);
+  for (const id of new Set([finding.ownerId, testerId]))
+    await notifyFinding(c, id, confirmed ? 'finding_closed' : 'fix_sent_back', finding.id);
   return details(c, number);
 }
 
@@ -524,6 +603,7 @@ export async function closeWithoutFix(
   await repo.updateFinding(c.tenant, c.organization.id, finding.id, {
     status: 'closed',
     closingClosureId: closure.id,
+    confirmingRetestId: null,
   });
   await auditFinding(
     c,

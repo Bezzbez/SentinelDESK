@@ -28,6 +28,45 @@ const attention = async (by: Person) => {
 const lateTask = (title: string) =>
   h.createTask(lab.org, lab.project, lab.member, { endsIn: -2, title });
 
+describe('the side column', () => {
+  it('has the projects a person sees, those in trouble first', async () => {
+    const extra = async (name: string) => {
+      const project = await h.createProject(lab.org, lab.manager);
+      await lab.inOrg((t) => t.project.update({ where: { id: project.id }, data: { name } }));
+      return project;
+    };
+    const names = ['F fine', 'A risky', 'B blocked', 'C fine', 'D fine', 'E fine'];
+    const made = new Map<string, Awaited<ReturnType<typeof extra>>>();
+    for (const name of names) made.set(name, await extra(name));
+    await h.createTask(lab.org, made.get('A risky')!, lab.manager, { endsIn: -2 });
+    const task = await h.createTask(lab.org, made.get('B blocked')!, lab.manager);
+    await lab.createFinding({ severity: 'critical', task });
+    await lab.setProject('archived');
+    const progress = (await home(lab.admin)).progress.map(({ name, health }) => [name, health]);
+    expect(progress).toEqual([
+      ['B blocked', 'blocked'],
+      ['A risky', 'at_risk'],
+      ['C fine', null],
+      ['D fine', null],
+      ['E fine', null],
+    ]);
+    expect((await home(lab.outsider)).progress).toEqual([]);
+  });
+
+  it('has the newest events that the audit trail shows this person', async () => {
+    const finding = await lab.createFinding();
+    for (const title of ['One', 'Two', 'Three', 'Four', 'Five'])
+      await lab.act(lab.manager, finding, 'edit', { title });
+    for (const by of [lab.admin, lab.manager, lab.tester, lab.outsider]) {
+      const { events } = (await by.client.call('get', `${lab.base}/audit?limit=4`)).body;
+      const { recent } = await home(by);
+      expect(recent).toEqual(events);
+      // Members read only what they did themselves.
+      expect(recent).toHaveLength(by === lab.admin || by === lab.manager ? 4 : 0);
+    }
+  });
+});
+
 describe('needs attention', () => {
   it('names every thing once, the worst first', async () => {
     const [scoped, plain, waiting] = [
@@ -73,7 +112,7 @@ describe('needs attention', () => {
     expect(await attention(lab.outsider)).toEqual([]);
   });
 
-  it('moves on when the critical finding passes its retest', async () => {
+  it('moves on when a second person confirms the retest of the critical finding', async () => {
     const task = await lateTask('Scope the Reports API');
     const finding = await lab.createFinding({ severity: 'critical', status: 'retest', task });
     const before = await home(lab.manager);
@@ -87,10 +126,16 @@ describe('needs attention', () => {
         .length;
     expect([await projects('blocked'), await projects('at_risk')]).toEqual([1, 0]);
 
-    const res = await lab.act(lab.manager, finding, 'retests', {
+    await lab.act(lab.tester, finding, 'retests', {
       result: 'passed',
       notes: 'Asked for the report as another customer: 404.',
       evidenceUrl,
+    });
+    expect((await home(lab.manager)).attention.items).toMatchObject([
+      { why: 'critical', finding: { status: 'retest', awaitsConfirmation: true } },
+    ]);
+    const res = await lab.act(lab.manager, finding, 'confirmation', {
+      confirmed: true,
       finishTask: true,
     });
     expect(res.status, JSON.stringify(res.body)).toBe(200);

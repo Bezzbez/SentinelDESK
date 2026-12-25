@@ -84,6 +84,8 @@ export interface Standing {
   seesTask: boolean;
   /** R5: the parts they had in this cycle. */
   involvedAs: ('owner' | 'task_owner' | 'sender')[];
+  /** R11: recorded a retest in this cycle, whatever its result. */
+  tested: boolean;
 }
 
 interface Needs {
@@ -129,6 +131,9 @@ export async function openFinding(
     select: { role: true },
     orderBy: { role: 'asc' },
   });
+  const tests = await c.tenant.retest.count({
+    where: { organizationId, findingId: finding.id, cycle: finding.cycle, testerId: caller.id },
+  });
   return {
     finding,
     caller,
@@ -137,6 +142,7 @@ export async function openFinding(
       owner: finding.ownerId === caller.id,
       seesTask,
       involvedAs: involved.map(({ role }) => role),
+      tested: tests > 0,
     },
   };
 }

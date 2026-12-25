@@ -43,8 +43,8 @@ const auditProject = (c: Context, action: string, id: string, changes: Changes) 
 
 // ---------- Reading ----------
 
-async function present(c: Context, rows: ProjectRow[]): Promise<Project[]> {
-  const today = todayIn(await repo.findTimeZone(c.tenant, c.organization.id));
+async function present(c: Context, rows: ProjectRow[], now?: string): Promise<Project[]> {
+  const today = now ?? todayIn(await repo.findTimeZone(c.tenant, c.organization.id));
   const counts = await repo.countTasks(c.tenant, c.organization.id, ids(rows), today);
   const allFindings = await findingsOfProjects(c.tenant, c.organization.id, ids(rows));
   return rows.map((row) => {
@@ -125,6 +125,23 @@ export async function listProjects(
   });
   const { page, next } = toPage(rows, limit, (row) => [row.id]);
   return { projects: await present(c, page), next };
+}
+
+/** For the home page: active projects, those in trouble first. `now` is today's date. */
+export async function listByTrouble(c: Context, caller: Caller, now: string, most: number) {
+  const atRisk = isAtRisk(c.tenant, now);
+  const rows: ProjectRow[] = [];
+  for (const health of [isBlocked, atRisk, { NOT: [isBlocked, atRisk] }])
+    if (rows.length < most)
+      rows.push(
+        ...(await repo.listProjects(c.tenant, c.organization.id, visibleTo(caller), {
+          status: 'active',
+          health,
+          after: null,
+          take: most - rows.length,
+        })),
+      );
+  return present(c, rows, now);
 }
 
 export async function getProject(c: Context, slug: string): Promise<ProjectDetails> {

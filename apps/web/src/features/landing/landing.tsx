@@ -113,7 +113,7 @@ const refusals = [
   },
   {
     what: 'Close a serious finding without evidence',
-    why: 'A critical or high finding passes only with a link to the proof.',
+    why: 'A critical or high finding passes only with a link to the proof, and a critical one needs a second person too.',
   },
   {
     what: 'Finish a project with an open critical finding',

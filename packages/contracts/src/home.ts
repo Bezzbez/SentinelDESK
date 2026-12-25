@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { Slug } from './common';
 import { endpoint } from './endpoint';
+import { AuditEvent } from './audit';
 import { Finding } from './findings';
-import { Severity, Task } from './work';
+import { Project, Severity, Task } from './work';
 
 /** Tasks in active projects the person can see. Each number is what the task list shows for it. */
 const TaskNumbers = z.strictObject({ unfinished: z.int(), late: z.int(), dueSoon: z.int() });
@@ -30,6 +31,10 @@ export const Home = z.strictObject({
   people: z
     .strictObject({ active: z.int(), suspended: z.int(), openInvitations: z.int() })
     .nullable(),
+  /** Active projects the person can see: blocked ones, then those at risk, then others. At most 5. */
+  progress: z.array(Project),
+  /** The newest events of the audit trail, as far as the person may read it. At most 4. */
+  recent: z.array(AuditEvent),
   /** Open findings the person can see, by severity. */
   findings: z.record(Severity, z.int()),
   /**

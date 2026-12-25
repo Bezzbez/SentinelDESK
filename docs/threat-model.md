@@ -35,7 +35,7 @@ M = milestone where the test must pass.
 | T9 | Password alone is enough to get in | Second factor (D14) | Sign-in without the code fails | V6.3.3 | 1 |
 | T10 | Script stored in a name, comment or finding | React escaping, no raw HTML, CSP | Script text shown as text; CSP header present. Findings: `findings.test.tsx`, "an evidence link opens outside" | V3.4.3 | 1, 2, 4 |
 | T11 | Faking a retest under another name | Tester taken from the session | `rules.test.ts`, "takes the tester from the session" | V8.3.1 | 4 |
-| T12 | Retesting your own fix, or reassigning first | Involvement history (R5) | `rules.test.ts`, "R5": owner, past owner, task owner, past task owner and sender all get 403 | V8.2.2 | 4 |
+| T12 | Retesting your own fix, or reassigning first | Involvement history (R5), with everyone who ever owned the task (D59) | `rules.test.ts`, "R5": owner, past owner, task owner, past task owner and sender all get 403; `task-owners.test.ts`: also when they gave the task away before it was linked | V8.2.2 | 4 |
 | T13 | Lowering severity to avoid evidence | R10: manager, from Critical only an admin (D52), reason, audit, not own | `rules.test.ts`, "R10": an owner and a past owner get 403; the change is audited | V8.2.3 | 4 |
 | T14 | Two requests race to close, reopen or archive | Row locks and versions | Parallel requests leave a valid state. Findings: `rules.test.ts`, "cannot be outrun" and "at the same moment" | V2.3.3 | 2, 4 |
 | T15 | Harmful evidence link | `https` only, opens with no referrer, never fetched by the server | `rules.test.ts`, "accepts only https links"; `findings.test.tsx`, "opens outside" | none | 4 |
@@ -53,28 +53,32 @@ M = milestone where the test must pass.
 | T27 | A change is saved after its sender was suspended, demoted or taken out of the team | Each change locks the organization first, then reads the role and teams again | `review-work.test.ts`, "a change that waits" | V8.3.2 | 2 |
 | T28 | One manager makes a list too large to load for the whole organization | Limits on teams (D29), paging, and a fixed number of queries | `review-work.test.ts`, "as many teams as there can be" | V2.4.1 | 2 |
 | T29 | A page left open keeps its session alive for ever, because it asks for the unread number | Requests made by a timer are marked in the contract and do not count as use | `notifications.test.ts`, "asking for the number" | V7.3.1 | 3 |
-| T30 | A notification tells its reader about a task they may no longer see | It holds no text, and is read through the same visibility rule as the task (D32) | `notifications.test.ts`: gone from the list and the number after leaving the project | V8.2.2 | 3 |
+| T30 | A notification tells its reader about a task they may no longer see | It holds no text, and is read through the same visibility rule as the task (D32) | `notifications.test.ts`: gone from the list and the number after leaving the project; `reminders.test.ts`: gone with the finding's owner | V8.2.2 | 3 |
 | T31 | The audit trail shows names or changes from hidden projects | Role rules in one place, names looked up as the reader, changes left out when the record is hidden (D33) | `audit.test.ts`, "who sees what" and "names" | V8.2.2 | 3 |
-| T32 | Someone fills another person's notifications, or creates so many late tasks that reminders stop | One unread notification for each task, kind and sender; reminders are saved in batches | `notifications.test.ts`, "ten comments"; `reminders.test.ts`, "more than one batch" | V2.4.1 | 3 |
+| T32 | Someone fills another person's notifications, or creates so many late tasks that reminders stop | One unread notification for each task, kind and sender; reminders are saved in batches | `notifications.test.ts`, "ten comments"; `reminders.test.ts`, "more than one batch", also of findings | V2.4.1 | 3 |
 | T33 | A finding tells a tester about a hidden project, or a developer about a hidden assessment | One place leaves out the other side, `links/present.ts`, for every page, notification and report (D38) | `findings.test.ts`, "what each reader sees"; `assessments.test.ts`, "leaves out projects" | V8.2.2 | 4 |
 | T34 | Filters, page links or a duplicate's number tell someone that a hidden finding exists | Filters about a hidden project or assessment find nothing; the place of a hidden finding is refused; its number is left out | `findings.test.ts`, "a filter about something", "the place of a hidden finding" and "behind a duplicate" | V8.2.2 | 4 |
 | T35 | Evidence reaches people who may see the finding but not its proof | Left out unless the reader is a participant, the owner or a manager who sees it; never in the history, audit trail or logs (D39) | `findings.test.ts`, "hides evidence from other members" | V8.2.3, V16.2.1 | 4 |
 | T36 | Closing a finding as a false alarm or accepted risk to avoid the fix | Manager or admin who never owned it in this cycle, a reason, only an admin for Critical (D37) | `rules.test.ts`, "closing without a fix"; `permissions.test.ts`, "close without a fix" | V8.2.1 | 4 |
 | T37 | A mistake in the API closes a finding without proof, or rewrites who tested it | Constraints and a trigger ask for a passed retest or a closure of this cycle; the API's user cannot change or delete those rows | `rules.test.ts`, "is what the database itself asks for"; `isolation.test.ts`, "never changes or removes event rows" and "never removes a finding" | V8.3.1 | 4 |
 | T38 | Testing something nobody authorized, or widening the scope afterwards | Starting needs a scope, a name and a system; findings only for systems in scope; old and new scope are audited; nothing changes after completion (D44) | `assessments.test.ts`, "starts only with a scope" and "records the old and the new scope" | none | 4 |
+| T39 | Two people agree to lie about the retest of a critical finding | A third person, an admin or manager without a part in it, confirms it and is recorded (R11). The database refuses to close it without them | `rules.test.ts`, "R11"; `permissions.test.ts`, "confirm a retest" | V8.3.1, V2.3.5 | 6 |
+| T40 | Numbers and addresses tell how much is hidden, or that a name is taken | Both are random, whether or not something is taken (D60) | `findings.test.ts`, `numbers.test.ts`, `projects.test.ts`, `slug.test.ts` | V8.2.2 | 6 |
+| T41 | Someone who only knows the password finishes the setup of an account | Adding the first authenticator app needs a link from the account's email, opened in the same browser (D62) | `email-proof.test.ts` | V6.3.3, V6.4.3 | 6 |
+| T42 | An organization keeps a person against their will, or leaving orphans its work | Anyone can leave, only they can come back, and work is handed over first, under the organization's lock (D61) | `leaving.test.ts` | V8.3.2 | 6 |
+| T43 | A person joins an organization that someone else than they think runs | The invitation names the active admins before joining, and says when there is none yet (D63) | `invitations.test.ts` | V2.2.1 | 6 |
+| T44 | Whoever runs the database changes or removes audit events | Every event is sealed with a key outside the database, together with the seal before it. `pnpm audit:verify` names the first one that does not fit (D64) | `audit-trail.test.ts` | V16.4.2 | 6 |
 
 ## Known limits
-- Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.
-- A database owner can still edit audit rows. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting, chosen in Milestone 6.
 - An organization with one person cannot close findings, because nobody else can retest or decide.
-- Someone who owned a task and handed it over before the finding was linked to it is not remembered, and could retest the fix (D41).
-- Finding numbers count up for the whole organization, so a gap says that a hidden finding exists (D51).
 - The notes of a retest are shown to everyone who sees the finding. Someone who writes the attack or a password there shares it with the whole project.
 - Whoever may see evidence and is a manager can remove it, also after the finding is closed. The history shows that it happened, but not what was removed. The link of a retest itself can never be removed.
-- Project addresses are numbered when a name is taken. A manager who creates "Acme" and gets `acme-2` learns that another project has that address, but nothing else about it.
-- A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The People page shows them.
-- An organization can restore someone it suspended and then end their sessions again. The audit trail shows it. The answer is letting people leave an organization, which is not planned yet.
-- An account that was created but never got an authenticator app can be finished by anyone who knows its password. The owner gets an email when an app is added.
+- Two people can still agree to lie about the retest of a finding below Critical, and three about a critical one. The app records who said what; it cannot check the evidence. An admin could also lower a finding from Critical before its retest, with a reason that stays in the history.
+- An organization in which every admin and manager worked on a critical finding cannot close it as fixed until someone else gets one of those roles.
+- Whoever has both the database and the API's `SECRET_KEY` can write a trail that looks right. Someone with the database alone can take away the newest events together with the end of the chain, if the API was stopped: keep the numbers that `pnpm audit:verify` prints somewhere else, and compare. A new `SECRET_KEY` cannot check older seals yet. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting.
+- The length of a finding's number shows roughly how many findings an organization has: five digits come after about a thousand.
+- A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The invitation and the People page show that address.
+- Whoever gets a forwarded invitation link sees the names and email addresses of the organization's admins.
 
 ## Testing boundaries
 Security tests run only against local SentinelDesk. Automated scans use OWASP ZAP. Burp Suite testing is done by the project owner.

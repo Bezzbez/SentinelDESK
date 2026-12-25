@@ -1,6 +1,7 @@
 import {
   type FindingDetails,
   type InvolvementRole,
+  needsConfirmation,
   needsEvidence,
   Severity,
 } from '@sentineldesk/contracts';
@@ -9,7 +10,7 @@ import { can } from '../../core/permissions';
 import { type Context, requireActive } from '../projects/access';
 import { isOpen, type OpenFinding } from './access';
 
-/** docs/product-spec.md, R1 to R10. Everything that spans tasks and findings is decided here. */
+/** docs/product-spec.md, R1 to R11. Everything that spans tasks and findings is decided here. */
 
 export const sd = (number: number) => `SD-${number}`;
 const list = (numbers: number[]) => numbers.map(sd).join(', ');
@@ -27,7 +28,9 @@ export function whatMay({ finding, caller, is }: OpenFinding, taskAlsoFixes: num
   const manages = can(caller.role, 'finding.manage');
   const open = finding.status !== 'closed';
   const neverOwned = !is.owner && !is.involvedAs.includes('owner');
-  const retest = finding.status === 'retest' && mayTest({ finding, caller, is });
+  const waits = finding.confirmingRetestId !== null;
+  const retest = finding.status === 'retest' && !waits && mayTest({ finding, caller, is });
+  const confirm = waits && refusedConfirmer({ finding, caller, is }) === null;
   const { task } = finding;
   return {
     edit: manages && open,
@@ -40,8 +43,9 @@ export function whatMay({ finding, caller, is }: OpenFinding, taskAlsoFixes: num
     advance:
       (manages || is.owner) && (finding.status === 'open' || finding.status === 'in_progress'),
     retest,
+    confirm,
     finishTask:
-      retest &&
+      (confirm || (retest && !needsConfirmation(finding.severity))) &&
       can(caller.role, 'task.manage') &&
       task !== null &&
       is.seesTask &&
@@ -86,6 +90,21 @@ export function requireTester(opened: OpenFinding) {
   if (part) throw notAllowed(`${involvedWords[part]}, so someone else has to retest it.`);
   if (!mayTest(opened))
     throw notAllowed('Only participants of the assessment, managers and admins can retest this.');
+}
+
+/** R11: why this person cannot be the second one, or null. */
+function refusedConfirmer(opened: OpenFinding): string | null {
+  if (!can(opened.caller.role, 'finding.manage'))
+    return 'Only an admin or a manager can confirm that a critical finding is fixed.';
+  const part = involvedAs(opened);
+  if (part) return `${involvedWords[part]}, so someone else has to confirm it.`;
+  return opened.is.tested ? 'You retested this fix, so someone else has to confirm it.' : null;
+}
+
+/** R11. Asked before the status, like R5. */
+export function requireConfirmer(opened: OpenFinding) {
+  const refused = refusedConfirmer(opened);
+  if (refused) throw notAllowed(refused);
 }
 
 /** R6 */
@@ -241,7 +260,7 @@ export async function reopenTask(c: Context, task: LinkedTask, number: number) {
     await setTaskStatus(c, task, 'in_progress', `${sd(number)} was reopened.`);
 }
 
-/** R3: passing the retest can finish the task in the same step. */
+/** R3: the step that closes the finding can finish the task too. */
 export async function finishTask(c: Context, task: LinkedTask, number: number) {
   requireActive(task.project);
   await requireFindingsClosed(c, task.id);

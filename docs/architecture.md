@@ -135,7 +135,7 @@ Scripts from the app's own origin with a per-request nonce, `object-src 'none'`,
 ## Testing
 | Kind | Tool | Covers |
 |---|---|---|
-| Unit | Vitest | Rules R1 to R10, dates, labels |
+| Unit | Vitest | Rules R1 to R11, dates, labels |
 | API | Vitest with a real PostgreSQL | Every endpoint: allowed, 401, 403, 404 |
 | Isolation | Vitest | Every route called with another organization's ids |
 | End to end | Playwright | The main journeys at 1440, 1366, 1200 and 390 wide |

@@ -145,6 +145,9 @@ const actions: Record<string, (changes: Changes) => string> = {
   'finding.status_changed': ({ status }) =>
     status?.to === 'retest' ? 'sent the fix to retest' : 'started the fix',
   'finding.retest_passed': always('retested the fix: it passed, and the finding is closed'),
+  'finding.retest_to_confirm': always('retested the fix: it passed, and waits to be confirmed'),
+  'finding.fix_confirmed': always('confirmed the fix, and the finding is closed'),
+  'finding.fix_sent_back': always('did not confirm the fix and sent it back'),
   'finding.retest_failed': always('retested the fix: it failed'),
   'finding.closed_without_fix': ({ closure, reviewOn }) => {
     const kind = ClosureKind.safeParse(closure?.to).data;

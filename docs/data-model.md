@@ -49,7 +49,7 @@ erDiagram
 ## Notifications (Milestone 3)
 | Table | Main fields |
 |---|---|
-| `notification` | recipient_id, kind (four about tasks, seven about findings), task_id or finding_id, actor_id, ends_on (reminders only: the end or due date), read_at |
+| `notification` | recipient_id, kind (four about tasks, nine about findings), task_id or finding_id, actor_id, ends_on (reminders only: the end or due date), read_at |
 
 ## Security Lab (Milestone 4)
 | Table | Main fields |
@@ -58,9 +58,10 @@ erDiagram
 | `assessment_participant` | assessment and membership |
 | `system` | name, kind, environment |
 | `assessment_system` | assessment and system: what is in scope |
-| `finding` | number, assessment_id, system_id, task_id (optional), task_ends_on, title, description, fix, severity, status, owner_id, due_on, asvs_ref, cycle, closing_retest_id, closing_closure_id |
+| `finding` | number, assessment_id, system_id, task_id (optional), task_ends_on, title, description, fix, severity, status, owner_id, due_on, asvs_ref, cycle, closing_retest_id, closing_closure_id, confirming_retest_id (the passed retest that waits for a second person) |
 | `finding_involvement` | finding_id, membership_id, cycle, role (owner, task owner, sent to retest) |
 | `retest` | finding_id, cycle, tester_id, result, notes, evidence_url, severity_at_test, at |
+| `retest_confirmation` (Milestone 6) | retest_id, confirmer_id, confirmed (false: sent back), notes, at |
 | `closure` | finding_id, cycle, kind (false alarm, duplicate, accepted risk), reason, approver_id, severity_at_close, duplicate_of_id, review_on, at |
 | `evidence_link` | finding_id, label, url, note, added_by |
 
@@ -85,14 +86,15 @@ erDiagram
 - A closed finding has either a `closing_retest_id` or a `closing_closure_id` (D37 in `decisions.md`), never both. One that is not closed has neither. Both must belong to the same finding and its present cycle, and the retest must have passed.
 - A closure has a `duplicate_of_id` exactly when it is a duplicate, never its own finding, and a `review_on` exactly when it is an accepted risk.
 - A passed retest with `severity_at_test` of critical or high must have an `evidence_url`.
+- A retest of a critical finding closes it only with a `retest_confirmation` that says yes. Its author is neither in `finding_involvement` nor a tester of that finding in the same cycle. A finding with a `confirming_retest_id` has the status retest.
 - `retest.evidence_url` and `evidence_link.url` start with `https://`. Evidence without a link has a note.
 - A notification is about exactly one task or one finding.
 - A trigger adds the owner of a task to `task_ownership` whenever a task gets one.
 - A reminder has a date and no sender, and comes once for each person, kind, date, and task or finding.
 - The API's database user cannot save an `audit_event` or a `security_event` without its seal. This is checked when the transaction ends.
-- The time of a retest and of a closure comes from the database's clock.
+- The time of a retest, a confirmation and a closure comes from the database's clock.
 - One organization cannot reference another's rows (composite keys).
-- The API's database user can insert and read `audit_event`, `security_event`, `audit_seal`, `retest`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system. Of an `audit_chain` it can only move the end.
+- The API's database user can insert and read `audit_event`, `security_event`, `audit_seal`, `retest`, `retest_confirmation`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system. Of an `audit_chain` it can only move the end.
 
 ## Not stored, always calculated
 Blocked, At risk, Late, Overdue, days short, progress and dashboard counts. Storing them would let them disagree with the facts.

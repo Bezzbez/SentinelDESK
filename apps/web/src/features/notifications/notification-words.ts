@@ -20,6 +20,11 @@ export function notificationWords(
       ? `${who} asks for a retest`
       : `${who} asked for a retest, and it no longer waits for one`;
   if (kind === 'retest_failed') return `${who} retested the fix: it failed`;
+  if (kind === 'confirmation_wanted')
+    return finding?.awaitsConfirmation
+      ? `${who} retested a critical fix: please confirm it`
+      : `${who} asked you to confirm a fix, and it no longer waits for that`;
+  if (kind === 'fix_sent_back') return `${who} did not confirm the fix`;
   if (kind === 'finding_closed') return `${who} closed this finding`;
   if (kind === 'finding_reopened') return `${who} reopened this finding`;
   if (kind === 'finding_due_soon' || kind === 'finding_overdue') {

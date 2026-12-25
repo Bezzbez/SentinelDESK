@@ -5,6 +5,7 @@ import {
   Clock,
   ScanSearch,
   ShieldAlert,
+  UserRoundCheck,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -32,10 +33,16 @@ const why: Record<Attention['why'], { says: string; Icon: LucideIcon }> = {
   review: { says: 'Accepted risk, time to look at it again', Icon: CalendarX2 },
 };
 
+/** A critical one that passed its retest needs something else than one nobody has fixed (R11). */
+const reasonFor = (item: Attention) =>
+  item.finding?.awaitsConfirmation && item.why !== 'late'
+    ? { says: 'Waits for a second person to confirm the fix', Icon: UserRoundCheck }
+    : why[item.why];
+
 /** One thing that needs someone now. */
 export function AttentionRow({ item, first }: { item: Attention; first: boolean }) {
   const { slug: org } = useOrganization();
-  const { says, Icon } = why[item.why];
+  const { says, Icon } = reasonFor(item);
   const finding = item.finding;
   if (first && finding) return <Lead item={item} finding={finding} />;
 
@@ -72,9 +79,11 @@ export function AttentionRow({ item, first }: { item: Attention; first: boolean 
 interface RowProps {
   finding: Finding;
   why?: ReactNode;
+  /** The dates that don't fit, as a picture. */
+  children?: ReactNode;
 }
 
-export function FindingRow({ finding, why }: RowProps) {
+export function FindingRow({ finding, why, children }: RowProps) {
   const { slug: org } = useOrganization();
   const { number, title, severity, owner, task, daysShort } = finding;
   return (
@@ -102,6 +111,7 @@ export function FindingRow({ finding, why }: RowProps) {
           </div>
         )
       )}
+      {children}
     </Item>
   );
 }
@@ -146,7 +156,7 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
 /** The first thing to do, with everything it belongs to and the way there. */
 function Lead({ item, finding }: { item: Attention; finding: Finding }) {
   const { slug: org } = useOrganization();
-  const { says, Icon } = why[item.why];
+  const { says, Icon } = reasonFor(item);
   const { number, task, owner, daysShort } = finding;
   const late = item.why === 'late' ? item.task : undefined;
   const href = late ? taskPath(org, late.id) : findingPath(org, number);

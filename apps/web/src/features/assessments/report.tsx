@@ -16,7 +16,7 @@ import { dayText } from '@/lib/days';
 import { fullMoment } from '@/lib/format';
 import { assessmentPath } from '@/lib/paths';
 import { useTabTitle } from '@/lib/use-tab-title';
-import { assessmentStatusName, findingStatusName, sd } from '@/lib/words';
+import { assessmentStatusName, findingStatus, sd } from '@/lib/words';
 import { EvidenceLink } from '../findings/evidence';
 import { reportQuery } from '../findings/queries';
 import { Records } from '../findings/records';
@@ -152,7 +152,7 @@ function LoadedReport({ report, timeZone }: { report: AssessmentReport; timeZone
                 </h3>
               </div>
               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 print:grid-cols-4">
-                <Fact name="Status">{findingStatusName[finding.status]}</Fact>
+                <Fact name="Status">{findingStatus(finding)}</Fact>
                 <Fact name="System">{finding.system.name}</Fact>
                 <Fact name="Owner">{finding.owner.name}</Fact>
                 <Fact name="Due">{dayText(finding.dueOn, NaN)}</Fact>

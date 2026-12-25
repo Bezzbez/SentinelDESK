@@ -1,6 +1,11 @@
 'use client';
 
-import { findings, needsEvidence, type FindingDetails } from '@sentineldesk/contracts';
+import {
+  findings,
+  needsConfirmation,
+  needsEvidence,
+  type FindingDetails,
+} from '@sentineldesk/contracts';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
 import { FormDialog } from '@/components/form-dialog';
@@ -10,6 +15,7 @@ import { call } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import { useApiForm } from '@/lib/use-api-form';
 import { sd, severityName } from '@/lib/words';
+import { FinishTask } from './finish-task';
 import { useFindingForm } from './queries';
 
 interface Props {
@@ -44,7 +50,9 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
       announce(
         saved.status === 'closed'
           ? `${sd(saved.number)} passed its retest and is closed.`
-          : `${sd(saved.number)} goes back to work.`,
+          : saved.awaitsConfirmation
+            ? `${sd(saved.number)} passed its retest. A second person is asked to confirm it.`
+            : `${sd(saved.number)} goes back to work.`,
       );
       onClose();
     },
@@ -68,7 +76,11 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
       <Choices legend="Result">
         <Choice
           title="Passed"
-          about="The problem is gone. This closes the finding."
+          about={
+            needsConfirmation(finding.severity)
+              ? 'The problem is gone. An admin or manager then confirms it, and the finding closes.'
+              : 'The problem is gone. This closes the finding.'
+          }
           value="passed"
           {...form.register('result')}
         />
@@ -109,14 +121,7 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
         )}
       </Field>
       {passed && finding.may.finishTask && finding.task && (
-        <label className="flex min-h-11 items-start gap-3 rounded-lg py-1.5">
-          <input
-            type="checkbox"
-            {...form.register('finishTask')}
-            className="mt-0.5 size-5 shrink-0 accent-blue"
-          />
-          <span className="wrap-anywhere">Also mark the task “{finding.task.title}” as done</span>
-        </label>
+        <FinishTask task={finding.task} {...form.register('finishTask')} />
       )}
     </FormDialog>
   );

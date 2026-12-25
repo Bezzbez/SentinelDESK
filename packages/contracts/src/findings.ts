@@ -100,6 +100,8 @@ export type ClosureKind = z.infer<typeof ClosureKind>;
 
 /** R6: a retest of these cannot pass without a link to evidence. */
 export const needsEvidence = (severity: Severity) => severity === 'critical' || severity === 'high';
+/** R11: a passed retest of these closes the finding only once a second person confirms it. */
+export const needsConfirmation = (severity: Severity) => severity === 'critical';
 
 export const Finding = z.strictObject({
   /** Shown as SD-4821. */
@@ -130,6 +132,8 @@ export const Finding = z.strictObject({
     .nullable(),
   /** R8: how many days after the due date the unfinished task ends. Null without a conflict. */
   daysShort: z.int().positive().nullable(),
+  /** R11: it passed its retest, and a second person has to confirm that. Its status is "retest". */
+  awaitsConfirmation: z.boolean(),
   version: Version,
 });
 export type Finding = z.infer<typeof Finding>;
@@ -146,6 +150,16 @@ export const Retest = z.strictObject({
   evidenceUrl: z.string().nullable(),
   severity: Severity,
   at: Timestamp,
+  /** R11: what the second person decided. Null when nobody has, or when nobody has to. */
+  confirmation: z
+    .strictObject({
+      by: Person.omit({ active: true }),
+      /** False: sent back to work. */
+      confirmed: z.boolean(),
+      notes: z.string(),
+      at: Timestamp,
+    })
+    .nullable(),
 });
 export type Retest = z.infer<typeof Retest>;
 
@@ -206,7 +220,9 @@ export const FindingDetails = Finding.extend({
     /** The next step: start the fix, or send it to retest. */
     advance: z.boolean(),
     retest: z.boolean(),
-    /** Mark the task as done together with a passed retest. */
+    /** R11: confirm the passed retest, or send the fix back. */
+    confirm: z.boolean(),
+    /** Mark the task as done in the step that closes the finding. */
     finishTask: z.boolean(),
     closeWithoutFix: z.boolean(),
     reopen: z.boolean(),
@@ -337,7 +353,7 @@ export const findings = {
     body: z.strictObject({ status: z.enum(['in_progress', 'retest']), version: Version }),
     response: FindingDetails,
   }),
-  /** The only way to close a finding as fixed. */
+  /** The only way to close a finding as fixed. A critical one then waits for `confirm`. */
   retest: endpoint({
     method: 'POST',
     path: '/orgs/:org/findings/:number/retests',
@@ -349,10 +365,30 @@ export const findings = {
         'Describe what you tested and what happened.',
       ),
       evidenceUrl: EvidenceUrl.nullable().default(null),
-      /** When it passes, also mark its task as done. */
+      /** When this closes it, also mark its task as done. */
       finishTask: z.boolean().default(false),
       version: Version,
     }),
+    response: FindingDetails,
+  }),
+  /** R11: a second person closes a critical finding that passed its retest, or sends it back. */
+  confirm: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/findings/:number/confirmation',
+    params: OrgFinding,
+    body: z
+      .strictObject({
+        confirmed: z.boolean(),
+        /** Needed to send it back. */
+        notes: longText(1_000).default(''),
+        /** Also mark its task as done. */
+        finishTask: z.boolean().default(false),
+        version: Version,
+      })
+      .refine(({ confirmed, notes }) => confirmed || notes.length >= 10, {
+        path: ['notes'],
+        message: 'Say what is missing, in a few words.',
+      }),
     response: FindingDetails,
   }),
   /** D37: a false alarm, a duplicate or an accepted risk. */

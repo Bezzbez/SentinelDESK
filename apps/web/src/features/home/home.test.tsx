@@ -1,11 +1,13 @@
-import type { Home, Role } from '@sentineldesk/contracts';
+import { Project, type Home, type Role } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
-import { id, listedFinding, listedTask, mara, signedIn, unplanned } from '@/test/work';
+import { id, listedFinding, listedTask, mara, project, signedIn, unplanned } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
 import { BottomBar } from '../shell/navigation';
 import { readFilters, toQuery } from '../tasks/filters';
+import { dayNumber } from '@/lib/days';
+import { scaleOf } from './date-gap';
 import { HomePage } from './home-page';
 
 let path = '/o/halden';
@@ -21,6 +23,8 @@ const home = (more: Partial<Home> = {}): Home => ({
   mine: { unfinished: 7, late: 1, dueSoon: 2 },
   projects: null,
   people: null,
+  progress: [],
+  recent: [],
   findings: { critical: 1, high: 4, medium: 0, low: 2 },
   attention: { total: 1, items: [lateItem] },
   conflicts: { total: 0, findings: [] },
@@ -132,6 +136,66 @@ test('the first alert shows everything it belongs to, and dates that do not fit 
   list.getByText('Nobody has planned the fix');
   const conflicts = within(screen.getByRole('list', { name: "Dates that don't fit" }));
   conflicts.getByText(/^Due 15 Dec.*, but “Task 1” ends 20 Dec.*: 5 days too late$/);
+});
+
+test('the side shows how projects go and what changed, and each leads there', async () => {
+  const event = {
+    id: id(900),
+    at: '2026-12-10T10:00:00.000Z',
+    actor: 'Mara Lindqvist',
+    actorNow: null,
+    action: 'finding.fix_confirmed',
+    changes: {},
+    reason: null,
+    record: { kind: 'finding', id: id(901), name: 'Finding 6', project: null, number: 6 },
+  };
+  const blocked = Project.strip().parse(
+    project({
+      health: 'blocked',
+      tasks: { total: 4, done: 1, late: 0 },
+      findings: { open: 1, critical: 1, conflicts: 0 },
+    }),
+  );
+  render('manager', json(home({ projects, progress: [blocked], recent: [event] })));
+  const going = within(await screen.findByRole('region', { name: 'Active projects' }));
+  const link = going.getByRole('link');
+  expect(link.getAttribute('href')).toBe('/o/halden/projects/portal');
+  expect(link.textContent).toBe('Customer portal 1 of 4 tasks doneBlocked by 1 critical finding');
+  const recent = within(screen.getByRole('region', { name: 'Recent changes' }));
+  recent.getByText(/confirmed the fix, and the finding is closed/);
+  expect(recent.getAllByRole('link').map((one) => one.getAttribute('href'))).toEqual([
+    '/o/halden/findings/6',
+    '/o/halden/audit',
+  ]);
+});
+
+test('a critical finding that passed its retest asks for the second person', async () => {
+  const finding = listedFinding(6, {
+    severity: 'critical',
+    status: 'retest',
+    awaitsConfirmation: true,
+  });
+  render('manager', json(home({ attention: { total: 1, items: [{ why: 'critical', finding }] } })));
+  await screen.findByText('Waits for a second person to confirm the fix');
+});
+
+test('the bars of dates share one scale and never leave it', () => {
+  const planned = (dueOn: string, startsOn: string, endsOn: string) => {
+    const one = listedFinding(1, { dueOn });
+    return { ...one, task: { ...one.task!, startsOn, endsOn } };
+  };
+  const at = scaleOf(
+    [
+      planned('2026-12-15', '2026-11-01', '2026-12-20'),
+      planned('2026-12-12', '2026-12-11', '2026-12-29'),
+    ],
+    '2026-12-10',
+  );
+  expect(at(dayNumber('2026-11-01'))).toBe(0);
+  expect(at(dayNumber('2026-12-10'))).toBe(0);
+  expect(at(dayNumber('2026-12-20'))).toBe(50);
+  // To the end of the last day.
+  expect(at(dayNumber('2026-12-29') + 1)).toBe(100);
 });
 
 test('an admin also sees the people', async () => {

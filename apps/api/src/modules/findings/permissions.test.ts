@@ -52,9 +52,22 @@ const seen = (rest: Partial<Record<Who, number>>) => ({
 });
 const managersOnly = seen({ tester: 403, owner: 403, member: 403, colleague: 403 });
 
+/** "confirm": critical, and waiting for the second person. */
+type Start = 'open' | 'retest' | 'confirm' | 'closed';
+async function findingThat(start: Start) {
+  const status = start === 'closed' ? 'open' : start === 'confirm' ? 'retest' : start;
+  const finding = await lab.createFinding({
+    status,
+    ...(start === 'confirm' && { severity: 'critical' }),
+  });
+  if (start === 'closed') await lab.close(finding);
+  if (start === 'confirm') await lab.passRetest(finding);
+  return finding;
+}
+
 type Case = [
   name: string,
-  status: 'open' | 'retest' | 'closed',
+  status: Start,
   action: (evidence: string) => [method: 'get' | 'post' | 'patch' | 'delete', path: string],
   body: (task: string) => object | undefined,
   expected: Record<Who, number>,
@@ -84,6 +97,20 @@ const cases: Case[] = [
     () => ['post', '/retests'],
     () => ({ result: 'failed', notes: 'Still readable as another customer.' }),
     { ...managersOnly, tester: 200 },
+  ],
+  [
+    'confirm a retest',
+    'confirm',
+    () => ['post', '/confirmation'],
+    () => ({ confirmed: true }),
+    managersOnly,
+  ],
+  [
+    'send a retest back',
+    'confirm',
+    () => ['post', '/confirmation'],
+    () => ({ confirmed: false, notes: 'The export still shows it.' }),
+    managersOnly,
   ],
   [
     'close without a fix',
@@ -118,8 +145,7 @@ const cases: Case[] = [
 describe.each(cases)('%s', (_name, status, action, body, expected) => {
   it.each(people)('as %s', async (who) => {
     const other = await h.createTask(lab.org, lab.project, lab.member);
-    const finding = await lab.createFinding({ status: status === 'closed' ? 'open' : status });
-    if (status === 'closed') await lab.close(finding);
+    const finding = await findingThat(status);
     const [method, path] = action(await evidenceOf(finding.id));
     const { version } = await lab.now(finding);
     const content = body(other.id);
@@ -213,31 +239,33 @@ it('changes a system as an admin or manager only', async () => {
   expect((await as('admin', 2)).status).toBe(200);
 });
 
-it.each(people.filter((who) => who !== 'otherManager' && who !== 'outsider'))(
-  'says in `may` exactly what the API then accepts from %s',
-  async (who) => {
-    const actions = {
-      edit: ['patch', '', { title: 'Yet another title' }],
-      relax: ['patch', '', { dueOn: day(200), reason }],
-      lower: ['patch', '', { severity: 'low', reason }],
-      advance: ['post', '/status', { status: 'in_progress' }],
-      closeWithoutFix: ['post', '/closure', { kind: 'false_alarm', reason }],
-      reopen: ['post', '/reopen', { reason }],
-      addEvidence: ['post', '/evidence', { label: 'Log', note: 'In the safe.' }],
-    } as const;
-    const statuses = ['open', 'retest', 'closed'] as const;
-    for (const status of statuses)
-      for (const [name, [method, path, body]] of Object.entries(actions)) {
-        const finding = await lab.createFinding({ status: status === 'closed' ? 'open' : status });
-        if (status === 'closed') await lab.close(finding);
-        const { client } = lab[who];
-        const { may, version } = (await client.call('get', finding.url)).body;
-        const res = await client.call(
-          method,
-          finding.url + path,
-          name === 'addEvidence' ? body : { ...body, version },
-        );
-        expect(res.status === 200, `${who} ${name} ${status}: ${res.status}`).toBe(may[name]);
-      }
-  },
-);
+it.each(
+  people
+    .filter((who) => who !== 'otherManager' && who !== 'outsider')
+    .flatMap((who) =>
+      (['open', 'retest', 'confirm', 'closed'] as const).map((s) => [who, s] as const),
+    ),
+)('says in `may` exactly what the API then accepts from %s when it is %s', async (who, status) => {
+  const actions = {
+    edit: ['patch', '', { title: 'Yet another title' }],
+    relax: ['patch', '', { dueOn: day(200), reason }],
+    lower: ['patch', '', { severity: 'low', reason }],
+    advance: ['post', '/status', { status: 'in_progress' }],
+    closeWithoutFix: ['post', '/closure', { kind: 'false_alarm', reason }],
+    retest: ['post', '/retests', { result: 'failed', notes: 'Still readable by others.' }],
+    confirm: ['post', '/confirmation', { confirmed: true }],
+    reopen: ['post', '/reopen', { reason }],
+    addEvidence: ['post', '/evidence', { label: 'Log', note: 'In the safe.' }],
+  } as const;
+  for (const [name, [method, path, body]] of Object.entries(actions)) {
+    const finding = await findingThat(status);
+    const { client } = lab[who];
+    const { may, version } = (await client.call('get', finding.url)).body;
+    const res = await client.call(
+      method,
+      finding.url + path,
+      name === 'addEvidence' ? body : { ...body, version },
+    );
+    expect(res.status === 200, `${name}: ${res.status}`).toBe(may[name]);
+  }
+});

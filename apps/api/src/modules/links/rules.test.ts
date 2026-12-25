@@ -5,7 +5,7 @@ import { type Person, setMember, withBrokenAudit } from '../organizations/testin
 import { eventsOf, refusal } from '../projects/testing';
 import { createLab, day, evidenceUrl, type Lab } from '../findings/testing';
 
-/** docs/product-spec.md, R1 to R10, asked of the API directly. */
+/** docs/product-spec.md, R1 to R11, asked of the API directly. */
 
 const h = createHarness();
 let lab: Lab;
@@ -183,7 +183,7 @@ describe('R3: a task waits for its findings', () => {
   });
 
   it('can be finished together with the last retest', async () => {
-    const finding = await lab.createFinding({ severity: 'critical', status: 'retest' });
+    const finding = await lab.createFinding({ severity: 'high', status: 'retest' });
     const res = await retest(lab.manager, finding, { finishTask: true });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toMatchObject({ status: 'closed', task: { status: 'done' } });
@@ -534,6 +534,183 @@ describe('R6: critical and high need evidence', () => {
     const finding = await lab.createFinding({ severity: 'critical', status: 'retest' });
     const res = await retest(lab.tester, finding, { result: 'failed', evidenceUrl: null });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('R11: a second person confirms that a critical finding is fixed', () => {
+  const critical = () => lab.createFinding({ severity: 'critical', status: 'retest' });
+  const confirm = (by: Person, finding: Finding, body: object = {}) =>
+    lab.act(by, finding, 'confirmation', { confirmed: true, ...body });
+  const missing = 'The export still shows the report.';
+
+  it('waits after the retest, and closes when it is confirmed', async () => {
+    const finding = await critical();
+    const tested = await retest(lab.tester, finding);
+    expect(tested.body).toMatchObject({
+      status: 'retest',
+      awaitsConfirmation: true,
+      may: { retest: false, confirm: false },
+      retests: [{ result: 'passed', confirmation: null }],
+    });
+    // Until then it is open for everything else.
+    expect(refusal(await moveProject('completed'))).toEqual([409, 'PROJECT_BLOCKED']);
+    expect(refusal(await finishTask(lab.manager))).toEqual([409, 'TASK_HAS_OPEN_FINDINGS']);
+    expect(refusal(await retest(lab.auditor, finding))).toEqual([409, 'WAITS_FOR_CONFIRMATION']);
+
+    const { may } = (await lab.manager.client.call('get', finding.url)).body;
+    expect(may).toMatchObject({ confirm: true, retest: false, finishTask: true });
+    const res = await confirm(lab.manager, finding, { notes: 'Read the log.', finishTask: true });
+    expect(res.body).toMatchObject({
+      status: 'closed',
+      awaitsConfirmation: false,
+      may: { confirm: false },
+      retests: [{ confirmation: { by: { name: lab.manager.user.name }, confirmed: true } }],
+      task: { status: 'done' },
+    });
+    expect(await eventsAbout(finding.id)).toMatchObject([
+      { action: 'finding.retest_to_confirm', actorId: lab.tester.membershipId },
+      {
+        action: 'finding.fix_confirmed',
+        actorId: lab.manager.membershipId,
+        changes: { status: { from: 'retest', to: 'closed' } },
+        reason: 'Read the log.',
+      },
+    ]);
+  });
+
+  it('is nobody who fixed or tested it, and nobody without the role', async () => {
+    const finding = await lab.createFinding({
+      severity: 'critical',
+      status: 'retest',
+      owner: lab.auditor,
+    });
+    // Tested an earlier attempt, so they had a part in the test.
+    await retest(lab.manager, finding, { result: 'failed' });
+    await lab.act(lab.auditor, finding, 'status', { status: 'retest' });
+    await retest(lab.tester, finding);
+    for (const [by, word] of [
+      [lab.auditor, 'You owned this finding'],
+      [lab.manager, 'You retested this fix'],
+      [lab.tester, 'Only an admin or a manager'],
+      [lab.member, 'Only an admin or a manager'],
+    ] as const)
+      for (const body of [{}, { confirmed: false, notes: missing }]) {
+        const res = await confirm(by, finding, body);
+        expect(refusal(res), word).toEqual([403, 'NOT_ALLOWED']);
+        expect(res.body.error.message).toContain(word);
+        expect((await by.client.call('get', finding.url)).body.may.confirm).toBe(false);
+      }
+    expect((await lab.now(finding)).status).toBe('retest');
+    expect((await confirm(lab.admin, finding)).body.status).toBe('closed');
+  });
+
+  it('can send it back, with a reason, and then all of it starts again', async () => {
+    const finding = await critical();
+    await retest(lab.tester, finding);
+    expect((await confirm(lab.manager, finding, { confirmed: false })).status).toBe(400);
+    const back = await confirm(lab.manager, finding, { confirmed: false, notes: missing });
+    expect(back.body).toMatchObject({
+      status: 'in_progress',
+      awaitsConfirmation: false,
+      retests: [{ result: 'passed', confirmation: { confirmed: false, notes: missing } }],
+    });
+    await lab.act(lab.owner, finding, 'status', { status: 'retest' });
+    // The passed retest of before is no longer enough.
+    expect(refusal(await confirm(lab.manager, finding))).toEqual([
+      409,
+      'NOT_WAITING_FOR_CONFIRMATION',
+    ]);
+    await retest(lab.tester, finding);
+    expect((await confirm(lab.manager, finding)).body.status).toBe('closed');
+  });
+
+  it('leaves the task to the second person', async () => {
+    const finding = await critical();
+    const early = await retest(lab.admin, finding, { finishTask: true });
+    expect(refusal(early)).toEqual([409, 'WAITS_FOR_CONFIRMATION']);
+    expect(await lab.inOrg((t) => t.retest.count())).toBe(0);
+    await retest(lab.tester, finding);
+    // A manager who cannot see the project.
+    expect((await confirm(lab.auditor, finding, { finishTask: true })).status).toBe(403);
+    expect((await confirm(lab.auditor, finding)).body.status).toBe('closed');
+    expect((await lab.taskNow()).status).toBe('todo');
+  });
+
+  it('stays needed when the severity is lowered while it waits', async () => {
+    const finding = await critical();
+    await retest(lab.tester, finding);
+    const lowered = await lab.act(lab.admin, finding, 'edit', { severity: 'low', reason });
+    expect(lowered.body).toMatchObject({ severity: 'low', awaitsConfirmation: true });
+    expect(refusal(await retest(lab.auditor, finding))).toEqual([409, 'WAITS_FOR_CONFIRMATION']);
+    expect((await confirm(lab.manager, finding)).body.status).toBe('closed');
+  });
+
+  it('is not asked for other severities, and not after closing without a fix', async () => {
+    const high = await lab.createFinding({ severity: 'high', status: 'retest' });
+    expect((await retest(lab.tester, high)).body.status).toBe('closed');
+    const finding = await critical();
+    await retest(lab.tester, finding);
+    const closed = await lab.act(lab.admin, finding, 'closure', { kind: 'false_alarm', reason });
+    expect(closed.body).toMatchObject({ status: 'closed', awaitsConfirmation: false });
+    expect(refusal(await confirm(lab.manager, finding))).toEqual([
+      409,
+      'NOT_WAITING_FOR_CONFIRMATION',
+    ]);
+  });
+
+  it('counts one of two decisions at the same moment', async () => {
+    const finding = await critical();
+    await retest(lab.tester, finding);
+    const answers = await lab.allAtOnce([
+      () => confirm(lab.manager, finding),
+      () => confirm(lab.auditor, finding, { confirmed: false, notes: missing }),
+    ]);
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 409]);
+    expect(await lab.inOrg((t) => t.retestConfirmation.count())).toBe(1);
+  });
+
+  it('is saved together with its audit event, or not at all', async () => {
+    const finding = await critical();
+    await retest(lab.tester, finding);
+    const res = await withBrokenAudit(`record_id = '${finding.id}'`, () =>
+      confirm(lab.manager, finding),
+    );
+    expect(res.status).toBe(500);
+    expect(await lab.now(finding)).toMatchObject({ status: 'retest', closingRetestId: null });
+    expect(await lab.inOrg((t) => t.retestConfirmation.count())).toBe(0);
+  });
+
+  it('is what the database itself asks for', async () => {
+    const finding = await critical();
+    await retest(lab.tester, finding);
+    const { confirmingRetestId: retestId, organizationId } = await lab.now(finding);
+    const close = {
+      status: 'closed' as const,
+      closingRetestId: retestId,
+      confirmingRetestId: null,
+    };
+    await expect(
+      lab.inOrg((t) => t.finding.update({ where: { id: finding.id }, data: close })),
+    ).rejects.toThrow();
+    for (const by of [lab.tester, lab.owner, lab.member])
+      await expect(
+        lab.inOrg((t) =>
+          t.retestConfirmation.create({
+            data: {
+              organizationId,
+              findingId: finding.id,
+              retestId: retestId!,
+              confirmerId: by.membershipId,
+              confirmed: true,
+            },
+          }),
+        ),
+      ).rejects.toThrow();
+    // A decision stays as it was made.
+    await confirm(lab.manager, finding, { confirmed: false, notes: missing });
+    await expect(
+      lab.inOrg((t) => t.retestConfirmation.updateMany({ data: { confirmed: true } })),
+    ).rejects.toThrow();
   });
 });
 

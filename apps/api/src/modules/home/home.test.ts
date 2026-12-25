@@ -194,6 +194,8 @@ it('is calm and complete when there is nothing to do', async () => {
     mine: none,
     projects: null,
     people: null,
+    progress: [],
+    recent: [],
     findings: { critical: 0, high: 0, medium: 0, low: 0 },
     attention: { total: 0, items: [] },
     conflicts: { total: 0, findings: [] },

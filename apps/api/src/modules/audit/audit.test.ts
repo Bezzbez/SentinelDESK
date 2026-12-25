@@ -251,13 +251,25 @@ describe('filters', () => {
 });
 
 it('finds the events of one person with an index, because the trail only grows', async () => {
-  const plan = await scene.inOrg(async (t) => {
-    await t.$executeRaw`set local enable_seqscan = off`;
-    return t.$queryRaw<Record<string, string>[]>`
-      explain select id from audit_event
-      where organization_id = ${scene.org.id}::uuid and actor_id = ${scene.member.membershipId}::uuid
-      order by at desc, id desc limit 51`;
-  });
+  // With a handful of events every index is as good as another. These are never saved.
+  const undone = new Error('undone');
+  let plan: unknown;
+  await scene
+    .inOrg(async (t) => {
+      await t.$executeRaw`
+        insert into audit_event
+          (id, organization_id, actor_id, actor_name, action, record_type, record_id, changes, request_id)
+        select gen_random_uuid(), ${scene.org.id}::uuid, ${scene.admin.membershipId}::uuid, 'Admin',
+          'event.many', 'task', ${scene.task.id}::uuid, '{}', 'test'
+        from generate_series(1, 3000)`;
+      plan = await t.$queryRaw`
+        explain select id from audit_event
+        where organization_id = ${scene.org.id}::uuid
+          and actor_id = ${scene.member.membershipId}::uuid
+        order by at desc, id desc limit 51`;
+      throw undone;
+    })
+    .catch((error: unknown) => expect(error).toBe(undone));
   expect(JSON.stringify(plan)).toContain('audit_event_organization_id_actor_id_at_idx');
 });
 

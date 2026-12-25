@@ -2,6 +2,7 @@ import type {
   AssessmentStatus,
   ClosureKind,
   Environment,
+  Finding,
   FindingStatus,
   Priority,
   ProjectStatus,
@@ -40,6 +41,12 @@ export const findingStatusName: Record<FindingStatus, string> = {
   retest: 'Retest',
   closed: 'Closed',
 };
+/** The status in a list. A passed retest that still waits for the second person says so. */
+export const findingStatus = ({
+  status,
+  awaitsConfirmation,
+}: Pick<Finding, 'status' | 'awaitsConfirmation'>) =>
+  awaitsConfirmation ? 'To confirm' : findingStatusName[status];
 export const closureName: Record<ClosureKind, string> = {
   false_alarm: 'False alarm',
   duplicate: 'Duplicate',

@@ -208,6 +208,7 @@ model Membership {
   involvements   FindingInvolvement[]
   ownedTasks     TaskOwnership[]
   retests        Retest[]
+  confirmations  RetestConfirmation[]
   closures       Closure[]
   evidence       EvidenceLink[]
 
@@ -282,7 +283,7 @@ model AuditChain {
   lastSeal       Bytes         @map("last_seal")
   keyId          String        @map("key_id")
   seal           Bytes
-  organization   Organization? @relation(fields: [organizationId], references: [id])
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@map("audit_chain")
 }
@@ -439,6 +440,8 @@ enum NotificationKind {
   finding_reopened
   finding_due_soon
   finding_overdue
+  confirmation_wanted
+  fix_sent_back
 
   @@map("notification_kind")
 }
@@ -626,6 +629,8 @@ model Finding {
   cycle            Int                  @default(1)
   closingRetestId  String?              @map("closing_retest_id") @db.Uuid
   closingClosureId String?              @map("closing_closure_id") @db.Uuid
+  /// The passed retest that waits for a second person (R11).
+  confirmingRetestId String?            @map("confirming_retest_id") @db.Uuid
   version          Int                  @default(1)
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -637,6 +642,7 @@ model Finding {
   // Including the finding's own id: another finding's retest can never close this one.
   closingRetest    Retest?              @relation("closing", fields: [organizationId, id, closingRetestId], references: [organizationId, findingId, id], onDelete: NoAction, onUpdate: NoAction)
   closingClosure   Closure?             @relation("closing", fields: [organizationId, id, closingClosureId], references: [organizationId, findingId, id], onDelete: NoAction, onUpdate: NoAction)
+  confirmingRetest Retest?              @relation("confirming", fields: [organizationId, id, confirmingRetestId], references: [organizationId, findingId, id], onDelete: NoAction, onUpdate: NoAction)
   involvements     FindingInvolvement[]
   retests          Retest[]             @relation("of")
   closures         Closure[]            @relation("of")
@@ -684,9 +690,27 @@ model Retest {
   finding        Finding      @relation("of", fields: [organizationId, findingId], references: [organizationId, id])
   tester         Membership   @relation(fields: [organizationId, testerId], references: [organizationId, id])
   closes         Finding[]    @relation("closing")
+  waitsFor       Finding[]    @relation("confirming")
+  confirmation   RetestConfirmation?
 
   @@unique([organizationId, findingId, id])
   @@map("retest")
+}
+
+/// What a second person decided about a passed retest of a critical finding (R11). Never changed or deleted.
+model RetestConfirmation {
+  organizationId String     @map("organization_id") @db.Uuid
+  findingId      String     @map("finding_id") @db.Uuid
+  retestId       String     @map("retest_id") @db.Uuid
+  confirmerId    String     @map("confirmer_id") @db.Uuid
+  confirmed      Boolean
+  notes          String     @default("")
+  at             DateTime   @default(now()) @db.Timestamptz(3)
+  retest         Retest     @relation(fields: [organizationId, findingId, retestId], references: [organizationId, findingId, id])
+  confirmer      Membership @relation(fields: [organizationId, confirmerId], references: [organizationId, id])
+
+  @@id([organizationId, findingId, retestId])
+  @@map("retest_confirmation")
 }
 
 /// An ending without a fix (D37). Never changed or deleted.

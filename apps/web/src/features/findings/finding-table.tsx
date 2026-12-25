@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SeverityName } from '@/components/severity';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { findingPath } from '@/lib/paths';
-import { findingStatusName, sd } from '@/lib/words';
+import { findingStatus, sd } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { Due, FindingOwner, FixedBy } from './finding-parts';
 
@@ -38,7 +38,7 @@ export function FindingTable({ findings, label = 'Findings', withTask = true }: 
             </span>
           </Cell>
           <Cell label="Status" className="wide:whitespace-nowrap">
-            {findingStatusName[finding.status]}
+            {findingStatus(finding)}
           </Cell>
           <Cell label="Owner">
             <FindingOwner owner={finding.owner} />

@@ -98,7 +98,7 @@ test('people see what needs them, are told about it, and find out who did what',
     tomas.getByRole('list', { name: 'Projects at risk' }).getByRole('listitem'),
   ).toHaveCount(1);
   await tomas.goto(home);
-  await expect(tomas.getByText('Revoke old sessions')).toBeVisible();
+  await expect(tomas.getByText('Revoke old sessions').first()).toBeVisible();
   for (const [name, tasks] of [
     [/^3 unfinished tasks/, 3],
     [/^1 task ending soon/, 1],
@@ -131,26 +131,33 @@ test('people see what needs them, are told about it, and find out who did what',
     menu.getByRole('link', { name }).evaluate((link: HTMLElement) => {
       link.click();
       // Counted from the first frame on, because it is over in a fifth of a second.
-      return new Promise<number>((resolve) => {
-        let most = 0;
+      return new Promise<string[]>((resolve) => {
+        const seen = new Set<string>();
         const until = performance.now() + 700;
         const look = () => {
-          most = Math.max(most, document.getAnimations().length);
+          for (const animation of document.getAnimations()) {
+            const { target, pseudoElement } = animation.effect as KeyframeEffect;
+            // React hides the browser's picture of the whole page with ones that take no time.
+            if (!animation.effect?.getComputedTiming().duration) continue;
+            const { animationName, transitionProperty } = animation as CSSAnimation & CSSTransition;
+            const what = animationName ?? transitionProperty ?? 'from a script';
+            seen.add(`${what} on ${target?.nodeName}${pseudoElement ?? ''}`);
+          }
           if (performance.now() < until) requestAnimationFrame(look);
-          else resolve(most);
+          else resolve([...seen]);
         };
         look();
       });
     });
   for (const [motion, names] of [
-    ['no-preference', ['Settings', 'Tasks', 'Home']],
+    ['no-preference', ['Settings', 'Tasks', 'Command center']],
     ['reduce', ['Audit trail', 'Projects']],
   ] as const) {
     await mara.emulateMedia({ reducedMotion: motion });
     for (const name of names) {
-      const most = await go(name);
-      if (motion === 'reduce') expect(most, `${name} without motion`).toBe(0);
-      else expect(most, `${name} with motion`).toBeGreaterThan(0);
+      const seen = await go(name);
+      if (motion === 'reduce') expect(seen, `${name} without motion`).toEqual([]);
+      else expect(seen, `${name} with motion`).not.toEqual([]);
       await expect.poll(moving).toBe(0);
       const link = menu.getByRole('link', { name });
       await expect(link).toHaveAttribute('aria-current', 'page');

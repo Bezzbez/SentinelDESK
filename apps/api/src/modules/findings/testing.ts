@@ -147,14 +147,44 @@ export async function createLab(h: Harness) {
           severityAtTest: severity,
         },
       });
+      if (severity === 'critical')
+        await t.retestConfirmation.create({
+          data: {
+            organizationId,
+            findingId: id,
+            retestId: retest.id,
+            confirmerId: scene.admin.membershipId,
+            confirmed: true,
+          },
+        });
       await t.finding.update({
         where: { id },
         data: { status: 'closed', closingRetestId: retest.id },
       });
     });
 
+  /** As the API leaves a critical one: it waits for the second person. */
+  const passRetest = ({ id }: { id: string }) =>
+    inOrg(async (t) => {
+      // Someone who can see nothing of it, so that everyone else can still be the second person.
+      const retest = await t.retest.create({
+        data: {
+          organizationId,
+          findingId: id,
+          cycle: 1,
+          testerId: scene.otherMember.membershipId,
+          result: 'passed',
+          notes: 'Asked for the report as another customer: 404.',
+          evidenceUrl,
+          severityAtTest: 'critical',
+        },
+      });
+      await t.finding.update({ where: { id }, data: { confirmingRetestId: retest.id } });
+    });
+
   return {
     ...scene,
+    passRetest,
     outsider: scene.otherMember,
     auditor,
     tester,

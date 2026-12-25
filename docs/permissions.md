@@ -66,7 +66,8 @@ A finding connects an assessment and a project, and its reader may see only one 
 | Move a finding to another task, or out of its task | yes | if they see its project | no |
 | Start a fix, send it to retest | yes | yes | own |
 | Record a retest | yes, if R5 allows | yes, if R5 allows | participant, if R5 allows |
-| Mark the task as done with a passed retest | yes | if they see its project | no |
+| Confirm the passed retest of a critical finding, or send it back | yes, if R11 allows | yes, if R11 allows | no |
+| Mark the task as done in the step that closes its finding | yes | if they see its project | no |
 | Close a finding without a fix | yes, not own | not Critical, not own | no |
 | Reopen a finding | yes | yes | participant |
 | Add evidence | yes | if they see the evidence | participant or own |

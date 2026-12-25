@@ -18,6 +18,7 @@ export const findingRoutes: Route[] = [
   route(findings.link, afterFinding, (c) => service.linkTask(c, c.params.number, c.body)),
   route(findings.advance, afterFinding, (c) => service.advance(c, c.params.number, c.body)),
   route(findings.retest, afterFinding, (c) => service.recordRetest(c, c.params.number, c.body)),
+  route(findings.confirm, afterFinding, (c) => service.confirmFix(c, c.params.number, c.body)),
   route(findings.closeWithoutFix, afterFinding, (c) =>
     service.closeWithoutFix(c, c.params.number, c.body),
   ),

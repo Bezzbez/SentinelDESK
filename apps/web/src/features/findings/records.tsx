@@ -1,5 +1,5 @@
 import type { AssessmentReport } from '@sentineldesk/contracts';
-import { CircleCheck, CircleX, FileX2 } from 'lucide-react';
+import { CircleCheck, CircleX, FileX2, UserRoundCheck, UserRoundX } from 'lucide-react';
 import { Flag } from '@/components/flag';
 import { dayText } from '@/lib/days';
 import { moment } from '@/lib/format';
@@ -48,6 +48,19 @@ export function Records({ finding: { retests, closures, evidence, cycle }, time 
                 Tested by {row.tester.name}, {time(row.at)}
                 {row.cycle < cycle && ', before it was reopened'}
               </p>
+              {row.confirmation && (
+                <div className="mt-1.5 grid gap-1 border-l-2 border-field pl-4">
+                  <Flag Icon={row.confirmation.confirmed ? UserRoundCheck : UserRoundX}>
+                    {row.confirmation.confirmed ? 'Confirmed by a second person' : 'Sent back'}
+                  </Flag>
+                  {row.confirmation.notes && (
+                    <p className="whitespace-pre-line">{row.confirmation.notes}</p>
+                  )}
+                  <p className="text-sm text-soft">
+                    Decided by {row.confirmation.by.name}, {time(row.confirmation.at)}
+                  </p>
+                </div>
+              )}
             </>
           ) : (
             <>

@@ -16,7 +16,7 @@ Part A was added on 25 December 2026, when the project owner asked for every kno
 
 ### Security limits
 1. **Earlier task owners.** Everyone who ever owned the task counts as involved when a finding is linked to it, so none of them can retest that fix.
-2. **Two people who agree to lie.** No program can prove a test was real. Q5 decides how much harder to make it.
+2. **Two people who agree to lie.** No program can prove a test was real. A critical finding now needs a third person, an admin or manager without a part in it, before it closes (R11).
 3. **Accounts without an authenticator app.** The password alone no longer finishes the setup. The person also confirms through a link sent to their email address, unless they have just opened one.
 4. **Changes made directly in the database.** Every audit event is sealed with a key that is not in the database, together with the seal before it. A command checks the whole trail and names the first record that was changed or removed.
 5. **Numbers that say too much.** New findings get numbers that do not count up. Every new project address ends in a few random letters, taken or not. What exists keeps its number and address.
