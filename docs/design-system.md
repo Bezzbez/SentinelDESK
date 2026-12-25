@@ -6,6 +6,7 @@ The visual target is `design/prototype`. This file wins where they differ.
 - **Landing and sign-in:** cinematic. The glass corridor and the crystal.
 - **Work pages:** calm and dark, with no background image and normal scrolling. The glass icons of the prototype show projects, tasks, findings and systems wherever they are linked: in the command center, on a finding and on the map (D56). They are drawings, so no 3D code is loaded. Each has sides with their own light over a lit base, lifts when someone points at it, and drops onto its base when it arrives. Beams lead from one to the next, and a light runs along them three times on arrival, for less than five seconds.
 - The hexagon crystal is the one symbol: app icon, loading mark, 3D centerpiece.
+- The logo is the hexagon with "SentinelDesk" in Montserrat 700, the same outside and inside (`components/brand/logo.tsx`). It grows with its text size: 26 px on the landing and sign-in pages, 20 px on phones, 16 px in the sidebar. On a phone the hexagon stands alone at work, beside the name of the organization.
 
 ## Color
 | Token | Value | Use |
@@ -85,6 +86,8 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 
 Two tools never animate the same element. With reduced motion set, nothing moves by itself. Anything that keeps moving has a pause button. Without WebGL, on slow devices and with reduced motion, the landing page shows a picture of the same hall and downloads no 3D (D53).
 
+**Starting the 3D hall.** The picture comes first. Once it is on the screen and the browser is idle, the hall is loaded, built, compiled and drawn once out of sight, in steps that give the page back in between (`lib/idle.ts`, `scene/stage.ts`, `scene/world.ts`). Something new in the hall belongs in one of these steps. When the hall is slow, it is drawn with fewer pixels after a second, and gives way to the picture if that does not help. Leaving the page gives everything back and stops every loop.
+
 **Dragging.** A mouse drags at once, a finger after resting on the card for a third of a second, so that scrolling keeps working. Columns that take the card get a dashed edge and an arrow, the others fade and get a "no" sign. Escape, or letting go anywhere else, puts the card back. With reduced motion the card follows the pointer and nothing else moves: the page does not scroll along at its edges, and cards appear in place. Everything that can be dragged also has a menu.
 
 ## Tables and forms
@@ -106,4 +109,4 @@ WCAG 2.2 AA. Everything works by keyboard with visible focus. Forms have real la
 - The same thing has the same name everywhere. See the word list in `product-spec.md`.
 
 ## Images
-Originals stay in `design/brand`. The app uses compressed copies, and the wordmark is redrawn as an SVG. Nothing from `design/inspiration` is copied, traced or shipped.
+Originals stay in `design/brand`. The app uses compressed copies. The drawn wordmark there is not used any more. Nothing from `design/inspiration` is copied, traced or shipped.

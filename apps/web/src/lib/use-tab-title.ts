@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
 /**
- * Names the browser tab after what the page has loaded. The server cannot do it: only the browser
- * asks the API, with the person's own session.
+ * Names the browser tab after what the page has loaded. Not on the server: only the first page
+ * brings its data from there, and every later one gets it in the browser.
  */
 export function useTabTitle(name: string | undefined) {
   useEffect(() => {

@@ -182,3 +182,9 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D80. A waiting invitation is in a cookie** (25 December 2026). Someone who has to sign in first finds the invitation again through a cookie that no script can read, for 30 minutes. Joining needs their full session and the number of the invitation that was shown.
 
 **D81. Names from outside are only looked up, never trusted** (25 December 2026). They are searched in a `Map`, in a list of known values or with `Object.hasOwn`, so that a name such as `constructor` means nothing special.
+
+**D82. The first page brings its data** (25 December 2026). The web server asks the API with the visitor's own session cookie and network address, keeps nothing, and sends the page complete. When in doubt (no session, an unfinished one, or two seconds without an answer) the browser asks by itself, as before. *Why:* waiting for the code, the session and the data one after the other took over three seconds on a slow connection. The API still decides everything.
+
+**D83. The 3D hall starts in small steps, after its picture** (25 December 2026). React Three Fiber stays. *Why:* it looks the same, and the page no longer stands still while it starts. Plain three.js would save some script, but that replaces a library, so the owner decides.
+
+**D84. One logo: the hexagon with "SentinelDesk"** (25 December 2026, the owner can change it). *Why:* the brand changed at the moment of signing in.

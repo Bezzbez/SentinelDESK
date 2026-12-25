@@ -14,6 +14,7 @@ import {
   projectsPath,
   tasksPath,
 } from '@/lib/paths';
+import { useHydrated } from '@/lib/use-hydrated';
 import { usePrepare } from '@/lib/use-prepare';
 import { noun } from '@/lib/words';
 import { AuditRecord } from '../audit/record';
@@ -153,8 +154,12 @@ function ProjectRow({ project }: { project: Project }) {
   );
 }
 
-/** The numbers below it as one bar. They say the same in words. */
+/**
+ * The numbers below it as one bar. They say the same in words. The server cannot send its sizes:
+ * the Content Security Policy refuses style attributes that did not come from a script.
+ */
 function SeverityMix({ findings }: Pick<Home, 'findings'>) {
+  const hydrated = useHydrated();
   const total = Severity.options.reduce((sum, severity) => sum + findings[severity], 0);
   if (!total) return null;
   return (
@@ -164,8 +169,12 @@ function SeverityMix({ findings }: Pick<Home, 'findings'>) {
         .map((severity) => (
           <span
             key={severity}
-            style={{ flexGrow: findings[severity] }}
-            className={cn('h-2 min-w-2 basis-0 rounded-full bg-current', severityStyle[severity])}
+            style={hydrated ? { flexGrow: findings[severity] } : undefined}
+            className={cn(
+              'h-2 min-w-2 basis-0 rounded-full bg-current',
+              severityStyle[severity],
+              !hydrated && 'invisible',
+            )}
           />
         ))}
     </div>

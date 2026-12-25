@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
-import { useAllPages } from '@/lib/pages';
+import { useAllPages } from '@/lib/use-all-pages';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '../shell/organization';
 import { commentsQuery, putComment } from './queries';

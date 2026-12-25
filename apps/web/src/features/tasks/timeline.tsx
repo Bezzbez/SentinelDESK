@@ -28,8 +28,8 @@ const lane = 'absolute inset-y-0 left-60 right-36 hidden @2xl:block';
 
 /**
  * One list for everyone. Wide screens add the bars, which are hidden from screen readers because
- * each row already says the same in words. Positions are set through React's style, which the
- * browser allows under our Content Security Policy when it happens after the page has loaded.
+ * each row already says the same in words. Positions are set through React's style, which our Content
+ * Security Policy allows in the browser but not in what the server sends.
  */
 export function Timeline({ tasks }: { tasks: Task[] }) {
   const { slug: org } = useOrganization();

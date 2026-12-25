@@ -11,12 +11,20 @@ import { useMe, useSignOutElsewhere } from '@/lib/session';
 import { SearchDialog } from '../search/search-dialog';
 import { useSearchKeys } from '../search/shortcuts';
 import { useUnread } from '../notifications/queries';
-import { usePagePrepared } from './prepare';
+import { usePagePrepared, type FirstAnswer } from './prepare';
 import { BottomBar, Sidebar, TopBar } from './navigation';
+import { useEarly } from './use-early';
+
+interface Props {
+  /** What the web server already asked the API for this page. */
+  first?: FirstAnswer[];
+  children: ReactNode;
+}
 
 /** The frame of every work page. */
-export function Shell({ children }: { children: ReactNode }) {
-  usePagePrepared();
+export function Shell({ first = [], children }: Props) {
+  usePagePrepared(first);
+  useEarly();
   const me = useMe();
   useSignOutElsewhere();
 

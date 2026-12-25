@@ -23,7 +23,7 @@ import { Modal, ModalActions, type FocusTarget } from '@/components/ui/modal';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
-import { useAllPages } from '@/lib/pages';
+import { useAllPages } from '@/lib/use-all-pages';
 import { useApiForm } from '@/lib/use-api-form';
 import { count, priorityName, sd } from '@/lib/words';
 import { projectQuery, projectsQuery } from '../projects/queries';

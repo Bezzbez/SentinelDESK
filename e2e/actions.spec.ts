@@ -222,5 +222,33 @@ test('work can be ended, put away and taken back', async ({ browser }) => {
     await expect(page.getByText(/^This assessment is over/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'New finding' })).toHaveCount(0);
   });
+
+  await test.step('every page comes with its data, and without styles the policy refuses', async () => {
+    const found = Object.entries({
+      '': 'Old library',
+      '/projects': 'Archive me',
+      '/tasks': 'Clean the shelves',
+      '/tasks?view=board': 'Clean the shelves',
+      '/findings': 'Old library',
+      '/findings/1': 'Two years old.',
+      '/findings/map': 'Old library',
+      '/findings/systems': 'Storefront',
+      '/findings/assessments': 'Spring check',
+      '/people': 'Member',
+      '/people/teams': 'Teams',
+      '/audit': 'Audit',
+      '/settings': 'Settings',
+    });
+    await Promise.all(
+      found.map(async ([path, text]) => {
+        const answer = await page.request.get(`/o/${work}${path}`, {
+          headers: { 'Sec-Fetch-Dest': 'document' },
+        });
+        const html = await answer.text();
+        expect(html, path).toContain(text);
+        expect(html, path).not.toMatch(/<[a-z]+[^>]* style=/);
+      }),
+    );
+  });
   expect(problems).toEqual([]);
 });

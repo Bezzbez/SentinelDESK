@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
 import { Hexagon } from '@/components/brand/hexagon';
+import { Logo } from '@/components/brand/logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
@@ -110,15 +111,29 @@ interface BarProps extends Props {
   onSearch: (from: HTMLElement) => void;
 }
 
-/** Slides to the current place. Every place is 2.75rem high with a gap of 0.25rem. */
+/**
+ * Every place is 2.75rem high with a gap of 0.25rem. Classes, because the server draws this too and
+ * the Content Security Policy refuses style attributes in what it sends.
+ */
+const markerAt = [
+  'translate-y-0',
+  'translate-y-12',
+  'translate-y-24',
+  'translate-y-36',
+  'translate-y-48',
+  'translate-y-60',
+  'translate-y-72',
+  'translate-y-84',
+];
+
+/** Slides to the current place. */
 function Marker({ at }: { at: number }) {
   return (
     <span
       aria-hidden="true"
-      style={{ translate: `0 ${Math.max(at, 0) * 3}rem` }}
       className={cn(
         'absolute inset-x-0 top-0 h-11 rounded-lg bg-line transition-[translate,opacity] duration-300 ease-glide',
-        at < 0 && 'opacity-0',
+        at < 0 ? 'opacity-0' : markerAt[at],
       )}
     />
   );
@@ -130,9 +145,8 @@ export function Sidebar({ me, current, unread, onSearch }: BarProps) {
   const places = placesFor({ me, current });
   return (
     <header className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex md:print:hidden">
-      <p className="flex items-center gap-2.5 px-2 font-head font-bold">
-        <Hexagon />
-        SentinelDesk
+      <p className="px-2">
+        <Logo />
       </p>
       {current && <OrganizationSwitcher current={current} all={me.organizations} />}
       {current && <SearchButton onSearch={onSearch} spelledOut />}
@@ -171,13 +185,10 @@ export function Sidebar({ me, current, unread, onSearch }: BarProps) {
 export function TopBar({ me, current, unread, onSearch }: BarProps) {
   return (
     <header className="flex flex-wrap items-center gap-x-1 border-b border-line bg-panel px-4 py-2 md:hidden print:hidden">
-      <Hexagon />
+      {/* The name of the organization takes the place of ours. */}
+      {current && <Hexagon />}
       <div className="min-w-0 flex-[1_1_3.5rem]">
-        {current ? (
-          <OrganizationSwitcher current={current} all={me.organizations} />
-        ) : (
-          <span className="font-head font-bold">SentinelDesk</span>
-        )}
+        {current ? <OrganizationSwitcher current={current} all={me.organizations} /> : <Logo />}
       </div>
       {/* With large text they go below the name, instead of out of the window. */}
       <div className="ml-auto flex flex-wrap justify-end">
