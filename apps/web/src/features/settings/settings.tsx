@@ -1,5 +1,6 @@
 'use client';
 
+import { Fact } from '@/components/fact';
 import { Name, organizations, TimeZone, type Organization } from '@sentineldesk/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -51,14 +52,8 @@ function ReadOrganization({ organization }: { organization: Organization }) {
       className="grid gap-4 rounded-xl border border-line bg-panel p-6"
     >
       <dl className="grid gap-4">
-        <div>
-          <dt className="text-sm text-soft">Name</dt>
-          <dd className="font-medium wrap-anywhere">{organization.name}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-soft">Time zone</dt>
-          <dd className="font-medium">{zoneName(organization.timeZone)}</dd>
-        </div>
+        <Fact name="Name">{organization.name}</Fact>
+        <Fact name="Time zone">{zoneName(organization.timeZone)}</Fact>
       </dl>
       <p className="border-t border-line pt-4 text-sm text-soft">
         Only admins can change these settings.

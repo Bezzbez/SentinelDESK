@@ -1,5 +1,6 @@
 'use client';
 
+import { Fact } from '@/components/fact';
 import { assessments, type AssessmentDetails } from '@sentineldesk/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, FileText, Pencil, Play, Plus, UsersRound } from 'lucide-react';
@@ -188,15 +189,6 @@ function LoadedAssessment({ assessment }: { assessment: AssessmentDetails }) {
       {open === 'finding' && (
         <NewFindingDialog assessments={[assessment]} opener={opener} onClose={dialog.onClose} />
       )}
-    </div>
-  );
-}
-
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-sm text-soft">{name}</dt>
-      <dd className="font-medium wrap-anywhere">{children}</dd>
     </div>
   );
 }

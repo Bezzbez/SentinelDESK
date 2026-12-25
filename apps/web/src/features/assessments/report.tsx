@@ -1,5 +1,6 @@
 'use client';
 
+import { Fact } from '@/components/fact';
 import { Severity, type AssessmentReport } from '@sentineldesk/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Printer } from 'lucide-react';
@@ -99,7 +100,7 @@ function LoadedReport({ report, timeZone }: { report: AssessmentReport; timeZone
           {assessment.authorizationNote && (
             <Fact name="About the authorization">{assessment.authorizationNote}</Fact>
           )}
-          <Fact name="Scope" wide>
+          <Fact name="Scope" className="col-span-full whitespace-pre-line">
             {assessment.scope || 'Not written down'}
           </Fact>
         </dl>
@@ -206,15 +207,6 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="text-xl break-after-avoid">{title}</h2>
       {children}
     </section>
-  );
-}
-
-function Fact({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={wide ? 'col-span-full min-w-0' : 'min-w-0'}>
-      <dt className="text-sm text-soft">{name}</dt>
-      <dd className="font-medium wrap-anywhere whitespace-pre-line">{children}</dd>
-    </div>
   );
 }
 

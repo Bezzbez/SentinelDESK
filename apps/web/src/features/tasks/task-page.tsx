@@ -1,10 +1,11 @@
 'use client';
 
+import { Fact } from '@/components/fact';
 import type { TaskDetails } from '@sentineldesk/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Moment } from '@/components/moment';
 import { BackLink } from '@/components/back-link';
 import { Late } from '@/components/flag';
@@ -113,18 +114,18 @@ function LoadedTask({ task }: { task: TaskDetails }) {
             Details
           </h2>
           <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
-            <Detail name="Owner">
+            <Fact name="Owner">
               <Owner owner={owner} />
-            </Detail>
-            <Detail name="Priority">{priorityName[task.priority]}</Detail>
-            <Detail name="Starts">{dayText(task.startsOn)}</Detail>
-            <Detail name="Ends">
+            </Fact>
+            <Fact name="Priority">{priorityName[task.priority]}</Fact>
+            <Fact name="Starts">{dayText(task.startsOn)}</Fact>
+            <Fact name="Ends">
               <Ends task={task} />
-            </Detail>
+            </Fact>
             {task.doneAt && (
-              <Detail name="Done">
+              <Fact name="Done">
                 <Moment at={task.doneAt} />
-              </Detail>
+              </Fact>
             )}
           </dl>
         </section>
@@ -156,15 +157,6 @@ function LoadedTask({ task }: { task: TaskDetails }) {
           onFailure={() => void refreshWork(client, org)}
         />
       )}
-    </div>
-  );
-}
-
-function Detail({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-sm text-soft">{name}</dt>
-      <dd className="font-medium">{children}</dd>
     </div>
   );
 }

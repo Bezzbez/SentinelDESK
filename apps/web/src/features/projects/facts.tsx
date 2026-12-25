@@ -1,6 +1,6 @@
+import { Fact } from '@/components/fact';
 import type { Project } from '@sentineldesk/contracts';
 import { Archive, Ban, CircleCheck, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Flag } from '@/components/flag';
 import { Progress } from '@/components/progress';
 import { NotActive } from '@/components/suspended';
@@ -35,25 +35,14 @@ export function ProjectFacts({ project: { lead, endsOn, tasks } }: { project: Pr
         <Progress done={tasks.done} total={tasks.total} />
       </Fact>
       <Fact name="Lead">
-        <span className="font-medium wrap-anywhere">{lead.name}</span>
+        {lead.name}
         {!lead.active && (
           <span className="block">
             <NotActive />
           </span>
         )}
       </Fact>
-      <Fact name="Ends">
-        <span className="font-medium">{endsOn ? dayText(endsOn) : 'No end date'}</span>
-      </Fact>
+      <Fact name="Ends">{endsOn ? dayText(endsOn) : 'No end date'}</Fact>
     </>
-  );
-}
-
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="mb-0.5 text-sm text-soft">{name}</dt>
-      <dd>{children}</dd>
-    </div>
   );
 }

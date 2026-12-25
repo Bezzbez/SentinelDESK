@@ -1,5 +1,6 @@
 'use client';
 
+import { Fact } from '@/components/fact';
 import type { FindingDetails } from '@sentineldesk/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarX2, FileX2, ListChecks, Map, Pencil } from 'lucide-react';
@@ -167,25 +168,25 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
             Details
           </h2>
           <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
-            <Detail name="Owner">
+            <Fact name="Owner">
               <FindingOwner owner={finding.owner} />
-            </Detail>
-            <Detail name="Due">
+            </Fact>
+            <Fact name="Due">
               <Due finding={finding} />
-            </Detail>
-            <Detail name="Recorded">
+            </Fact>
+            <Fact name="Recorded">
               <Moment at={finding.createdAt} />
-            </Detail>
-            {finding.asvsRef && <Detail name="ASVS 5.0">{finding.asvsRef}</Detail>}
+            </Fact>
+            {finding.asvsRef && <Fact name="ASVS 5.0">{finding.asvsRef}</Fact>}
             {assessment && (
-              <Detail name="Assessment">
+              <Fact name="Assessment">
                 <Link
                   href={assessmentPath(org, assessment.id)}
                   className="hover:text-blue hover:underline"
                 >
                   {assessment.name}
                 </Link>
-              </Detail>
+              </Fact>
             )}
           </dl>
         </section>
@@ -222,15 +223,6 @@ function Callout({ children, action }: { children: ReactNode; action: ReactNode 
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-field bg-navy px-5 py-4">
       <div className="min-w-0 flex-[1_1_18rem]">{children}</div>
       {action}
-    </div>
-  );
-}
-
-function Detail({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-sm text-soft">{name}</dt>
-      <dd className="font-medium wrap-anywhere">{children}</dd>
     </div>
   );
 }

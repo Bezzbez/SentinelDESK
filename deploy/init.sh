@@ -26,3 +26,7 @@ SMTP_URL=
 MAIL_FROM=
 EOF
 echo "Created deploy/.env. Fill in SMTP_URL and MAIL_FROM, and copy SECRET_KEY to a safe place."
+if command -v timedatectl > /dev/null && [ "$(timedatectl show -p NTPSynchronized --value)" != yes ]; then
+  echo "Warning: the clock of this server is not synchronized. Codes from authenticator apps will be refused."
+  echo "Turn it on with: sudo timedatectl set-ntp true"
+fi
