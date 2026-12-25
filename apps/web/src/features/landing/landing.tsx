@@ -21,7 +21,7 @@ export function Landing() {
           <Sky />
           <header
             className={cn(
-              'absolute inset-x-0 top-0 flex items-center justify-between gap-5 py-5',
+              'absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-5',
               side,
             )}
           >
