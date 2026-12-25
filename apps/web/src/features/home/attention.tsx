@@ -10,14 +10,18 @@ import {
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Flag, NoAccess } from '@/components/flag';
+import { Lantern } from '@/components/lantern';
+import { Shared } from '@/components/page';
 import { SeverityName } from '@/components/severity';
 import { dayText } from '@/lib/days';
 import { buttonStyle } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { findingPath, mapPath, taskPath } from '@/lib/paths';
+import { usePrepare } from '@/lib/use-prepare';
 import { count, sd } from '@/lib/words';
 import { Chain } from '../findings/chain';
 import { Due } from '../findings/finding-parts';
+import { findingQuery } from '../findings/queries';
 import { useOrganization } from '../shell/organization';
 
 const why: Record<Attention['why'], { says: string; Icon: LucideIcon }> = {
@@ -113,7 +117,15 @@ function Item({ why, children }: { why: ReactNode; children: ReactNode }) {
   );
 }
 
-const Title = ({ href, lead, children }: { href: string; lead?: boolean; children: string }) => (
+interface TitleProps {
+  href: string;
+  lead?: boolean;
+  /** The name under which the next page shows it too. */
+  shared?: string;
+  children: string;
+}
+
+const Title = ({ href, lead, shared, children }: TitleProps) => (
   <Link
     href={href}
     className={cn(
@@ -121,7 +133,13 @@ const Title = ({ href, lead, children }: { href: string; lead?: boolean; childre
       lead ? 'font-head text-2xl leading-tight font-semibold sm:text-3xl' : 'font-medium',
     )}
   >
-    {children}
+    {shared ? (
+      <Shared name={shared}>
+        <span>{children}</span>
+      </Shared>
+    ) : (
+      children
+    )}
   </Link>
 );
 
@@ -133,42 +151,44 @@ function Lead({ item, finding }: { item: Attention; finding: Finding }) {
   const late = item.why === 'late' ? item.task : undefined;
   const href = late ? taskPath(org, late.id) : findingPath(org, number);
   return (
-    <li className="grid grid-cols-1 gap-5 p-5 sm:py-6">
-      <div className="grid gap-1.5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
-          <SeverityName severity={finding.severity} />
-          <Flag Icon={Icon}>{says}</Flag>
-          <span className="flex flex-wrap gap-x-1.5 text-soft">
-            {sd(number)}, due <Due finding={finding} />
-          </span>
-        </div>
-        <Title href={href} lead>
-          {late ? late.title : finding.title}
-        </Title>
-        <p className="wrap-anywhere text-soft">
-          {late
-            ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
-            : `Owned by ${owner.name}`}
-          {!late && task && `. “${task.title}” ${ending(task)}`}
-          {!late && daysShort !== null && `, ${count(daysShort, 'day')} too late`}
-        </p>
-        {!(late?.owner ?? owner).active && (
-          <p className="text-sm">
-            <NoAccess />
+    <li {...usePrepare(findingQuery(org, number))}>
+      <Lantern className="grid grid-cols-1 gap-6 rounded-t-xl p-5 sm:py-6">
+        <div className="grid gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
+            <SeverityName severity={finding.severity} />
+            <Flag Icon={Icon}>{says}</Flag>
+            <span className="flex flex-wrap gap-x-1.5 text-soft">
+              {sd(number)}, due <Due finding={finding} />
+            </span>
+          </div>
+          <Title href={href} lead shared={late ? undefined : `title-${number}`}>
+            {late ? late.title : finding.title}
+          </Title>
+          <p className="wrap-anywhere text-soft">
+            {late
+              ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
+              : `Owned by ${owner.name}`}
+            {!late && task && `. “${task.title}” ${ending(task)}`}
+            {!late && daysShort !== null && `, ${count(daysShort, 'day')} too late`}
           </p>
-        )}
-      </div>
-      <Chain finding={finding} />
-      <div className="flex flex-wrap gap-3">
-        <Link href={href} className={buttonStyle({})}>
-          {late ? 'Open task' : 'Open finding'}
-        </Link>
-        {finding.status !== 'closed' && (
-          <Link href={mapPath(org, number)} className={buttonStyle({ look: 'quiet' })}>
-            See it on the map
+          {!(late?.owner ?? owner).active && (
+            <p className="text-sm">
+              <NoAccess />
+            </p>
+          )}
+        </div>
+        <Chain finding={finding} big />
+        <div className="flex flex-wrap gap-3">
+          <Link href={href} className={buttonStyle({})}>
+            {late ? 'Open task' : 'Open finding'}
           </Link>
-        )}
-      </div>
+          {finding.status !== 'closed' && (
+            <Link href={mapPath(org, number)} className={buttonStyle({ look: 'quiet' })}>
+              See it on the map
+            </Link>
+          )}
+        </div>
+      </Lantern>
     </li>
   );
 }

@@ -27,6 +27,11 @@
   --text-3xl: 2rem;
   --text-3xl--line-height: 1.15;
 
+  /* Arrives a little past its place and settles, for small things that move by themselves. */
+  --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Fast away, slow into place. */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
   --radius-lg: 8px;
   --radius-xl: 14px;
 
@@ -70,6 +75,11 @@
       animation: none !important;
       transition: none !important;
       scroll-behavior: auto !important;
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
     }
   }
 }
@@ -121,6 +131,129 @@
   mask: radial-gradient(closest-side, #000 60%, transparent);
 }
 
+/* components/glass-icon.tsx. The body floats over its base and lifts when someone points at it. */
+@layer components {
+  .glass-icon {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, currentcolor 26%, transparent),
+      transparent
+    );
+  }
+  .glass-body,
+  .glass-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.35s var(--ease-settle);
+  }
+  .group:hover .glass-body,
+  .group:focus-visible .glass-body,
+  .group:focus-within .glass-body {
+    transform: translateY(-4px);
+  }
+  .group:hover .glass-ring,
+  .group:focus-visible .glass-ring,
+  .group:focus-within .glass-ring {
+    transform: scale(1.12);
+  }
+  /* Three rings in under five seconds, so it needs no pause button (WCAG 2.2.2). */
+  .glass-alarm {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: alarm 1.4s 0.5s ease-out 3;
+  }
+  @media print {
+    .glass-icon {
+      background: none;
+    }
+  }
+}
+@keyframes alarm {
+  from {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* Drops onto its base, one after the other. */
+@utility animate-land {
+  .glass-body {
+    animation: land 0.55s var(--ease-settle) backwards;
+    animation-delay: inherit;
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+/* A light that runs along a beam: three times when it arrives, again when someone points at it. */
+@utility animate-beam {
+  animation: beam 1.3s ease-in-out 3 both;
+}
+@utility animate-beam-again {
+  animation: beam-again 1.1s ease-in-out infinite;
+}
+@utility animate-beam-down {
+  animation: beam-down 1.3s ease-in-out 3 both;
+}
+@keyframes beam {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes beam-again {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes beam-down {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* components/page.tsx. Clicks go through to the new page while the old one leaves. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-leaves) {
+  animation: leave 0.12s ease-in both;
+}
+/* The page has its own arrival, animate-rise. */
+::view-transition-new(.page-arrives) {
+  animation: none;
+}
+::view-transition-group(.glide) {
+  animation-duration: 0.38s;
+  animation-timing-function: var(--ease-glide);
+}
+::view-transition-old(.glide),
+::view-transition-new(.glide) {
+  animation-duration: 0.22s;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Appears only when loading takes long enough to notice. */
 @utility animate-late {
   animation: late 0.2s 0.2s both;
@@ -130,7 +263,7 @@
 }
 /* What has just arrived: a page, or its content once loaded. */
 @utility animate-rise {
-  animation: rise 0.18s ease-out backwards;
+  animation: rise 0.28s var(--ease-glide) backwards;
 }
 /* For the second and third part of a page, so that the eye follows them down. */
 @utility after-* {

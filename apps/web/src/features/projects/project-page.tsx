@@ -12,6 +12,7 @@ import { useRef, useState } from 'react';
 import { BackLink } from '@/components/back-link';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
+import { Shared } from '@/components/page';
 import { PageMissing } from '@/components/page-missing';
 import { PageTitle } from '@/components/page-title';
 import { RowMenu } from '@/components/row-menu';
@@ -93,7 +94,11 @@ function LoadedProject({ project }: { project: ProjectDetails }) {
         <BackLink href={projectsPath(org)}>All projects</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="grid min-w-0 flex-[1_1_20rem] gap-2">
-            <PageTitle className="wrap-anywhere">{project.name}</PageTitle>
+            <PageTitle className="wrap-anywhere">
+              <Shared name={`project-${project.slug}`}>
+                <span className="inline-block">{project.name}</span>
+              </Shared>
+            </PageTitle>
             {project.summary && (
               <p className="max-w-prose wrap-anywhere whitespace-pre-line text-soft">
                 {project.summary}

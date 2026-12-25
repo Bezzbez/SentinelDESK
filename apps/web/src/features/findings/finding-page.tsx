@@ -9,6 +9,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { BackLink } from '@/components/back-link';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
+import { Shared } from '@/components/page';
 import { PageMissing } from '@/components/page-missing';
 import { PageTitle } from '@/components/page-title';
 import { RowMenu } from '@/components/row-menu';
@@ -87,7 +88,11 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
               <SeverityName severity={finding.severity} />
               <span className="text-soft">{sd(number)}</span>
             </p>
-            <PageTitle className="wrap-anywhere">{finding.title}</PageTitle>
+            <PageTitle className="wrap-anywhere">
+              <Shared name={`title-${number}`}>
+                <span className="inline-block">{finding.title}</span>
+              </Shared>
+            </PageTitle>
           </div>
           {possible.length > 0 && (
             <RowMenu

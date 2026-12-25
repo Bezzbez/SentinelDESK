@@ -99,7 +99,7 @@ function Marker({ at }: { at: number }) {
       aria-hidden="true"
       style={{ translate: `0 ${Math.max(at, 0) * 3}rem` }}
       className={cn(
-        'absolute inset-x-0 top-0 h-11 rounded-lg bg-line transition-[translate,opacity] duration-200 ease-out',
+        'absolute inset-x-0 top-0 h-11 rounded-lg bg-line transition-[translate,opacity] duration-300 ease-glide',
         at < 0 && 'opacity-0',
       )}
     />

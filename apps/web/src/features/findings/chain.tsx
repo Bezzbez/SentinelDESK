@@ -1,89 +1,134 @@
 import type { Finding } from '@sentineldesk/contracts';
 import Link from 'next/link';
-import type { ComponentProps, ReactNode } from 'react';
-import { GlassIcon } from '@/components/glass-icon';
+import type { ReactNode } from 'react';
+import { GlassIcon, type GlassShape } from '@/components/glass-icon';
+import { Shared } from '@/components/page';
 import { severityStyle } from '@/components/severity';
 import { cn } from '@/lib/cn';
 import { findingPath, projectPath, taskPath } from '@/lib/paths';
 import { sd, severityName, systemKindName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 
+interface Props {
+  finding: Finding;
+  /** On the finding's own page. */
+  here?: boolean;
+  /** For the first thing on the command center. */
+  big?: boolean;
+}
+
 /**
  * Where a finding belongs: the project, the task that fixes it, the finding and the system. In a
  * row where there is room for it, and below each other elsewhere.
  */
-export function Chain({ finding, here }: { finding: Finding; here?: boolean }) {
+export function Chain({ finding, here, big }: Props) {
   const { slug: org } = useOrganization();
   const { task, planned, severity, number, title, system } = finding;
   return (
-    <div className="@container">
-      <ol
-        aria-label="Where it belongs"
-        className="grid grid-cols-1 gap-4 @2xl:grid-cols-4 @2xl:gap-7"
-      >
-        {task ? (
-          <>
-            <Node shape="project" kind="Project" href={projectPath(org, task.project.slug)}>
-              {task.project.name}
+    <Shared name={`chain-${number}`}>
+      <div className="@container">
+        <ol
+          aria-label="Where it belongs"
+          className="grid grid-cols-1 gap-4 @2xl:grid-cols-4 @2xl:gap-6"
+        >
+          {task ? (
+            <>
+              <Node
+                big={big}
+                at={0}
+                shape="project"
+                kind="Project"
+                to="text-blue"
+                href={projectPath(org, task.project.slug)}
+              >
+                {task.project.name}
+              </Node>
+              <Node
+                big={big}
+                at={1}
+                shape="task"
+                kind="Task"
+                to={severityStyle[severity]}
+                href={taskPath(org, task.id)}
+              >
+                {task.title}
+              </Node>
+            </>
+          ) : (
+            <Node big={big} at={1} shape="task" kind="Task" to={severityStyle[severity]} wide faint>
+              {planned ? 'In a project that you can’t see' : 'No task yet'}
             </Node>
-            <Node shape="task" kind="Task" href={taskPath(org, task.id)}>
-              {task.title}
-            </Node>
-          </>
-        ) : (
-          <Node shape="task" kind="Task" wide faint>
-            {planned ? 'In a project that you can’t see' : 'No task yet'}
+          )}
+          <Node
+            big={big}
+            at={2}
+            urgent={severity === 'critical' && finding.status !== 'closed'}
+            shape="finding"
+            to="text-violet"
+            kind={`${severityName[severity]} finding`}
+            color={severityStyle[severity]}
+            href={here ? undefined : findingPath(org, number)}
+          >
+            {here ? sd(number) : title}
           </Node>
-        )}
-        <Node
-          shape="finding"
-          kind={`${severityName[severity]} finding`}
-          color={severityStyle[severity]}
-          href={here ? undefined : findingPath(org, number)}
-        >
-          {here ? sd(number) : title}
-        </Node>
-        <Node
-          shape={system.kind}
-          kind={`System, ${systemKindName[system.kind]}`}
-          color="text-violet"
-        >
-          {system.name}
-        </Node>
-      </ol>
-    </div>
+          <Node
+            big={big}
+            at={3}
+            shape={system.kind}
+            kind={`System, ${systemKindName[system.kind]}`}
+            color="text-violet"
+          >
+            {system.name}
+          </Node>
+        </ol>
+      </div>
+    </Shared>
   );
 }
 
 interface NodeProps {
-  shape: ComponentProps<typeof GlassIcon>['shape'];
+  shape: GlassShape;
+  /** Its place in the row. They arrive one after the other. */
+  at: 0 | 1 | 2 | 3;
   kind: string;
   color?: string;
+  /** The color of what comes next. */
+  to?: string;
   href?: string;
   wide?: boolean;
   faint?: boolean;
+  big?: boolean;
+  urgent?: boolean;
   children: ReactNode;
 }
 
-function Node({ shape, kind, color = 'text-blue', href, wide, faint, children }: NodeProps) {
+/** Written out, because Tailwind only keeps classes that it finds in the code. */
+const arrives = ['after-0', 'after-80', 'after-160', 'after-240'] as const;
+
+function Node({
+  shape,
+  at,
+  kind,
+  color = 'text-blue',
+  to,
+  href,
+  wide,
+  faint,
+  big,
+  urgent,
+  children,
+}: NodeProps) {
   return (
     <li
       className={cn(
         'group relative flex min-w-0 items-center gap-4 leading-snug @2xl:flex-col @2xl:items-start @2xl:gap-2',
-        // The line that leads here from the one before, with an arrow where they are in a row.
-        'not-first:before:absolute not-first:before:-top-3 not-first:before:left-7 not-first:before:h-2 not-first:before:border-l-2 not-first:before:border-blue/60',
-        '@2xl:not-first:before:top-7 @2xl:not-first:before:-left-6 @2xl:not-first:before:h-0 @2xl:not-first:before:w-5 @2xl:not-first:before:border-t-2 @2xl:not-first:before:border-l-0',
-        '@2xl:not-first:after:absolute @2xl:not-first:after:top-[1.5625rem] @2xl:not-first:after:-left-3 @2xl:not-first:after:size-2 @2xl:not-first:after:rotate-45 @2xl:not-first:after:border-t-2 @2xl:not-first:after:border-r-2 @2xl:not-first:after:border-blue/60',
         wide && '@2xl:col-span-2',
       )}
     >
-      <GlassIcon
-        shape={shape}
-        className={cn(
-          faint ? 'text-soft opacity-70' : color,
-          href && 'transition-transform duration-150 group-hover:-translate-y-0.5',
-        )}
-      />
+      <span className={cn('animate-land', arrives[at], faint ? 'text-soft opacity-70' : color)}>
+        <GlassIcon shape={shape} urgent={urgent} className={cn(big && '@2xl:size-20')} />
+      </span>
+      {to && <Beam to={to} big={big} at={at} />}
       <span className="min-w-0">
         <span className="block text-sm text-soft">{kind}</span>
         {href ? (
@@ -100,5 +145,30 @@ function Node({ shape, kind, color = 'text-blue', href, wide, faint, children }:
         )}
       </span>
     </li>
+  );
+}
+
+/** Leads to what comes next, in its color: to the right in a row, and down in a column. */
+function Beam({ to, big, at }: { to: string; big?: boolean; at: number }) {
+  const delay = arrives[at as 0 | 1 | 2 | 3];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'absolute top-full left-7 h-4 w-0.5 -translate-x-1/2 @2xl:top-7 @2xl:-right-5 @2xl:h-0.5 @2xl:w-auto @2xl:translate-x-0',
+        big ? '@2xl:top-10 @2xl:left-22' : '@2xl:left-16',
+        to,
+      )}
+    >
+      <span className="absolute inset-0 overflow-hidden rounded-full bg-linear-to-b from-blue/30 to-current @2xl:bg-linear-to-r">
+        <span
+          className={cn(
+            'animate-beam-down @2xl:animate-beam @2xl:group-hover:animate-beam-again absolute inset-0 bg-linear-to-b from-transparent via-ink to-transparent motion-reduce:hidden @2xl:bg-linear-to-r print:hidden',
+            delay,
+          )}
+        />
+      </span>
+      <span className="absolute top-1/2 -right-px hidden size-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2 border-current @2xl:block" />
+    </span>
   );
 }

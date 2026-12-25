@@ -4,7 +4,7 @@ The visual target is `design/prototype`. This file wins where they differ.
 
 ## Direction
 - **Landing and sign-in:** cinematic. The glass corridor and the crystal.
-- **Work pages:** calm and dark, with no background image and normal scrolling. The glass icons of the prototype show projects, tasks, findings and systems wherever they are linked: in the command center, on a finding and on the map (D56). They are drawings, so no 3D code is loaded.
+- **Work pages:** calm and dark, with no background image and normal scrolling. The glass icons of the prototype show projects, tasks, findings and systems wherever they are linked: in the command center, on a finding and on the map (D56). They are drawings, so no 3D code is loaded. Each has sides with their own light over a lit base, lifts when someone points at it, and drops onto its base when it arrives. Beams lead from one to the next, and a light runs along them three times on arrival, for less than five seconds.
 - The hexagon crystal is the one symbol: app icon, loading mark, 3D centerpiece.
 
 ## Color
@@ -71,8 +71,9 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 | Lenis | Landing scrolling |
 | React Bits | Landing: rising titles and lit panels, both adapted (`THIRD-PARTY-NOTICES.md`) |
 | CSS | Sign-in pages: the living picture, with a pause button (D36) |
-| CSS | Work pages: arriving pages, the menu marker, progress steps and hover colors, up to 200 ms |
-| SVG | Map: the moving lights, with a pause button |
+| CSS | Work pages: arriving pages, the menu marker, icons, beams, progress steps and hover colors, up to 350 ms |
+| Web Animations API | Map: the moving lights, with a pause button. Transforms only, so the graphics chip moves them |
+| React `ViewTransition` | Work pages: the old page fades out, and what both pages show glides over, such as the title and the chain of a finding (`components/page.tsx`) |
 | Motion | Work pages, only for what CSS cannot do: cards of the task board glide to their new column |
 | Our own code | A card of the board that is being dragged (`features/tasks/card-drag.ts`). It uses `translate`, and Motion uses `transform` |
 
