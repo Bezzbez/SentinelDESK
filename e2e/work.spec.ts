@@ -150,7 +150,7 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
   await checkLayout(mara, 'task', info);
 
   // On the board a card can be dragged one step at a time. Elsewhere it returns, and nothing opens.
-  const board = `${home}/projects/portal-at-1366?view=board`;
+  const board = `${portal}?view=board`;
   await mara.goto(board);
   const card = 'Billing history at 1366';
   const column = (name: RegExp) => mara.getByRole('region', { name });
