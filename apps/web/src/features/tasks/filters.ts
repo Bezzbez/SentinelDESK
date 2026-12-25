@@ -1,4 +1,4 @@
-import { Id, longText, Priority, Slug, TaskStatus } from '@sentineldesk/contracts';
+import { Id, longText, Priority, Slug, TaskSort, TaskStatus } from '@sentineldesk/contracts';
 import { z } from 'zod';
 import { addressOf } from '@/lib/address';
 
@@ -12,6 +12,7 @@ const Filters = z.object({
   dueSoon: z.enum(['true', 'false']).catch('false'),
   /** Empty for all of them, because every word could be the address of a project. */
   project: z.union([z.literal(''), Slug]).catch(''),
+  sort: TaskSort.catch('endsOn'),
 });
 export type Filters = z.infer<typeof Filters>;
 
@@ -25,7 +26,27 @@ export function readFilters(params: URLSearchParams): Filters {
 
 export const toAddress = (filters: Filters) => addressOf(filters, startFilters);
 
-export const toQuery = ({ search, owner, status, priority, late, dueSoon, project }: Filters) => ({
+export const sortWords: Record<TaskSort, string> = {
+  endsOn: 'Ends first',
+  '-endsOn': 'Ends last',
+  '-priority': 'Highest priority',
+  priority: 'Lowest priority',
+  owner: 'Owner, A to Z',
+  '-owner': 'Owner, Z to A',
+  title: 'Title, A to Z',
+  '-title': 'Title, Z to A',
+};
+
+export const toQuery = ({
+  search,
+  owner,
+  status,
+  priority,
+  late,
+  dueSoon,
+  project,
+  sort,
+}: Filters) => ({
   search: search || undefined,
   owner: owner === 'everyone' ? undefined : owner,
   status: status === 'any' || status === 'unfinished' ? undefined : status,
@@ -34,4 +55,5 @@ export const toQuery = ({ search, owner, status, priority, late, dueSoon, projec
   late: late === 'true' ? 'true' : undefined,
   dueSoon: dueSoon === 'true' ? 'true' : undefined,
   project: project || undefined,
+  sort: sort === startFilters.sort ? undefined : sort,
 });

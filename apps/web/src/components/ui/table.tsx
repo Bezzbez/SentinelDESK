@@ -1,5 +1,16 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+
+interface SortedColumn {
+  name: string;
+  /** Set on the column that the list is sorted by. */
+  order: 'ascending' | 'descending' | undefined;
+  /** What choosing it does. */
+  advice: string;
+  onSort: () => void;
+}
+export type Column = string | SortedColumn;
 
 /**
  * A table that becomes labelled rows where its columns do not fit (globals.css, "columns").
@@ -11,7 +22,7 @@ export function Table({
   children,
 }: {
   label: string;
-  columns: string[];
+  columns: Column[];
   children: ReactNode;
 }) {
   return (
@@ -19,16 +30,20 @@ export function Table({
       <table role="table" aria-label={label} className="w-full border-collapse rows:block">
         <thead role="rowgroup" className="rows:sr-only">
           <tr role="row">
-            {columns.map((column) => (
-              <th
-                key={column}
-                role="columnheader"
-                scope="col"
-                className="border-b border-line px-4 py-3 text-left text-sm font-medium text-soft"
-              >
-                {column}
-              </th>
-            ))}
+            {columns.map((column) =>
+              typeof column === 'string' ? (
+                <th
+                  key={column}
+                  role="columnheader"
+                  scope="col"
+                  className="border-b border-line px-4 py-3 text-left text-sm font-medium text-soft"
+                >
+                  {column}
+                </th>
+              ) : (
+                <SortedHeading key={column.name} {...column} />
+              ),
+            )}
           </tr>
         </thead>
         <tbody role="rowgroup" className="rows:block">
@@ -36,6 +51,33 @@ export function Table({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function SortedHeading({ name, order, advice, onSort }: SortedColumn) {
+  const Icon = !order ? ChevronsUpDown : order === 'ascending' ? ArrowUp : ArrowDown;
+  return (
+    <th
+      role="columnheader"
+      scope="col"
+      aria-sort={order}
+      data-label={name}
+      // Nobody can see the headings of cards, so a button there would hide the focus.
+      className="border-b border-line px-4 text-left text-sm font-medium text-soft rows:before:content-[attr(data-label)]"
+    >
+      <button
+        type="button"
+        title={advice}
+        onClick={onSort}
+        className={cn(
+          'inline-flex min-h-11 items-center gap-1 whitespace-nowrap transition-colors duration-150 hover:text-ink rows:hidden',
+          order && 'text-ink',
+        )}
+      >
+        {name}
+        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      </button>
+    </th>
   );
 }
 

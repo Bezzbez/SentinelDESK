@@ -1,8 +1,9 @@
 'use client';
 
-import type { AuditEvent, Role } from '@sentineldesk/contracts';
+import { audit, type AuditEvent, type Role } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
+import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
@@ -10,6 +11,7 @@ import { Loading } from '@/components/loading';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
 import { Cell, Row, Table } from '@/components/ui/table';
+import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullMoment } from '@/lib/format';
 import { count } from '@/lib/words';
@@ -54,8 +56,9 @@ export function AuditTrail() {
   // Members have no such filter, so an address from someone else must not leave them with nothing.
   const filters = role === 'member' ? { ...read, actor: startFilters.actor } : read;
   const problem = datesProblem(filters);
+  const shown = toQuery(filters);
   const query = useInfiniteQuery({
-    ...auditQuery(org, toQuery(filters)),
+    ...auditQuery(org, shown),
     placeholderData: keepPreviousData,
     enabled: !problem,
   });
@@ -82,11 +85,18 @@ export function AuditTrail() {
         />
         {!problem && (
           <>
-            <p role="status" className="text-sm text-soft">
-              {query.isPlaceholderData
-                ? 'Loading changes'
-                : events && (query.hasNextPage ? 'Newest ' : '') + count(events.length, 'change')}
-            </p>
+            <Download
+              query={shown}
+              what="change"
+              hidden={role !== 'admin' || !events?.length}
+              get={(asked) => download(audit.export, { params: { org }, query: asked })}
+            >
+              <p role="status" className="text-sm text-soft">
+                {query.isPlaceholderData
+                  ? 'Loading changes'
+                  : events && (query.hasNextPage ? 'Newest ' : '') + count(events.length, 'change')}
+              </p>
+            </Download>
             {events && timeZone ? (
               <div
                 className={cn(

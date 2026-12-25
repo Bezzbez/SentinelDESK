@@ -1,27 +1,29 @@
-import type { Member } from '@sentineldesk/contracts';
+import type { Member, MemberSort } from '@sentineldesk/contracts';
 import { Moment } from '@/components/moment';
 import { Avatar } from '@/components/avatar';
 import { Suspended } from '@/components/suspended';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { roleName } from '@/lib/format';
+import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { useOrganization } from '../shell/organization';
 import type { MemberAction } from './member-dialog';
 import { MemberMenu } from './member-menu';
 
 interface Props {
   members: Member[];
+  sorting: Sorting<MemberSort>;
   onAction: (member: Member, action: MemberAction, trigger: HTMLElement | null) => void;
 }
 
-export function MembersTable({ members, onAction }: Props) {
+export function MembersTable({ members, sorting, onAction }: Props) {
   const { role, membershipId } = useOrganization();
   // The API sends the details only to people who may see them.
   const detailed = members.some(({ status }) => status !== undefined);
   const admin = role === 'admin';
   const columns = [
-    'Name',
-    'Role',
-    ...(detailed ? ['Last sign-in', 'Status'] : []),
+    sortedColumn('Name', 'name', sorting),
+    sortedColumn('Role', 'role', sorting),
+    ...(detailed ? [sortedColumn('Last sign-in', 'lastSeen', sorting), 'Status'] : []),
     ...(admin ? ['Actions'] : []),
   ];
 

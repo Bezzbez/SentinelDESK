@@ -1,6 +1,7 @@
 import type { Comment, HistoryEvent, Person, TaskDetails } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { catchDownloads, file } from '@/test/file';
 import { empty, failure, json, renderPage } from '@/test/render';
 import {
   goTo,
@@ -94,6 +95,18 @@ test.each<[action: string, changes: HistoryEvent['changes'], words: string, hidd
   ],
   ['organization.suspended', {}, 'suspended the organization', ''],
   ['organization.restored', {}, 'restored the organization', ''],
+  [
+    'organization.audit_exported',
+    { rows: both(null, '10000') },
+    'downloaded the audit trail (10,000 changes)',
+    'downloaded the audit trail',
+  ],
+  [
+    'organization.findings_exported',
+    { rows: both(null, '1') },
+    'downloaded 1 finding',
+    'downloaded findings',
+  ],
   [
     'member.role_changed',
     { role: both('member', 'manager') },
@@ -581,4 +594,97 @@ test('a comment deleted in another tab keeps my text until I cancel', async () =
 test('a task that is not there, or not mine to see, is the normal not-found page', async () => {
   renderTask('member', { [`GET ${address}`]: failure(404, 'NOT_FOUND', 'x') });
   await screen.findByRole('heading', { name: "We couldn't find this page" });
+});
+
+const mine = 'GET /orgs/halden/tasks?owner=me&unfinished=true';
+const showTasks = (answers: Record<string, () => Response>) =>
+  renderPage(
+    <OrganizationGate>
+      <Tasks />
+    </OrganizationGate>,
+    {
+      ...signedIn('member'),
+      'GET /orgs/halden/projects?status=active': json({ projects: [], next: null }),
+      'GET /orgs/halden/projects?status=completed': json({ projects: [], next: null }),
+      'GET /orgs/halden/projects?status=archived': json({ projects: [], next: null }),
+      ...answers,
+    },
+  );
+const heading = (name: string) => screen.getByRole('columnheader', { name });
+
+test('a heading sorts, and the address keeps the order', async () => {
+  showTasks({
+    [mine]: pages([task(1)]),
+    [`${mine}&sort=-priority`]: pages([task(2)]),
+    [`${mine}&sort=priority`]: pages([task(3)]),
+    'GET /orgs/halden/tasks?owner=me&unfinished=true&late=true&sort=priority': pages([]),
+  });
+  await screen.findByRole('link', { name: task(1).title });
+  expect(heading('Ends').getAttribute('aria-sort')).toBe('ascending');
+  expect(heading('Priority').getAttribute('aria-sort')).toBeNull();
+  expect(within(heading('Status')).queryByRole('button')).toBeNull();
+  expect(within(heading('Priority')).getByRole('button').title).toBe('Sort by: Highest priority');
+
+  press('Priority');
+  await screen.findByRole('link', { name: task(2).title });
+  expect(window.location.search).toBe('?sort=-priority');
+  expect(heading('Priority').getAttribute('aria-sort')).toBe('descending');
+  expect(heading('Ends').getAttribute('aria-sort')).toBeNull();
+  press('Priority');
+  await screen.findByRole('link', { name: task(3).title });
+  expect(heading('Priority').getAttribute('aria-sort')).toBe('ascending');
+
+  // Clearing the filters is not about the order.
+  fireEvent.change(screen.getByLabelText('End date'), { target: { value: 'late' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Show my unfinished tasks' }));
+  await screen.findByRole('link', { name: task(3).title });
+  expect(window.location.search).toBe('?sort=priority');
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'endsOn' } });
+  await screen.findByRole('link', { name: task(1).title });
+  expect(window.location.search).toBe('');
+});
+
+test('an order alone is no filter, and a made up one is ignored', async () => {
+  goTo('/?sort=title');
+  showTasks({ [`${mine}&sort=title`]: pages([]) });
+  await screen.findByText('You have no unfinished tasks');
+  expect(screen.queryByRole('button', { name: 'Download as CSV' })).toBeNull();
+  expect(readFilters(new URLSearchParams('sort=status')).sort).toBe('endsOn');
+});
+
+test('the file has the filters and the order of the page', async () => {
+  const names = catchDownloads();
+  goTo('/?sort=-title');
+  const route = 'POST /orgs/halden/tasks/export?owner=me&unfinished=true&sort=-title';
+  const { requests } = showTasks({
+    [`${mine}&sort=-title`]: pages([task(1)]),
+    [route]: file('tasks-halden-2026-12-25.csv', 1200),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Download as CSV' }));
+  await screen.findByText('Downloaded 1,200 tasks.');
+  expect(names).toEqual(['tasks-halden-2026-12-25.csv']);
+  expect(requests.filter(({ route: one }) => one === route)).toHaveLength(1);
+});
+
+test('a file that is cut or refused says so, until the list changes', async () => {
+  const names = catchDownloads();
+  const answers = {
+    [mine]: pages([task(1)]),
+    [`${mine}&sort=title`]: pages([task(2)]),
+    'POST /orgs/halden/tasks/export?owner=me&unfinished=true': file('a.csv', 10_000, true),
+    'POST /orgs/halden/tasks/export?owner=me&unfinished=true&sort=title': failure(
+      429,
+      'TOO_MANY',
+      'Too many attempts. Wait a while and try again.',
+    ),
+  };
+  showTasks(answers);
+  fireEvent.click(await screen.findByRole('button', { name: 'Download as CSV' }));
+  await screen.findByText(/^The file has only the first 10,000 tasks\./);
+  press('Task');
+  await screen.findByRole('link', { name: task(2).title });
+  expect(screen.queryByText(/^The file has only/)).toBeNull();
+  press('Download as CSV');
+  await screen.findByText('Too many attempts. Wait a while and try again.');
+  expect(names).toEqual(['a.csv']);
 });

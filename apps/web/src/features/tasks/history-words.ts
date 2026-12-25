@@ -3,6 +3,7 @@ import { dayText } from '@/lib/days';
 import { roleName, withArticle } from '@/lib/format';
 import {
   assessmentStatusName,
+  count,
   environmentName,
   findingStatusName,
   priorityName,
@@ -94,6 +95,10 @@ const actions: Record<string, (changes: Changes) => string> = {
   'organization.updated': fieldsOr('changed the settings'),
   'organization.suspended': always('suspended the organization'),
   'organization.restored': always('restored the organization'),
+  'organization.audit_exported': ({ rows }) =>
+    `downloaded the audit trail${rows?.to ? ` (${count(Number(rows.to), 'change')})` : ''}`,
+  'organization.findings_exported': ({ rows }) =>
+    `downloaded ${rows?.to ? count(Number(rows.to), 'finding') : 'findings'}`,
   'member.role_changed': fieldsOr('changed the role'),
   'member.suspended': always('suspended the member'),
   'member.restored': always('restored the member'),

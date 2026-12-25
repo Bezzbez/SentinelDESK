@@ -1,7 +1,8 @@
-import type { Task } from '@sentineldesk/contracts';
+import type { Task, TaskSort } from '@sentineldesk/contracts';
 import Link from 'next/link';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { taskPath } from '@/lib/paths';
+import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { priorityName, projectStatusName, taskStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { Ends, Owner, TaskFindings } from './task-parts';
@@ -10,14 +11,23 @@ interface Props {
   tasks: Task[];
   /** For lists that mix the tasks of several projects. */
   withProject?: boolean;
+  /** Left out where the order is fixed. */
+  sorting?: Sorting<TaskSort>;
 }
 
-export function TaskTable({ tasks, withProject }: Props) {
+export function TaskTable({ tasks, withProject, sorting }: Props) {
   const { slug: org } = useOrganization();
   return (
     <Table
       label="Tasks"
-      columns={['Task', ...(withProject ? ['Project'] : []), 'Owner', 'Status', 'Priority', 'Ends']}
+      columns={[
+        sortedColumn('Task', 'title', sorting),
+        ...(withProject ? ['Project'] : []),
+        sortedColumn('Owner', 'owner', sorting),
+        'Status',
+        sortedColumn('Priority', 'priority', sorting),
+        sortedColumn('Ends', 'endsOn', sorting),
+      ]}
     >
       {tasks.map((task) => (
         <Row key={task.id}>

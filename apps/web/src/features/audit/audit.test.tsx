@@ -1,6 +1,7 @@
 import type { AuditEvent, Role } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { catchDownloads, file } from '@/test/file';
 import { failure, json, renderPage } from '@/test/render';
 import { goTo, id, priya, project, signedIn, useAddress } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
@@ -220,4 +221,22 @@ test('each role is told what the trail holds and gets only filters that fit', as
 test('a trail that cannot be loaded says so', async () => {
   render('member', { [route]: failure(403, 'NO', 'x') });
   await screen.findByText("Your role doesn't include this");
+});
+
+test('an admin downloads the trail with the filters of the page, and nobody else can', async () => {
+  const names = catchDownloads();
+  goTo('/?kind=task');
+  const answers = {
+    [`${route}?kind=task`]: list([event(1)]),
+    'POST /orgs/halden/audit/export?kind=task': file('audit-trail-halden.csv', 1),
+  };
+  render('admin', answers);
+  fireEvent.click(await screen.findByRole('button', { name: 'Download as CSV' }));
+  await screen.findByText('Downloaded 1 change.');
+  expect(names).toEqual(['audit-trail-halden.csv']);
+  cleanup();
+
+  render('manager', answers);
+  await screen.findByRole('table');
+  expect(screen.queryByRole('button', { name: 'Download as CSV' })).toBeNull();
 });
