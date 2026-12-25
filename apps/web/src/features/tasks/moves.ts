@@ -34,7 +34,7 @@ export function useMoveTask() {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
-  const { mutate, isPending, variables, error } = useMutation({
+  const { mutate, mutateAsync, isPending, variables, error } = useMutation({
     mutationFn: ({ task, to }: { task: Task; to: TaskStatus }) =>
       call(tasks.changeStatus, {
         params: { org, id: task.id },
@@ -49,6 +49,8 @@ export function useMoveTask() {
   });
   return {
     move: mutate,
+    /** Also tells its caller how it went. */
+    moveAndWait: mutateAsync,
     moving: isPending ? variables.task.id : undefined,
     problem:
       error?.code === clash

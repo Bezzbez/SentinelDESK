@@ -73,8 +73,11 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 | CSS | Sign-in pages: the living picture, with a pause button (D36) |
 | CSS | Work pages: arriving pages, the menu marker, progress steps and hover colors, up to 200 ms |
 | Motion | Work pages, only for what CSS cannot do: cards of the task board glide to their new column |
+| Our own code | A card of the board that is being dragged (`features/tasks/card-drag.ts`). It uses `translate`, and Motion uses `transform` |
 
 Two tools never animate the same element. With reduced motion set, nothing moves by itself. Anything that keeps moving has a pause button. Without WebGL, on slow devices and with reduced motion, the landing page shows a picture of the same hall and downloads no 3D (D53).
+
+**Dragging.** A mouse drags at once, a finger after resting on the card for a third of a second, so that scrolling keeps working. Columns that take the card get a dashed edge and an arrow, the others fade and get a "no" sign. Escape, or letting go anywhere else, puts the card back. With reduced motion the card follows the pointer and nothing else moves: the page does not scroll along at its edges, and cards appear in place. Everything that can be dragged also has a menu.
 
 ## Accessibility
 WCAG 2.2 AA. Everything works by keyboard with visible focus. Forms have real labels, and errors sit next to the field and are announced. The map has the same content as a list.
