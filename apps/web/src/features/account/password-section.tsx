@@ -27,7 +27,7 @@ export function PasswordSection({ email }: { email: string }) {
   });
   return (
     <Section title="Password" about="Changing it signs you out on your other devices.">
-      <form method="post" noValidate onSubmit={submit} className="grid max-w-md gap-4">
+      <form method="post" noValidate onSubmit={submit} className="grid max-w-md grid-cols-1 gap-4">
         <CurrentPasswordField
           email={email}
           label="Current password"

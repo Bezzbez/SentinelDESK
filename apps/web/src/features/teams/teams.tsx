@@ -39,7 +39,7 @@ export function Teams() {
   const newButton = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PeopleHeader current="teams">
         {manages && (
           <Button ref={newButton} onClick={() => setCreating(true)}>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createPeople, enterCode, invite, linkFor, password, signIn } from './helpers';
+import { cutTextOf } from './helpers';
 
 const tag = `actions-${Date.now().toString(36)}`;
 const mail = (who: string) => `${who}-${tag}@halden.example`;
@@ -136,6 +137,7 @@ test('access can be taken away and given back', async ({ browser }) => {
 });
 
 test('work can be ended, put away and taken back', async ({ browser }) => {
+  let finding = '';
   test.setTimeout(180_000);
   const work = `${tag}-work`;
   const { problems, join, createOrganization } = createPeople(browser, 'Halden Endings');
@@ -208,6 +210,7 @@ test('work can be ended, put away and taken back', async ({ browser }) => {
     await dialog(page).getByLabel('Due date').fill(day(9));
     await dialog(page).getByRole('button', { name: 'Record the finding' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Old library' })).toBeVisible();
+    finding = new URL(page.url()).pathname;
     await press(page, 'Add evidence');
     await dialog(page).getByLabel('What it shows').fill('Version list');
     await dialog(page).getByLabel('Note').fill('Kept in the shared folder.');
@@ -223,32 +226,39 @@ test('work can be ended, put away and taken back', async ({ browser }) => {
     await expect(page.getByRole('button', { name: 'New finding' })).toHaveCount(0);
   });
 
+  const found = Object.entries({
+    '': 'Old library',
+    '/projects': 'Archive me',
+    '/tasks?owner=everyone': 'Clean the shelves',
+    '/findings': 'Old library',
+    [finding]: 'Two years old.',
+    '/findings/map': 'Old library',
+    '/findings/systems': 'Storefront',
+    '/findings/assessments': 'Spring check',
+    '/people': 'Member',
+    '/people/teams': 'Teams',
+    '/audit': 'Audit',
+    '/settings': 'Settings',
+  });
   await test.step('every page comes with its data, and without styles the policy refuses', async () => {
-    const found = Object.entries({
-      '': 'Old library',
-      '/projects': 'Archive me',
-      '/tasks': 'Clean the shelves',
-      '/tasks?view=board': 'Clean the shelves',
-      '/findings': 'Old library',
-      '/findings/1': 'Two years old.',
-      '/findings/map': 'Old library',
-      '/findings/systems': 'Storefront',
-      '/findings/assessments': 'Spring check',
-      '/people': 'Member',
-      '/people/teams': 'Teams',
-      '/audit': 'Audit',
-      '/settings': 'Settings',
-    });
-    await Promise.all(
-      found.map(async ([path, text]) => {
-        const answer = await page.request.get(`/o/${work}${path}`, {
-          headers: { 'Sec-Fetch-Dest': 'document' },
-        });
-        const html = await answer.text();
-        expect(html, path).toContain(text);
-        expect(html, path).not.toMatch(/<[a-z]+[^>]* style=/);
-      }),
-    );
+    // One after the other: the API answers only twenty requests of one person at once.
+    for (const [path, text] of found) {
+      const answer = await page.request.get(path.startsWith('/o/') ? path : `/o/${work}${path}`, {
+        headers: { 'Sec-Fetch-Dest': 'document' },
+      });
+      const html = await answer.text();
+      expect(html.includes(text), `${path} comes with "${text}"`).toBe(true);
+      expect(html, path).not.toMatch(/<[a-z]+[^>]* style=/);
+    }
+  });
+
+  await test.step('very large text fits on a phone on every page', async () => {
+    for (const path of [...found.map(([path]) => path), '/notifications', '/account']) {
+      await page.goto(/^\/(o\/|account)/.test(path) ? path : `/o/${work}${path}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(await cutTextOf(page, 390), path).toEqual([]);
+    }
   });
   expect(problems).toEqual([]);
 });

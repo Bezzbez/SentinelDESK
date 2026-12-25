@@ -15,7 +15,7 @@ export function Account() {
   if (!me.data) return <Loading what="Loading your account" />;
   const { user } = me.data;
   return (
-    <div className="grid max-w-3xl gap-6">
+    <div className="grid max-w-3xl grid-cols-1 gap-6">
       <div>
         <PageTitle>Your account</PageTitle>
         <p className="mt-1 text-soft wrap-anywhere">{user.email}</p>

@@ -29,8 +29,10 @@ export function Landing() {
             <SignIn look="quiet" />
           </header>
           <section className={cn('flex min-h-svh items-end pt-28 pb-20 beside:items-center', side)}>
-            <div className={cn('animate-rise grid max-w-130 gap-5', ground)}>
-              <h1 className="text-[clamp(2.125rem,4.3vw,3.375rem)] leading-[1.06]">
+            <div
+              className={cn('animate-rise grid max-w-130 grid-cols-[minmax(0,1fr)] gap-5', ground)}
+            >
+              <h1 className="text-[clamp(min(2.125rem,11vw),4.3vw,3.375rem)] leading-[1.06]">
                 Projects and security findings in one workspace
               </h1>
               <p className="max-w-[44ch] text-lg text-ink/85">
@@ -66,7 +68,7 @@ export function Landing() {
         <section className={cn('border-t border-line py-24 wide:py-32', side)}>
           <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 wide:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
             <div className="grid content-start gap-4">
-              <h2 className="text-[clamp(1.875rem,3.4vw,2.625rem)] leading-[1.1]">
+              <h2 className="text-[clamp(min(1.875rem,11vw),3.4vw,2.625rem)] leading-[1.1]">
                 What SentinelDesk won’t let anyone do
               </h2>
               <p className="max-w-[40ch] text-lg text-soft">
@@ -88,7 +90,7 @@ export function Landing() {
         <section className={cn('pb-24 wide:pb-32', side)}>
           <div className="lit mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded-xl px-6 py-10 sm:px-12">
             <div className="grid gap-2">
-              <h2 className="text-3xl">Open your workspace</h2>
+              <h2 className="text-[min(2rem,10vw)] leading-[1.15]">Open your workspace</h2>
               <p className="max-w-[52ch] text-soft">
                 Not a member yet? Ask an admin of your organization for an invitation.
               </p>
@@ -149,8 +151,8 @@ function Chapter({
       id={id}
       className={cn('flex min-h-svh items-end pt-24 pb-20 beside:items-center beside:pb-24', side)}
     >
-      <div className={cn('grid w-full max-w-125 gap-5', ground)}>
-        <h2 className="text-[clamp(1.875rem,3.4vw,2.625rem)] leading-[1.1]">{title}</h2>
+      <div className={cn('grid w-full max-w-125 grid-cols-[minmax(0,1fr)] gap-5', ground)}>
+        <h2 className="text-[clamp(min(1.875rem,11vw),3.4vw,2.625rem)] leading-[1.1]">{title}</h2>
         <p className="max-w-[44ch] text-lg text-ink/85">{children}</p>
         {panel}
       </div>

@@ -27,7 +27,7 @@ export function NameSection({ name }: { name: string }) {
   });
   return (
     <Section title="Your name" about="Shown to the people in your organizations.">
-      <form method="post" noValidate onSubmit={submit} className="grid max-w-md gap-4">
+      <form method="post" noValidate onSubmit={submit} className="grid max-w-md grid-cols-1 gap-4">
         <Field label="Name" error={errors.name?.message}>
           {(control) => <Input {...control} {...form.register('name')} autoComplete="name" />}
         </Field>

@@ -10,7 +10,7 @@ const day = (offset: number) =>
 test('people see what needs them, are told about it, and find out who did what', async ({
   browser,
 }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(210_000);
   const { problems, join, createOrganization } = createPeople(browser, 'Halden Today');
   await createOrganization(mail('pat'), tag, mail('mara'));
   const { page: mara } = await join(mail('mara'), 'Mara Lindqvist');
@@ -57,14 +57,19 @@ test('people see what needs them, are told about it, and find out who did what',
   ]);
   const bell = (name: string) =>
     jun.getByRole('link', { name, exact: true }).filter({ visible: true });
-  await bell('Notifications, 3 unread').click();
+  // The API looks every minute for what is late or due soon, so two reminders come on their own.
+  await expect(async () => {
+    await jun.reload();
+    await expect(bell('Notifications, 5 unread')).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 80_000 });
+  await bell('Notifications, 5 unread').click();
   await expect(jun.getByText('Tomas Adeyemi assigned this to you')).toHaveCount(3);
-  await jun.getByRole('link', { name: 'Revoke old sessions' }).click();
+  await jun.getByRole('link', { name: 'Revoke old sessions' }).first().click();
   await expect(jun.getByRole('heading', { level: 1, name: 'Revoke old sessions' })).toBeVisible();
-  await expect(bell('Notifications, 2 unread')).toBeVisible();
+  await expect(bell('Notifications, 4 unread')).toBeVisible();
   await jun.getByRole('button', { name: 'Start the task' }).click();
   await expect(jun.locator('[aria-current=step]')).toHaveText('In progress');
-  await bell('Notifications, 2 unread').click();
+  await bell('Notifications, 4 unread').click();
   await jun.getByRole('button', { name: 'Mark all as read' }).click();
   await expect(bell('Notifications')).toBeVisible();
 

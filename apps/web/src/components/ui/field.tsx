@@ -22,7 +22,7 @@ interface Props {
 export function Field({ label, hint, error, children }: Props) {
   const id = useId();
   return (
-    <div className="grid gap-1.5">
+    <div className="grid grid-cols-1 gap-1.5">
       <label htmlFor={id} className="font-medium">
         {label}
       </label>

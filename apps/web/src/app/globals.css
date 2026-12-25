@@ -56,6 +56,10 @@
   body {
     @apply bg-bg font-sans text-base text-ink antialiased;
   }
+  /* A word that is longer than its place, such as with a very large browser font, goes on below. */
+  main {
+    overflow-wrap: break-word;
+  }
   h1,
   h2 {
     @apply font-head font-semibold text-balance;

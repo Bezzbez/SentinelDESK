@@ -35,7 +35,7 @@ export function AppSection({ email }: { email: string }) {
       title="Authenticator app"
       about="Move it here when you get a new phone. The app you have now works until you finish."
     >
-      <div ref={area} tabIndex={-1} className="grid gap-5 outline-none">
+      <div ref={area} tabIndex={-1} className="grid grid-cols-1 gap-5 outline-none">
         {codes ? (
           <RecoveryCodes
             codes={codes}
@@ -126,7 +126,7 @@ function ConfirmNext({
     onDone: ({ recoveryCodes }) => onDone(recoveryCodes),
   });
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <h3 className="font-head text-xl font-semibold">2. Enter the code it shows</h3>
       <DoorForm onSubmit={submit} action="Use the new app" pending={pending} problem={problem}>
         <AppCodeField form={form} />

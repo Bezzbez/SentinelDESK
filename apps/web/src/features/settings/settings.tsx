@@ -24,7 +24,7 @@ export function Settings() {
   const { slug, role } = useOrganization();
   const organization = useQuery(organizationQuery(slug));
   return (
-    <div className="grid max-w-2xl gap-6">
+    <div className="grid max-w-2xl grid-cols-1 gap-6">
       <div>
         <PageTitle>Settings</PageTitle>
         <p className="mt-1 text-soft">The organization&apos;s name and time zone</p>
@@ -49,7 +49,7 @@ function ReadOrganization({ organization }: { organization: Organization }) {
   return (
     <section
       aria-label="Organization"
-      className="grid gap-4 rounded-xl border border-line bg-panel p-6"
+      className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-panel p-[min(1.5rem,6vw)]"
     >
       <dl className="grid gap-4">
         <Fact name="Name">{organization.name}</Fact>
@@ -94,7 +94,7 @@ function EditOrganization({ organization }: { organization: Organization }) {
       method="post"
       noValidate
       onSubmit={submit}
-      className="grid gap-5 rounded-xl border border-line bg-panel p-6"
+      className="grid grid-cols-1 gap-5 rounded-xl border border-line bg-panel p-[min(1.5rem,6vw)]"
     >
       <Field label="Name" error={errors.name?.message}>
         {(control) => <Input {...control} {...form.register('name')} autoComplete="organization" />}

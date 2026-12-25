@@ -231,7 +231,7 @@ function Group({ name, picture, figures }: GroupProps) {
               className="group flex min-h-11 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-line"
             >
               <span className="min-w-11 font-head text-xl font-semibold tabular-nums">{n}</span>{' '}
-              {what}
+              <span className="min-w-0">{what}</span>
               <ChevronRight
                 aria-hidden="true"
                 className="ml-auto size-4 shrink-0 text-soft transition duration-150 group-hover:translate-x-0.5 group-hover:text-blue"

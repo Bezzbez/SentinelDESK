@@ -81,8 +81,8 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
   const dialog = { finding, opener, onClose: () => setOpen(undefined) };
 
   return (
-    <div className="grid gap-6">
-      <header className="grid gap-3">
+    <div className="grid grid-cols-1 gap-6">
+      <header className="grid grid-cols-1 gap-3">
         <BackLink href={findingsPath(org)}>All findings</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="grid min-w-0 flex-[1_1_20rem] gap-2">
@@ -162,12 +162,15 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
       </section>
 
       {/* Phones read from top to bottom. Wide screens put the details and the history beside. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
-        <section aria-labelledby="details" className="grid content-start gap-4 lg:col-start-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
+        <section
+          aria-labelledby="details"
+          className="grid grid-cols-1 content-start gap-4 lg:col-start-2"
+        >
           <h2 id="details" className="text-xl">
             Details
           </h2>
-          <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
             <Fact name="Owner">
               <FindingOwner owner={finding.owner} />
             </Fact>
@@ -190,7 +193,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
             )}
           </dl>
         </section>
-        <div className="grid min-w-0 content-start gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <LongText id="description" title="Description" none="No description.">
             {finding.description}
           </LongText>

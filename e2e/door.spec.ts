@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { cutTextOf } from './helpers';
 
 test('the sign-in page moves, can be paused, and is still for people who want that', async ({
   page,
@@ -35,4 +36,14 @@ test('the sign-in page moves, can be paused, and is still for people who want th
   await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('sign-in-still.png') });
   expect(problems).toEqual([]);
+});
+
+test('very large text fits on the smallest phone before signing in', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of ['/', '/sign-in', '/forgot-password']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    for (const width of [320, 390])
+      expect(await cutTextOf(page, width), `${path} at ${width} px`).toEqual([]);
+  }
 });

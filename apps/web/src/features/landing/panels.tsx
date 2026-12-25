@@ -12,7 +12,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div data-panel>
       <SpotlightCard>
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
           <h3 className="font-medium">{title}</h3>
           <p className="shrink-0 text-xs text-soft">Sample data</p>
         </div>
@@ -48,9 +48,9 @@ export function WorkPanel() {
     <Panel title="Next tasks">
       <ul className="grid gap-3.5">
         {tasks.map(({ title, who, project, due }) => (
-          <li key={title} data-step className="flex items-center gap-3.5">
+          <li key={title} data-step className="flex flex-wrap items-center gap-x-3.5">
             <Avatar name={who} />
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-[1_1_9rem]">
               <span className="block font-medium">{title}</span>
               <span className="block text-sm text-soft">
                 {project}, {who}
@@ -94,10 +94,10 @@ export function ChainPanel() {
           <li
             key={kind}
             data-step
-            className="relative flex items-center gap-4 leading-snug not-first:before:absolute not-first:before:-top-2.5 not-first:before:left-7 not-first:before:h-2 not-first:before:border-l-2 not-first:before:border-blue/60"
+            className="relative flex flex-wrap items-center gap-x-4 leading-snug not-first:before:absolute not-first:before:-top-2.5 not-first:before:left-7 not-first:before:h-2 not-first:before:border-l-2 not-first:before:border-blue/60"
           >
             <GlassIcon shape={shape} className={color} />
-            <span>
+            <span className="min-w-0 flex-[1_1_9rem]">
               <span className="block text-sm text-soft">{kind}</span>
               <span className="block font-medium">{name}</span>
             </span>
@@ -136,7 +136,7 @@ function Span({
 }) {
   return (
     <div>
-      <dt className="flex items-center justify-between gap-3 text-sm text-soft">
+      <dt className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-soft">
         {name}
         {severity && <SeverityName severity={severity} />}
       </dt>
@@ -171,11 +171,11 @@ export function ProofPanel() {
     <Panel title="Reports readable across organizations">
       <ol className="grid gap-4">
         {proof.map(({ Icon, what, more }) => (
-          <li key={what} data-step className="flex items-start gap-3">
+          <li key={what} data-step className="flex flex-wrap items-start gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-full border border-field bg-navy">
               <Icon aria-hidden="true" className="size-4 text-blue" />
             </span>
-            <span className="leading-snug">
+            <span className="min-w-0 flex-[1_1_9rem] leading-snug">
               <span className="block font-medium">{what}</span>
               <span className="block text-sm text-soft">{more}</span>
             </span>

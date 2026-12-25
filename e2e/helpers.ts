@@ -219,6 +219,43 @@ export async function checkLayout(page: Page, name: string, info: TestInfo) {
   await page.setViewportSize({ width: 1366, height: 768 });
 }
 
+/** Text that cannot be read to its end on a small phone, for someone who needs letters twice as large. */
+export async function cutTextOf(page: Page, width = 320) {
+  await page.setViewportSize({ width, height: 700 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  const cut = await page.evaluate(() => {
+    const clips = (element: Element) => /hidden|clip/.test(getComputedStyle(element).overflowX);
+    const scrolls = (element: Element) => /auto|scroll/.test(getComputedStyle(element).overflowX);
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      if (!text.textContent!.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const { right, width } = range.getBoundingClientRect();
+      let edge = innerWidth;
+      let box = text.parentElement;
+      // Text for screen readers only is in a box of one pixel. A table may scroll by itself, and a name may end in dots.
+      const inFull = (at: Element) =>
+        scrolls(at) ||
+        at.clientWidth <= 1 ||
+        getComputedStyle(at).textOverflow === 'ellipsis' ||
+        // Only for screen readers, until it has the focus.
+        getComputedStyle(at).clipPath !== 'none';
+      while (box && !inFull(box)) {
+        if (clips(box)) edge = Math.min(edge, box.getBoundingClientRect().right);
+        box = box.parentElement;
+      }
+      if (!box && width && right > edge + 1) found.push(text.textContent!.trim().slice(0, 40));
+    }
+    return found;
+  });
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+  return extra > 0 ? [`scrolls sideways by ${extra} px`, ...cut] : cut;
+}
+
 /** Words that survive in the built files of three.js, GSAP and Lenis. */
 export const heavy = /WebGLRenderer|ScrollTrigger|lenis-smooth|_gsap/;
 

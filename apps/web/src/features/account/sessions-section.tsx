@@ -48,7 +48,7 @@ function SessionList({ sessions, email }: { sessions: Session[]; email: string }
 
   return (
     <>
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {sessions.map((session) => (
           <li
             key={session.id}

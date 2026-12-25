@@ -69,7 +69,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
     <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0">
       <a
         href="#content"
-        className="sr-only z-30 rounded-lg bg-ink px-4 py-3 font-semibold text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-30 rounded-lg bg-ink px-4 py-3 font-semibold text-bg focus:not-sr-only focus:fixed focus:inset-x-3 focus:top-3 focus:w-fit"
       >
         Skip to the content
       </a>

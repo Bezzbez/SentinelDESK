@@ -11,9 +11,9 @@ export function Section({ title, about, children }: Props) {
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-4 rounded-xl border border-line bg-panel p-5 sm:p-6"
+      className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-panel p-[min(1.25rem,6vw)] sm:p-6"
     >
-      <div className="grid gap-1">
+      <div className="grid grid-cols-1 gap-1">
         <h2 id={id} className="text-xl">
           {title}
         </h2>
