@@ -1,6 +1,6 @@
 'use client';
 
-import { AssessmentStatus } from '@sentineldesk/contracts';
+import { AssessmentSort, AssessmentStatus } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -9,11 +9,13 @@ import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
+import { AboveTable, SortSelect } from '@/components/sort-select';
 import { Button } from '@/components/ui/button';
 import { Filter, Select } from '@/components/ui/field';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { dayText } from '@/lib/days';
 import { assessmentPath } from '@/lib/paths';
+import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { useAddress } from '@/lib/use-address';
 import { assessmentStatusName, count } from '@/lib/words';
 import { FindingsHeader } from '../findings/findings-header';
@@ -21,13 +23,27 @@ import { assessmentsQuery } from '../findings/queries';
 import { useOrganization } from '../shell/organization';
 import { NewAssessmentDialog } from './new-assessment-dialog';
 
+const Sort = AssessmentSort.catch('-startsOn');
+const sortWords: Record<AssessmentSort, string> = {
+  '-startsOn': 'Latest start',
+  startsOn: 'Earliest start',
+  name: 'Name, A to Z',
+  '-name': 'Name, Z to A',
+};
+
 export function Assessments() {
   const { slug: org, role } = useOrganization();
   const manages = role !== 'member';
   const [address, change] = useAddress();
   const status = AssessmentStatus.safeParse(address.get('status')).data;
+  const sort = Sort.parse(address.get('sort'));
+  const sorting: Sorting<AssessmentSort> = {
+    sort,
+    words: sortWords,
+    onSort: (next) => change({ sort: next === '-startsOn' ? '' : next }),
+  };
   const query = useInfiniteQuery({
-    ...assessmentsQuery(org, { status }),
+    ...assessmentsQuery(org, { status, sort: sort === '-startsOn' ? undefined : sort }),
     placeholderData: keepPreviousData,
   });
   const [creating, setCreating] = useState(false);
@@ -47,26 +63,37 @@ export function Assessments() {
       {found ? (
         <div className="grid grid-cols-1 gap-4">
           {(found.length > 0 || status) && (
-            <Filter name="Status">
-              <Select
-                aria-label="Status"
-                value={status ?? ''}
-                onChange={(event) => change({ status: event.target.value })}
-              >
-                <option value="">Every status</option>
-                {AssessmentStatus.options.map((one) => (
-                  <option key={one} value={one}>
-                    {assessmentStatusName[one]}
-                  </option>
-                ))}
-              </Select>
-            </Filter>
+            <AboveTable>
+              <div className="flex flex-wrap items-end gap-3">
+                <Filter name="Status">
+                  <Select
+                    aria-label="Status"
+                    value={status ?? ''}
+                    onChange={(event) => change({ status: event.target.value })}
+                  >
+                    <option value="">Every status</option>
+                    {AssessmentStatus.options.map((one) => (
+                      <option key={one} value={one}>
+                        {assessmentStatusName[one]}
+                      </option>
+                    ))}
+                  </Select>
+                </Filter>
+                <SortSelect {...sorting} />
+              </div>
+            </AboveTable>
           )}
           {found.length ? (
             <>
               <Table
                 label="Assessments"
-                columns={['Assessment', 'Status', 'Dates', 'Systems', 'Open findings']}
+                columns={[
+                  sortedColumn('Assessment', 'name', sorting),
+                  'Status',
+                  sortedColumn('Dates', 'startsOn', sorting),
+                  'Systems',
+                  'Open findings',
+                ]}
               >
                 {found.map((one) => (
                   <Row key={one.id}>

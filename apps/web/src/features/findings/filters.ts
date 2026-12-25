@@ -1,4 +1,4 @@
-import { FindingStatus, Id, longText, Severity, Slug } from '@sentineldesk/contracts';
+import { FindingSort, FindingStatus, Id, longText, Severity, Slug } from '@sentineldesk/contracts';
 import { z } from 'zod';
 import { addressOf } from '@/lib/address';
 import type { FindingQuery } from './queries';
@@ -13,6 +13,7 @@ const Filters = z.object({
   plan: z.enum(['any', 'none', 'conflict']).catch('any'),
   /** Empty for all of them, because every word could be the address of a project. */
   project: z.union([z.literal(''), Slug]).catch(''),
+  sort: FindingSort.catch('-severity'),
 });
 export type Filters = z.infer<typeof Filters>;
 
@@ -23,8 +24,19 @@ export const readFilters = (params: URLSearchParams): Filters =>
 
 export const toAddress = (filters: Filters) => addressOf(filters, startFilters);
 
+export const sortWords: Record<FindingSort, string> = {
+  '-severity': 'Most severe',
+  severity: 'Least severe',
+  dueOn: 'Due first',
+  '-dueOn': 'Due last',
+  owner: 'Owner, A to Z',
+  '-owner': 'Owner, Z to A',
+  title: 'Title, A to Z',
+  '-title': 'Title, Z to A',
+};
+
 export const toQuery = (filters: Filters): FindingQuery => {
-  const { search, severity, owner, status, plan, project } = filters;
+  const { search, severity, owner, status, plan, project, sort } = filters;
   return {
     search: search || undefined,
     severity: severity === 'any' ? undefined : severity,
@@ -34,5 +46,6 @@ export const toQuery = (filters: Filters): FindingQuery => {
     unplanned: plan === 'none' ? 'true' : undefined,
     conflict: plan === 'conflict' ? 'true' : undefined,
     project: project || undefined,
+    sort: sort === startFilters.sort ? undefined : sort,
   };
 };

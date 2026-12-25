@@ -75,10 +75,14 @@ A finding connects an assessment and a project, and its reader may see only one 
 | Extend a due date, lower a severity below Critical | yes, not own | yes, not own | no |
 | Lower a severity from Critical | yes, not own | no | no |
 | Open or print a report | yes | participant | no |
+| Download tasks or findings as a file | what they see | what they see | what they see |
+| Download the audit trail as a file | yes | no | no |
 
 "Not own" also excludes anyone who owned the finding since it was last opened.
 
 Someone can leave once nobody would miss them: the active projects they lead, their unfinished tasks in active projects and their open findings need a new owner first. The answer names only what they can see.
+
+Lists are sorted only by what the reader sees in them. Sorting people by their last sign-in is for admins and managers, and suspended people come last there, because their time is not shown. A file never holds more than the page it comes from, and leaves out evidence and the notes of retests.
 
 Whoever holds a working invitation link sees the organization's name and the names and emails of its active admins, before joining.
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { AccountStatus, longText, roles } from '@sentineldesk/contracts';
+import { AccountStatus, longText, MemberSort, roles } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -8,9 +8,11 @@ import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { NoMatch } from '@/components/no-match';
+import { AboveTable, SortSelect } from '@/components/sort-select';
 import { Filter, Input, Select } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
+import type { Sorting } from '@/lib/sorting';
 import { useAddress } from '@/lib/use-address';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
@@ -20,6 +22,18 @@ import { MembersTable } from './members-table';
 import { membersQuery } from './queries';
 
 const Status = AccountStatus.or(z.literal('all')).catch('all');
+const Sort = MemberSort.catch('name');
+const wordsForMembers = {
+  name: 'Name, A to Z',
+  '-name': 'Name, Z to A',
+  role: 'Admins first',
+  '-role': 'Members first',
+};
+const sortWords: Record<MemberSort, string> = {
+  ...wordsForMembers,
+  '-lastSeen': 'Latest sign-in',
+  lastSeen: 'Oldest sign-in',
+};
 
 export function Members() {
   const { slug: org, role: myRole } = useOrganization();
@@ -36,11 +50,21 @@ export function Members() {
   const withStatus = myRole !== 'member';
   const status = withStatus ? Status.parse(address.get('status')) : 'all';
 
+  // Nor do they learn when anyone signed in.
+  const asked = Sort.parse(address.get('sort'));
+  const sort = !withStatus && asked.endsWith('lastSeen') ? 'name' : asked;
+  const sorting: Sorting<MemberSort> = {
+    sort,
+    words: sortWords,
+    onSort: (next) => change({ sort: next === 'name' ? '' : next }),
+  };
+
   const members = useInfiniteQuery({
     ...membersQuery(org, {
       search: search || undefined,
       role: role === 'all' ? undefined : role,
       status: status === 'all' ? undefined : status,
+      sort: sort === 'name' ? undefined : sort,
     }),
     placeholderData: keepPreviousData,
   });
@@ -57,50 +81,55 @@ export function Members() {
 
   return (
     <section aria-label="Members" className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <Input
-          type="search"
-          value={text}
-          maxLength={120}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Search people"
-          aria-label="Search people"
-          className="max-w-100 flex-[1_1_15rem]"
-        />
-        <Filter name="Role">
-          <Select
-            value={role}
-            onChange={({ target: { value } }) => change({ role: value === 'all' ? '' : value })}
-            aria-label="Role"
-          >
-            <option value="all">All roles</option>
-            {roles.map((name) => (
-              <option key={name} value={name}>
-                {roleName[name]}
-              </option>
-            ))}
-          </Select>
-        </Filter>
-        {withStatus && (
-          <Filter name="Status">
+      <AboveTable>
+        <div className="flex flex-wrap items-end gap-3">
+          <Input
+            type="search"
+            value={text}
+            maxLength={120}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Search people"
+            aria-label="Search people"
+            className="max-w-100 flex-[1_1_15rem]"
+          />
+          <Filter name="Role">
             <Select
-              value={status}
-              onChange={({ target: { value } }) => change({ status: value === 'all' ? '' : value })}
-              aria-label="Status"
+              value={role}
+              onChange={({ target: { value } }) => change({ role: value === 'all' ? '' : value })}
+              aria-label="Role"
             >
-              <option value="all">Every status</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
+              <option value="all">All roles</option>
+              {roles.map((name) => (
+                <option key={name} value={name}>
+                  {roleName[name]}
+                </option>
+              ))}
             </Select>
           </Filter>
-        )}
-        <p role="status" className="text-sm text-soft">
-          {members.isPlaceholderData
-            ? 'Loading people'
-            : found &&
-              (members.hasNextPage ? 'First ' : '') + count(found.length, 'person', 'people')}
-        </p>
-      </div>
+          {withStatus && (
+            <Filter name="Status">
+              <Select
+                value={status}
+                onChange={({ target: { value } }) =>
+                  change({ status: value === 'all' ? '' : value })
+                }
+                aria-label="Status"
+              >
+                <option value="all">Every status</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </Select>
+            </Filter>
+          )}
+          <SortSelect {...sorting} words={withStatus ? sortWords : wordsForMembers} />
+          <p role="status" className="text-sm text-soft">
+            {members.isPlaceholderData
+              ? 'Loading people'
+              : found &&
+                (members.hasNextPage ? 'First ' : '') + count(found.length, 'person', 'people')}
+          </p>
+        </div>
+      </AboveTable>
 
       {found ? (
         <div
@@ -113,6 +142,7 @@ export function Members() {
             <>
               <MembersTable
                 members={found}
+                sorting={sorting}
                 onAction={(member, action, trigger) => {
                   opener.current = trigger;
                   setOpen({ id: member.id, action });

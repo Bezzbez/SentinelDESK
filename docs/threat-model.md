@@ -72,8 +72,12 @@ M = milestone where the test must pass.
 | T46 | The form for a new address tells who has an account, or sends mail to strangers | The same answer and no mail for a taken address; five requests an hour | `change-account.test.ts`, "is taken" and "five addresses" | V6.3.8, V2.4.1 | 6 |
 | T47 | Error reports of the pages carry private text, or flood the log | Only kind, page pattern and script place pass the contract; 20 an hour for each network | `problems.test.ts`; `e2e/care.spec.ts` | V16.2.5, V2.4.1 | 6 |
 | T48 | A link to sign in sends someone to another site afterwards | The wanted page is kept in the tab, not in the address, and only pages of the person's own organizations are opened | `kept-place.test.ts`; `e2e/care.spec.ts` | none | 6 |
+| T49 | A title runs as a formula when someone opens a downloaded file | An apostrophe in front of whatever a spreadsheet would run, also behind the separators of other countries | `csv.test.ts`, "one cell"; `export.test.ts`, "runs nothing" | V1.2.10 | 6 |
+| T50 | Someone takes all findings or the whole audit trail with them | Only what the page shows them, the audit trail only for admins, 20 files an hour, and an event with the number of rows before the file is sent | `export.test.ts`, "who may download what" and "what is written down" | V8.2.2, V16.2.1 | 6 |
+| T51 | The order of a list or a made up cursor tells about something hidden | Lists are sorted only by what their rows show; people by last sign-in only for those who see it, and suspended people last | `sorting.test.ts`, "what the reader cannot see" and "people" | V8.2.3 | 6 |
 
 ## Known limits
+- A downloaded file is out of the app's hands. The audit trail says who took how many findings and when, but not which filters were set. Downloads of tasks are not recorded.
 - An organization with one person cannot close findings, because nobody else can retest or decide.
 - The notes of a retest are shown to everyone who sees the finding. Someone who writes the attack or a password there shares it with the whole project.
 - Whoever may see evidence and is a manager can remove it, also after the finding is closed. The history shows that it happened, but not what was removed. The link of a retest itself can never be removed.

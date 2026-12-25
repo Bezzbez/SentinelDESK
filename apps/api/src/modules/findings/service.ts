@@ -13,9 +13,9 @@ import {
 } from '@sentineldesk/contracts';
 import { addDays, fromDay, toDay } from '../../core/dates';
 import { conflict, invalid, notAllowed, notFound, stale } from '../../core/errors';
-import { fromCursor, toPage } from '../../core/paging';
+import { toPage } from '../../core/paging';
 import { can } from '../../core/permissions';
-import { placeOf, toPlace } from '../../core/place';
+import { placeOf, toPlace, unusable } from '../../core/place';
 import { presentEvents } from '../audit/present';
 import {
   type Context,
@@ -84,22 +84,21 @@ const requireOpen = ({ finding }: OpenFinding) => {
 
 export async function listFindings(
   c: Context,
-  { cursor, limit, owner, ...filters }: QueryOf<typeof findings.list>,
+  { cursor, limit, sort, owner, ...filters }: QueryOf<typeof findings.list>,
 ): Promise<ResponseOf<typeof findings.list>> {
+  const order = repo.findingOrder(sort);
+  const place = order.toPlace(cursor);
   const caller = await currentCaller(c);
-  let after: repo.Place | null = null;
-  const values = fromCursor(cursor, 1);
-  if (values) {
-    const { data: number } = FindingNumber.safeParse(values[0]);
-    // One the caller cannot see gets the same answer: its place would tell its severity.
-    after =
-      number === undefined
-        ? null
-        : await c.tenant.finding.findFirst({
-            where: { organizationId: c.organization.id, number, ...findingsVisibleTo(caller) },
-            select: { severity: true, dueOn: true, number: true },
-          });
-    if (!after) throw invalid('This page link is not valid. Start again from the first page.');
+  if (place) {
+    // The number is always the last value. A link from someone who sees more is of no use here.
+    const { data: number } = FindingNumber.safeParse(place.at(-1));
+    const visible =
+      number !== undefined &&
+      (await c.tenant.finding.findFirst({
+        where: { organizationId: c.organization.id, number, ...findingsVisibleTo(caller) },
+        select: { id: true },
+      }));
+    if (!visible) throw unusable();
   }
   const rows = await repo.listFindings(
     c.tenant,
@@ -107,9 +106,10 @@ export async function listFindings(
     caller,
     { ...filters, ownerId: owner === 'me' ? caller.id : owner },
     limit + 1,
-    after,
+    order,
+    place,
   );
-  const { page, next } = toPage(rows, limit, (row) => [String(row.number)]);
+  const { page, next } = toPage(rows, limit, order.placeOf);
   return { findings: await presentFindings(c, caller, page, await today(c)), next };
 }
 

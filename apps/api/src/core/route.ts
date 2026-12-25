@@ -10,6 +10,7 @@ import type {
 import type { Database, TenantDb } from '@sentineldesk/database';
 import type { Logger } from 'pino';
 import type { Config } from './config';
+import type { CsvFile } from './csv';
 import type { Limits } from './limits';
 import type { SendMail } from './mail';
 import type { Permission } from './permissions';
@@ -64,7 +65,10 @@ export interface Base<E> extends Deps {
 export interface WithSession<E> extends Base<E> {
   session: CurrentSession;
 }
-/** Everything here happens in one transaction limited to one organization. */
+/**
+ * Everything here happens in one transaction limited to one organization. For a file it can only
+ * read, all of it from one moment. The events of `audit` are then saved before the file is sent.
+ */
 export interface InOrganization<E> extends WithSession<E> {
   tenant: TenantDb;
   organization: { id: string; slug: string; name: string };
@@ -87,7 +91,11 @@ type Context<E, A extends Access> = A extends 'public'
     ? InOrganization<E>
     : WithSession<E>;
 
-type Result<E> = E extends { response: unknown } ? ResponseOf<E> : void;
+type Result<E> = E extends { file: 'csv' }
+  ? CsvFile
+  : E extends { response: unknown }
+    ? ResponseOf<E>
+    : void;
 
 export interface Route {
   endpoint: Endpoint;

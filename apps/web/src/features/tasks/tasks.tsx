@@ -1,7 +1,9 @@
 'use client';
 
+import { tasks as tasksApi } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
+import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
@@ -9,10 +11,11 @@ import { Loading } from '@/components/loading';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
 import { Button } from '@/components/ui/button';
-import { count } from '@/lib/words';
+import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
-import { readFilters, startFilters, toAddress, toQuery, type Filters } from './filters';
+import { readFilters, sortWords, startFilters, toAddress, toQuery, type Filters } from './filters';
 import { tasksQuery } from './queries';
 import { TaskFilters } from './task-filters';
 import { TaskTable } from './task-table';
@@ -21,8 +24,9 @@ import { TaskTable } from './task-table';
 export function Tasks() {
   const { slug: org } = useOrganization();
   const filters = readFilters(useSearchParams());
+  const query = toQuery(filters);
   const tasks = useInfiniteQuery({
-    ...tasksQuery(org, toQuery(filters)),
+    ...tasksQuery(org, query),
     placeholderData: keepPreviousData,
   });
   const found = tasks.data;
@@ -36,11 +40,18 @@ export function Tasks() {
       <PageTitle>Tasks</PageTitle>
       <div className="grid grid-cols-1 gap-4">
         <TaskFilters filters={filters} onChange={change} />
-        <p role="status" className="text-sm text-soft">
-          {tasks.isPlaceholderData
-            ? 'Loading tasks'
-            : found && (tasks.hasNextPage ? 'First ' : '') + count(found.length, 'task')}
-        </p>
+        <Download
+          query={query}
+          what="task"
+          hidden={!found?.length}
+          get={(shown) => download(tasksApi.export, { params: { org }, query: shown })}
+        >
+          <p role="status" className="text-sm text-soft">
+            {tasks.isPlaceholderData
+              ? 'Loading tasks'
+              : found && (tasks.hasNextPage ? 'First ' : '') + count(found.length, 'task')}
+          </p>
+        </Download>
         {found ? (
           <div
             className={cn(
@@ -50,19 +61,27 @@ export function Tasks() {
           >
             {found.length ? (
               <>
-                <TaskTable tasks={found} withProject />
+                <TaskTable
+                  tasks={found}
+                  withProject
+                  sorting={{
+                    sort: filters.sort,
+                    words: sortWords,
+                    onSort: (sort) => change({ sort }),
+                  }}
+                />
                 <LoadMore
                   query={tasks}
                   action="Show more tasks"
                   end={`All ${count(found.length, 'task')} are shown.`}
                 />
               </>
-            ) : toAddress(filters) ? (
+            ) : toAddress({ ...filters, sort: startFilters.sort }) ? (
               <NoMatch
                 title="No matching tasks"
                 advice="Try another title or fewer filters."
                 action="Show my unfinished tasks"
-                onClear={() => show(startFilters)}
+                onClear={() => show({ ...startFilters, sort: filters.sort })}
               />
             ) : (
               <Empty

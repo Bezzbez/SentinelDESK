@@ -1,11 +1,15 @@
-import type { Role } from '@sentineldesk/contracts';
+import { type MemberSort, type Role, roles } from '@sentineldesk/contracts';
+import { type AccountStatus, Prisma, saveAuditEvent, type TenantDb } from '@sentineldesk/database';
 import {
-  type AccountStatus,
-  type Prisma,
-  saveAuditEvent,
-  type TenantDb,
-} from '@sentineldesk/database';
-import type { NamePlace, Place } from '../../core/place';
+  byId,
+  byRank,
+  byText,
+  type Column,
+  type Direction,
+  directionOf,
+  orderOf,
+} from '../../core/order';
+import type { Place } from '../../core/place';
 import type { AuditEntry } from '../../core/route';
 import { contains, wordsOf } from '../../core/search';
 
@@ -49,41 +53,123 @@ interface MemberFilters {
   details: boolean;
 }
 
+const matching = (
+  organizationId: string,
+  { search, role, status, details }: MemberFilters,
+): Prisma.MembershipWhereInput => ({
+  organizationId,
+  leftAt: null,
+  ...(role && { role }),
+  AND: [
+    // Without the details both filters still work, but never tell more than the list does.
+    details ? {} : { status: 'active' },
+    status ? { status } : {},
+    ...wordsOf(search).map((word) => ({
+      user: details
+        ? { OR: [{ name: contains(word) }, { email: contains(word) }] }
+        : { name: contains(word) },
+    })),
+  ],
+});
+
+type InOrder = Pick<MemberRow, 'id' | 'role'> & { user: { name: string } };
+type MemberColumn = Column<
+  InOrder,
+  Prisma.MembershipWhereInput,
+  Prisma.MembershipOrderByWithRelationInput
+>;
+const columns: Record<'name' | 'role' | 'id', MemberColumn> = {
+  name: byText(
+    ({ user }) => user.name,
+    (is) => ({ user: { name: is } }),
+    (name) => ({ user: { name } }),
+  ),
+  role: byRank(
+    roles,
+    (member) => member.role,
+    (is) => ({ role: is }),
+    (role) => ({ role }),
+  ),
+  id: byId(
+    (member) => member.id,
+    (is) => ({ id: is }),
+    (id) => ({ id }),
+  ),
+};
+
+/** Of equal ones, the names are in order. */
+export function memberOrder(sort: Exclude<MemberSort, 'lastSeen' | '-lastSeen'>) {
+  const [key, direction] = directionOf(sort);
+  return orderOf<InOrder, Prisma.MembershipWhereInput, Prisma.MembershipOrderByWithRelationInput>([
+    [columns[key], direction],
+    ...(key === 'name' ? [] : ([[columns.name, 'asc']] as [MemberColumn, 'asc'][])),
+    [columns.id, 'asc'],
+  ]);
+}
+
 export const listMembers = (
   db: TenantDb,
   organizationId: string,
-  { search, role, status, details }: MemberFilters,
+  filters: MemberFilters,
   take: number,
-  after: NamePlace | null,
+  order: ReturnType<typeof memberOrder>,
+  place: string[] | null,
 ) =>
   db.membership.findMany({
-    where: {
-      organizationId,
-      leftAt: null,
-      ...(role && { role }),
-      AND: [
-        // Without the details both filters still work, but never tell more than the list does.
-        details ? {} : { status: 'active' },
-        status ? { status } : {},
-        ...wordsOf(search).map((word) => ({
-          user: details
-            ? { OR: [{ name: contains(word) }, { email: contains(word) }] }
-            : { name: contains(word) },
-        })),
-        after
-          ? {
-              OR: [
-                { user: { name: { gt: after.name } } },
-                { user: { name: after.name }, id: { gt: after.id } },
-              ],
-            }
-          : {},
-      ],
-    },
+    where: { AND: [matching(organizationId, filters), order.after(place)] },
     include: person,
-    orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+    orderBy: order.orderBy,
     take,
   });
+
+/** Null for someone who never signed in, and for suspended people, whose last time is not shown. */
+export interface SeenPlace {
+  seen: Date | null;
+  name: string;
+  id: string;
+}
+
+/**
+ * The same people by their last sign-in, which is worked out from their sessions. Those without one
+ * come last, so that nobody can tell from their place when a suspended person was here.
+ */
+export async function listMembersBySeen(
+  db: TenantDb,
+  organizationId: string,
+  filters: MemberFilters,
+  take: number,
+  direction: Direction,
+  after: SeenPlace | null,
+): Promise<MemberRow[]> {
+  const found = await db.membership.findMany({
+    where: matching(organizationId, filters),
+    select: { id: true },
+  });
+  const [way, beyond] =
+    direction === 'asc' ? [Prisma.sql`asc`, Prisma.sql`>`] : [Prisma.sql`desc`, Prisma.sql`<`];
+  const seen = after?.seen ? Prisma.sql`${after.seen.toISOString()}::timestamptz` : null;
+  const later = after && Prisma.sql`(u.name, m.id) > (${after.name}, ${after.id}::uuid)`;
+  const rest = !after
+    ? Prisma.sql`true`
+    : seen
+      ? Prisma.sql`(s.seen ${beyond} ${seen} or s.seen is null or (s.seen = ${seen} and ${later}))`
+      : Prisma.sql`(s.seen is null and ${later})`;
+  const ordered = await db.$queryRaw<{ id: string }[]>`
+    select m.id from membership m
+      join "user" u on u.id = m.user_id
+      left join lateral (
+        select max(last_used_at) as seen from session
+        where user_id = m.user_id and m.status = 'active') s on true
+    where m.organization_id = ${organizationId}::uuid
+      and m.id = any(${found.map(({ id }) => id)}::uuid[]) and ${rest}
+    order by s.seen ${way} nulls last, u.name, m.id
+    limit ${take}`;
+  const rows = await db.membership.findMany({
+    where: { organizationId, id: { in: ordered.map(({ id }) => id) } },
+    include: person,
+  });
+  return ordered.flatMap(({ id }) => rows.find((row) => row.id === id) ?? []);
+}
 
 /** Nothing for someone who left: the organization cannot change them or bring them back. */
 export const findMember = (db: TenantDb, organizationId: string, id: string) =>

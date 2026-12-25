@@ -1,5 +1,6 @@
 import {
   ApiError,
+  fileHeaders,
   type BodyInput,
   type Endpoint,
   type ParamsInput,
@@ -23,6 +24,8 @@ export class ApiFailure extends Error {
 }
 
 const timeLimit = 20_000;
+/** The API needs up to 25 seconds to make a file, and then it has to arrive. */
+const fileTimeLimit = 120_000;
 
 const unreachable = () =>
   new ApiFailure(
@@ -51,10 +54,41 @@ export function call<E extends Endpoint>(endpoint: E, ...args: Args<E>): Promise
   return send(endpoint, input) as Promise<ResponseOf<E>>;
 }
 
-async function send(
-  endpoint: Endpoint,
-  input: { params?: unknown; query?: unknown; body?: unknown },
-) {
+export interface Download {
+  file: Blob;
+  name: string;
+  rows: number;
+  /** There were more rows than fit in one file. */
+  cut: boolean;
+}
+
+/** For endpoints that answer with a file. Fails like `call`, also when only a part arrives. */
+export async function download<E extends Endpoint & { file: string }>(
+  endpoint: E,
+  input: Input<E>,
+): Promise<Download> {
+  const answer = await ask(endpoint, input, fileTimeLimit);
+  const name = /filename="([\w.-]+)"/.exec(answer.headers.get('Content-Disposition') ?? '')?.[1];
+  const rows = Number(answer.headers.get(fileHeaders.rows) ?? NaN);
+  if (!name || !Number.isInteger(rows)) throw unexpected(answer.status);
+  const file = await answer.blob().catch(() => {
+    throw unreachable();
+  });
+  return { file, name, rows, cut: answer.headers.has(fileHeaders.cut) };
+}
+
+type Values = { params?: unknown; query?: unknown; body?: unknown };
+
+async function send(endpoint: Endpoint, input: Values) {
+  const answer = await ask(endpoint, input, timeLimit);
+  if (!endpoint.response) return undefined;
+  const result = endpoint.response.safeParse(await readJson(answer));
+  if (!result.success) throw unexpected(answer.status);
+  return result.data;
+}
+
+/** The answer to a request that worked, still unread. */
+async function ask(endpoint: Endpoint, input: Values, limit: number) {
   const writes = endpoint.method !== 'GET';
   const url = `/api/v1${fillPath(endpoint, input.params)}${search(input.query)}`;
 
@@ -69,17 +103,14 @@ async function send(
       },
       ...(writes && { body: JSON.stringify(input.body ?? {}) }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(timeLimit),
+      signal: AbortSignal.timeout(limit),
     });
   } catch {
     throw unreachable();
   }
 
   if (!answer.ok) throw await readFailure(answer);
-  if (!endpoint.response) return undefined;
-  const result = endpoint.response.safeParse(await readJson(answer));
-  if (!result.success) throw unexpected(answer.status);
-  return result.data;
+  return answer;
 }
 
 /** Checked first, so that an address typed by hand can never reach a different route. */

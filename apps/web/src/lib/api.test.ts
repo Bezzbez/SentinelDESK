@@ -1,6 +1,6 @@
 import { auth, me, organizations, tasks } from '@sentineldesk/contracts';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { ApiFailure, call } from './api';
+import { ApiFailure, call, download } from './api';
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -92,4 +92,40 @@ test('no connection, a proxy error and an unknown answer each get clear words', 
 
   fetchMock.mockResolvedValueOnce(answer(200, { surprise: true }));
   await expect(call(me.get)).rejects.toMatchObject({ code: 'UNEXPECTED' });
+});
+
+const file = (headers: Record<string, string>) =>
+  new Response('\uFEFFTask\r\nÅsa\r\n', { status: 200, headers });
+
+test('a file keeps its bytes and its name, and tells how many rows it has', async () => {
+  const headers = { 'Content-Disposition': 'attachment; filename="tasks-halden.csv"' };
+  fetchMock.mockResolvedValueOnce(file({ ...headers, 'X-Row-Count': '1' }));
+  const input = { params: { org: 'halden' }, query: { sort: '-title', owner: 'me' } } as const;
+  const { file: made, ...about } = await download(tasks.export, input);
+  expect(about).toEqual({ name: 'tasks-halden.csv', rows: 1, cut: false });
+  expect([...new Uint8Array(await made.arrayBuffer())].slice(0, 3)).toEqual([0xef, 0xbb, 0xbf]);
+  expect(sent().url).toMatch(/^\/api\/v1\/orgs\/halden\/tasks\/export\?/);
+  expect(sent().init?.method).toBe('POST');
+
+  fetchMock.mockResolvedValueOnce(
+    file({ ...headers, 'X-Row-Count': '10000', 'X-Rows-Left-Out': 'yes' }),
+  );
+  await expect(download(tasks.export, input)).resolves.toMatchObject({ rows: 10_000, cut: true });
+});
+
+test('a refused, broken or unknown file fails in words', async () => {
+  const input = { params: { org: 'halden' } };
+  fetchMock.mockResolvedValueOnce(
+    answer(429, { error: { code: 'TOO_MANY', message: 'Wait a while.', requestId: 'r1' } }),
+  );
+  await expect(download(tasks.export, input)).rejects.toMatchObject({ message: 'Wait a while.' });
+  // Such as a page of a proxy, or a name with a path in it.
+  for (const headers of [{}, { 'X-Row-Count': '1', 'Content-Disposition': 'filename="../a"' }]) {
+    fetchMock.mockResolvedValueOnce(file(headers as Record<string, string>));
+    await expect(download(tasks.export, input)).rejects.toBeInstanceOf(ApiFailure);
+  }
+  const broken = file({ 'X-Row-Count': '1', 'Content-Disposition': 'filename="a.csv"' });
+  vi.spyOn(broken, 'blob').mockRejectedValue(new TypeError('network'));
+  fetchMock.mockResolvedValueOnce(broken);
+  await expect(download(tasks.export, input)).rejects.toBeInstanceOf(ApiFailure);
 });

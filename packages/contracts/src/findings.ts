@@ -7,7 +7,9 @@ import {
   Name,
   Next,
   Paging,
+  PagingByName,
   Slug,
+  sortedBy,
   Timestamp,
   Title,
   Version,
@@ -248,32 +250,46 @@ export type FindingDetails = z.infer<typeof FindingDetails>;
 const Text = longText(10_000);
 const AsvsRef = longText(120);
 
+/** Equal ones follow by severity, then by due date. Upwards, a severity starts at Low. */
+export const FindingSort = sortedBy('dueOn', 'severity', 'owner', 'title');
+export type FindingSort = z.infer<typeof FindingSort>;
+
+const findingFilters = {
+  /** A member's id, or "me". */
+  owner: z.union([z.literal('me'), Id]).optional(),
+  severity: Severity.optional(),
+  status: FindingStatus.optional(),
+  /** true leaves out closed ones. */
+  open: z.stringbool().optional(),
+  assessment: Id.optional(),
+  system: Id.optional(),
+  project: Slug.optional(),
+  task: Id.optional(),
+  /** Open, and nobody plans the fix. */
+  unplanned: z.stringbool().optional(),
+  /** Due before its unfinished task ends. Only for tasks the reader can see. */
+  conflict: z.stringbool().optional(),
+  /** Part of the title, or a number such as SD-4821. */
+  search: longText(120).optional(),
+  sort: FindingSort.default('-severity'),
+};
+
 export const findings = {
-  /** The most severe first, then the first to be due. */
+  /** Only findings the person can see. */
   list: endpoint({
     method: 'GET',
     path: '/orgs/:org/findings',
     params: Org,
-    query: z.strictObject({
-      /** A member's id, or "me". */
-      owner: z.union([z.literal('me'), Id]).optional(),
-      severity: Severity.optional(),
-      status: FindingStatus.optional(),
-      /** true leaves out closed ones. */
-      open: z.stringbool().optional(),
-      assessment: Id.optional(),
-      system: Id.optional(),
-      project: Slug.optional(),
-      task: Id.optional(),
-      /** Open, and nobody plans the fix. */
-      unplanned: z.stringbool().optional(),
-      /** Due before its unfinished task ends. Only for tasks the reader can see. */
-      conflict: z.stringbool().optional(),
-      /** Part of the title, or a number such as SD-4821. */
-      search: longText(120).optional(),
-      ...Paging,
-    }),
+    query: z.strictObject({ ...findingFilters, ...PagingByName }),
     response: z.strictObject({ findings: z.array(Finding), next: Next }),
+  }),
+  /** The same findings as a file, without evidence and retests. That it was made is recorded. */
+  export: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/findings/export',
+    params: Org,
+    query: z.strictObject(findingFilters),
+    file: 'csv',
   }),
   /** For each severity, how many of the findings the person can see. */
   numbers: endpoint({
@@ -524,13 +540,20 @@ export const mostEvidence = 50;
 export const mostEvidenceTogether = 2_000;
 export const mostFailedRetests = 100;
 
+export const AssessmentSort = sortedBy('startsOn', 'name');
+export type AssessmentSort = z.infer<typeof AssessmentSort>;
+
 export const assessments = {
-  /** The latest start first. Only those the person takes part in, or all for an admin. */
+  /** Only those the person takes part in, or all for an admin. */
   list: endpoint({
     method: 'GET',
     path: '/orgs/:org/assessments',
     params: Org,
-    query: z.strictObject({ status: AssessmentStatus.optional(), ...Paging }),
+    query: z.strictObject({
+      status: AssessmentStatus.optional(),
+      sort: AssessmentSort.default('-startsOn'),
+      ...PagingByName,
+    }),
     response: z.strictObject({ assessments: z.array(Assessment), next: Next }),
   }),
   /** Starts as a draft. The creator takes part. */

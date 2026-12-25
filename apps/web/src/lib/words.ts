@@ -77,4 +77,5 @@ export const sd = (number: number) => `SD-${number}`;
 /** The word that goes with a number: "task" for 1, "tasks" for the others. */
 export const noun = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
 /** "1 task", "3 tasks" or "2 people". */
-export const count = (n: number, one: string, many?: string) => `${n} ${noun(n, one, many)}`;
+export const count = (n: number, one: string, many?: string) =>
+  `${n.toLocaleString('en-GB')} ${noun(n, one, many)}`;

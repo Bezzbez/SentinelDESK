@@ -1,6 +1,6 @@
 import { saveAuditEvent, saveSecurityEvent } from '@sentineldesk/database';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../src/routes';
 import { createHarness, type Org } from './harness';
 
@@ -365,6 +365,8 @@ const validBody: Record<string, object | undefined> = {
 };
 
 describe('every route', () => {
+  // One person asks for every route here, which is more than anyone may change in a minute.
+  beforeEach(() => h.limits.clear('write', adminA.user.id));
   const inOrg = routes.filter((r) => typeof r.access === 'object');
 
   it.each(inOrg.map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const))(

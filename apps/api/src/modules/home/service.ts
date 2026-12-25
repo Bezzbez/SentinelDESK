@@ -26,7 +26,6 @@ export async function getHome(c: Context): Promise<ResponseOf<typeof home.get>> 
     visibleTo(caller),
     { upcoming: true, ownerId: caller.id },
     now,
-    null,
     mostNext,
   );
 

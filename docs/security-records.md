@@ -62,6 +62,7 @@ CI fails on high and critical ones (`pnpm audit`). Packages come only from the n
 |---|---|
 | Hashing passwords and recovery codes | Limits for each account and network |
 | Lists, search and the map | Pages of at most 100, limits of D29 and D50, a fixed number of queries |
+| Files | One at a time and 20 an hour for each person, at most 10,000 rows, 10 MB and 25 seconds |
 | Reports | At most 500 findings and 2,000 pieces of evidence |
 | Reminders | Once a minute, in batches |
 | Checking the audit trail | Only from the command line, 500 events at a time |

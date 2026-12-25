@@ -27,6 +27,8 @@ const rules = {
   inviteOrganization: { points: 50, duration: 24 * hour },
   /** Faults that browsers report by themselves. */
   problemIp: { points: 20, duration: hour },
+  /** Files hold whole lists and take the most work. */
+  file: { points: 20, duration: hour },
   write: { points: 120, duration: minute },
   read: { points: 600, duration: minute },
 } as const;

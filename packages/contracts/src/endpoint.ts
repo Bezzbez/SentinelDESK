@@ -11,6 +11,8 @@ export interface Endpoint {
   body?: z.ZodType;
   /** Leave out when the answer is 204 with no body. */
   response?: z.ZodType;
+  /** The answer is a file of this kind. Always a POST, because an export can be recorded. */
+  file?: 'csv';
   /** Asked for by a timer, not by a person. Never counts as using the session. */
   background?: true;
 }

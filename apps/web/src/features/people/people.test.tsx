@@ -1,5 +1,5 @@
 import type { Member } from '@sentineldesk/contracts';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
 import { goTo, useAddress } from '@/test/work';
@@ -196,4 +196,39 @@ test('revoking an invitation asks first, then removes it from the list', async (
   fireEvent.click(await screen.findByRole('button', { name: 'Revoke the invitation' }));
   await waitFor(() => expect(screen.queryByText('leo@halden.example')).toBeNull());
   await screen.findByText(/No invitations are waiting/);
+});
+
+test('people are sorted by last sign-in only for those who see it', async () => {
+  const route = 'GET /orgs/halden/members';
+  goTo('/?sort=-lastSeen');
+  vi.spyOn(window.history, 'replaceState').mockImplementation((_state, _title, url) =>
+    goTo(String(url)),
+  );
+  renderPage(page, {
+    'GET /me': me('manager'),
+    'GET /orgs/halden/invitations': json({ invitations: [], next: null }),
+    [`${route}?sort=-lastSeen`]: json({ members: [jun], next: null }),
+    [`${route}?sort=role`]: json({ members: [mara], next: null }),
+  });
+  await screen.findByText('Jun Park');
+  const heading = screen.getByRole('columnheader', { name: 'Last sign-in' });
+  expect(heading.getAttribute('aria-sort')).toBe('descending');
+  fireEvent.click(screen.getByRole('button', { name: 'Role' }));
+  await screen.findByText('Mara Lindqvist');
+  expect(window.location.search).toBe('?sort=role');
+  cleanup();
+
+  goTo('/?sort=-lastSeen');
+  renderPage(page, {
+    'GET /me': me('member'),
+    [route]: json({ members: [{ id: mara.id, name: mara.name, role: 'admin' }], next: null }),
+  });
+  await screen.findByText('Mara Lindqvist');
+  const orders = within(screen.getByLabelText('Sort by')).getAllByRole('option');
+  expect(orders.map((option) => option.textContent)).toEqual([
+    'Name, A to Z',
+    'Name, Z to A',
+    'Admins first',
+    'Members first',
+  ]);
 });

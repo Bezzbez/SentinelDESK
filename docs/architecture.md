@@ -46,7 +46,7 @@ A change to another module's records goes through that module's service or throu
 5. Validate params, query and body with Zod. Unknown fields are rejected.
 6. Check visibility, permission and state, in the order given in `permissions.md`.
 7. Run the change and its audit event in one transaction. The event is sealed as the last step of it.
-8. Return the contract's response shape and nothing else.
+8. Return the contract's response shape and nothing else, or the file that the contract names.
 
 A route without a declared permission fails at startup.
 
@@ -61,9 +61,21 @@ The API's database user does not own the tables, cannot bypass row-level securit
 - Base path: `/api/v1`. Tenant routes: `/api/v1/orgs/:org/...`, where `:org` is a slug checked against membership.
 - GET reads. POST creates or runs an action such as `/findings/106/retests`. PATCH edits fields. No GET changes data.
 - Lists use cursors: `?limit=50&cursor=...`, at most 100. Teams (limited by D29) come in one answer.
+- Sorted lists take `?sort=priority`, or `?sort=-priority` for the other direction. The contract names the orders and the default. Equal rows have a fixed order down to the id, and empty values come last in both directions. The cursor holds the values of the last row, so it fits only the order it came from (`core/order.ts`).
+- A list is sorted only by what its rows show the reader.
 - Dates without a time (`due`, `start`) are `YYYY-MM-DD`. Timestamps are UTC ISO 8601.
 - Edits send the `version` they read. A stale version returns 409.
 - OpenAPI is generated from the Zod contracts.
+
+### Files
+`POST .../export` answers with a list as a CSV file. The contract says `file: 'csv'`, and the route returns what `core/csv.ts` makes. It takes the filters and the order of the list, and gets its rows from the same service, so it can never hold more than the page shows.
+
+- It is a POST because the download can be recorded and is protected against other sites like a change.
+- All pages are read from one moment, in a transaction that can only read. The file is complete before the first byte is sent: a refusal still has its status and words, and a slow network holds no database connection.
+- What `audit` was given is saved after reading and before sending. If that fails, there is no file.
+- At most 10,000 rows and 10 MB. `X-Rows-Left-Out` says that there were more, `X-Row-Count` how many are in the file, and the page says it in words.
+- UTF-8 with a byte order mark, commas, CRLF. A text that a spreadsheet would run as a formula gets an apostrophe in front.
+- Evidence, descriptions and the notes of retests are never in a file.
 
 Error shape, the same everywhere:
 
@@ -120,6 +132,7 @@ State-changing requests must pass all of these: `Content-Type: application/json`
 | Link to a new email address | 5 per person per hour |
 | Problem reports of the pages | 20 per network per hour |
 | Requests open at once | 20 per signed-in person |
+| Files | 20 per person per hour, one at a time |
 | Invitations | 50 per organization per day |
 | Other changes | 120 per person per minute |
 | Reads | 600 per person per minute |

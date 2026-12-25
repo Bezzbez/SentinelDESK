@@ -1,19 +1,22 @@
 'use client';
 
+import { findings as findingsApi } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { NoMatch } from '@/components/no-match';
 import { Button } from '@/components/ui/button';
+import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
-import { readFilters, startFilters, toAddress, toQuery, type Filters } from './filters';
+import { readFilters, sortWords, startFilters, toAddress, toQuery, type Filters } from './filters';
 import { FindingFilters } from './finding-filters';
 import { FindingTable } from './finding-table';
 import { FindingsHeader } from './findings-header';
@@ -25,8 +28,9 @@ import { SeverityNumbers } from './severity-numbers';
 export function Findings() {
   const { slug: org } = useOrganization();
   const filters = readFilters(useSearchParams());
+  const query = toQuery(filters);
   const findings = useInfiniteQuery({
-    ...findingsQuery(org, toQuery(filters)),
+    ...findingsQuery(org, query),
     placeholderData: keepPreviousData,
   });
   const found = findings.data;
@@ -52,11 +56,18 @@ export function Findings() {
       <SeverityNumbers chosen={filters.severity} onChoose={(severity) => change({ severity })} />
       <div className="grid grid-cols-1 gap-4">
         <FindingFilters filters={filters} onChange={change} />
-        <p role="status" className="text-sm text-soft">
-          {findings.isPlaceholderData
-            ? 'Loading findings'
-            : found && (findings.hasNextPage ? 'First ' : '') + count(found.length, 'finding')}
-        </p>
+        <Download
+          query={query}
+          what="finding"
+          hidden={!found?.length}
+          get={(shown) => download(findingsApi.export, { params: { org }, query: shown })}
+        >
+          <p role="status" className="text-sm text-soft">
+            {findings.isPlaceholderData
+              ? 'Loading findings'
+              : found && (findings.hasNextPage ? 'First ' : '') + count(found.length, 'finding')}
+          </p>
+        </Download>
         {found ? (
           <div
             className={cn(
@@ -66,19 +77,26 @@ export function Findings() {
           >
             {found.length ? (
               <>
-                <FindingTable findings={found} />
+                <FindingTable
+                  findings={found}
+                  sorting={{
+                    sort: filters.sort,
+                    words: sortWords,
+                    onSort: (sort) => change({ sort }),
+                  }}
+                />
                 <LoadMore
                   query={findings}
                   action="Show more findings"
                   end={`All ${count(found.length, 'finding')} are shown.`}
                 />
               </>
-            ) : toAddress(filters) ? (
+            ) : toAddress({ ...filters, sort: startFilters.sort }) ? (
               <NoMatch
                 title="No matching findings"
                 advice="Try another title or fewer filters."
                 action="Show everything that is not closed"
-                onClear={() => show(startFilters)}
+                onClear={() => show({ ...startFilters, sort: filters.sort })}
               />
             ) : (
               <Empty title="No open findings">

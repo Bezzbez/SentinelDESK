@@ -18,6 +18,7 @@ const actions: {
   ok?: number;
 }[] = [
   { name: 'list tasks', method: 'get', path: '/tasks', allowed: inside },
+  { name: 'download tasks', method: 'post', path: '/tasks/export', allowed: inside },
   {
     name: 'create a task',
     method: 'post',
@@ -151,7 +152,8 @@ describe.each(actions.filter(({ path }) => path.includes(':')))(
   },
 );
 
-describe.each(actions.filter(({ method }) => method !== 'get'))(
+const changes = actions.filter(({ method, path }) => method !== 'get' && path.includes(':'));
+describe.each(changes)(
   '$name in a project that is not active',
   ({ method, path, body, allowed }) => {
     it.each(['completed', 'archived'] as const)('is refused when %s', async (status) => {

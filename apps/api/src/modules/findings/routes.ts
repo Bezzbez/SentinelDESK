@@ -1,5 +1,6 @@
 import { findings } from '@sentineldesk/contracts';
 import { route, type Route } from '../../core/route';
+import { exportFindings } from './export';
 import * as service from './service';
 
 /**
@@ -10,6 +11,7 @@ const afterFinding = { organization: 'finding.read' } as const;
 
 export const findingRoutes: Route[] = [
   route(findings.list, afterFinding, (c) => service.listFindings(c, c.query)),
+  route(findings.export, afterFinding, (c) => exportFindings(c, c.query)),
   route(findings.numbers, afterFinding, (c) => service.countNumbers(c)),
   route(findings.create, afterFinding, (c) => service.createFinding(c, c.params.id, c.body)),
   route(findings.get, afterFinding, (c) => service.getFinding(c, c.params.number)),

@@ -1,6 +1,7 @@
 import { comments, tasks } from '@sentineldesk/contracts';
 import { route, type Route } from '../../core/route';
 import * as talk from './comments';
+import { exportTasks } from './export';
 import { listHistory } from './history';
 import * as service from './service';
 
@@ -12,6 +13,7 @@ const afterFinding = { organization: 'task.read' } as const;
 
 export const taskRoutes: Route[] = [
   route(tasks.list, afterFinding, (c) => service.listTasks(c, c.query)),
+  route(tasks.export, afterFinding, (c) => exportTasks(c, c.query)),
   route(tasks.create, afterFinding, (c) => service.createTask(c, c.params.project, c.body)),
   route(tasks.get, afterFinding, (c) => service.getTask(c, c.params.id)),
   route(tasks.update, afterFinding, (c) => service.updateTask(c, c.params.id, c.body)),

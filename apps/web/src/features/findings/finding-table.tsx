@@ -1,8 +1,9 @@
-import type { Finding } from '@sentineldesk/contracts';
+import type { Finding, FindingSort } from '@sentineldesk/contracts';
 import Link from 'next/link';
 import { SeverityName } from '@/components/severity';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { findingPath } from '@/lib/paths';
+import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { findingStatus, sd } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { Due, FindingOwner, FixedBy } from './finding-parts';
@@ -12,14 +13,23 @@ interface Props {
   label?: string;
   /** Left out where everything is about one task anyway. */
   withTask?: boolean;
+  /** Left out where the order is fixed. */
+  sorting?: Sorting<FindingSort>;
 }
 
-export function FindingTable({ findings, label = 'Findings', withTask = true }: Props) {
+export function FindingTable({ findings, label = 'Findings', withTask = true, sorting }: Props) {
   const { slug: org } = useOrganization();
   return (
     <Table
       label={label}
-      columns={['Severity', 'Finding', 'Status', 'Owner', 'Due', ...(withTask ? ['Fixed by'] : [])]}
+      columns={[
+        sortedColumn('Severity', 'severity', sorting),
+        sortedColumn('Finding', 'title', sorting),
+        'Status',
+        sortedColumn('Owner', 'owner', sorting),
+        sortedColumn('Due', 'dueOn', sorting),
+        ...(withTask ? ['Fixed by'] : []),
+      ]}
     >
       {findings.map((finding) => (
         <Row key={finding.number}>

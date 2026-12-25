@@ -6,11 +6,11 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 
 | Result | Requirements |
 |---|---|
-| Passed | 149 |
+| Passed | 150 |
 | Partly | 9 |
 | Not passed | 6 |
 | Not checked | 3 |
-| Not applicable | 86 |
+| Not applicable | 85 |
 
 "Partly" and "Not passed" both mean that the requirement is not met.
 
@@ -118,7 +118,11 @@ Not applicable, no GraphQL and no WebSocket: V4.3.1, V4.3.2, V4.4.1, V4.4.2, V4.
 
 ## V5 File handling
 
-Not applicable, the app takes no files. Evidence is a link or a note: V5.1.1, V5.2.1, V5.2.2, V5.2.3, V5.3.1, V5.3.2, V5.4.1, V5.4.2, V5.4.3.
+| Requirement | Level | Result | Evidence |
+|---|---|---|---|
+| V5.4.2 | 2 | Passed | Test: `export.test.ts`, "comes as a download that nothing keeps": the name is made of the organization's address and a day |
+
+Not applicable, the app takes no files. Evidence is a link or a note: V5.1.1, V5.2.1, V5.2.2, V5.2.3, V5.3.1, V5.3.2, V5.4.1, V5.4.3.
 
 
 ## V6 Authentication

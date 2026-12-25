@@ -92,9 +92,18 @@ export const Paging = {
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 };
-/** For lists sorted by a name, which is part of the cursor and can be long. */
-export const PagingByName = { ...Paging, cursor: z.string().max(1000).optional() };
+/** For lists sorted by a name or a title, which is part of the cursor and can be long. */
+export const PagingByName = { ...Paging, cursor: z.string().max(1200).optional() };
 export const Next = z.string().nullable();
+
+/** What a list is sorted by. A minus turns it around: the latest, the most serious or Z first. */
+export const sortedBy = <const Key extends string>(...keys: Key[]) =>
+  z.enum(keys.flatMap((key): (Key | `-${Key}`)[] => [key, `-${key}`]));
+
+/** The most rows in one file. */
+export const mostFileRows = 10_000;
+/** What a file cannot say about itself: how many rows it has, and whether some are missing. */
+export const fileHeaders = { rows: 'X-Row-Count', cut: 'X-Rows-Left-Out' } as const;
 
 export const ApiError = z.strictObject({
   error: z.strictObject({

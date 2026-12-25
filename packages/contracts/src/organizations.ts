@@ -10,6 +10,7 @@ import {
   PagingByName,
   Role,
   Slug,
+  sortedBy,
   TimeZone,
   Timestamp,
   Version,
@@ -64,6 +65,10 @@ export const Leaving = z.strictObject({
 });
 export type Leaving = z.infer<typeof Leaving>;
 
+/** Equal ones follow by name. Whoever has no last sign-in to show comes last, both ways around. */
+export const MemberSort = sortedBy('name', 'role', 'lastSeen');
+export type MemberSort = z.infer<typeof MemberSort>;
+
 export const organizations = {
   get: endpoint({ method: 'GET', path: '/orgs/:org', params: Org, response: Organization }),
   update: endpoint({
@@ -95,6 +100,8 @@ export const organizations = {
       role: Role.optional(),
       /** Members of the organization only ever get active people. */
       status: AccountStatus.optional(),
+      /** `lastSeen` only for those who see it. */
+      sort: MemberSort.default('name'),
       ...PagingByName,
     }),
     response: z.strictObject({ members: z.array(Member), next: Next }),
