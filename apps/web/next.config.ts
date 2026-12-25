@@ -10,6 +10,8 @@ const config: NextConfig = {
   // The project has its own instructions in CLAUDE.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // Where the web server asks for the first page: always the same place as the rewrite.
+  env: { API_ORIGIN: apiOrigin },
   // One origin for the browser: docs/decisions.md, D5.
   rewrites: async () => [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }],
   // The Content Security Policy needs a new nonce per request, so it is in src/proxy.ts.

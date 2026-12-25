@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useAllPages } from '@/lib/pages';
+import { useAllPages } from '@/lib/use-all-pages';
 import { useOrganization } from '../shell/organization';
 import { membersQuery } from './queries';
 

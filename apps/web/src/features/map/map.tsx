@@ -11,6 +11,7 @@ import { Loading } from '@/components/loading';
 import { SeverityName } from '@/components/severity';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { findingPath, findingsPath, projectPath, taskPath } from '@/lib/paths';
+import { useHydrated } from '@/lib/use-hydrated';
 import { count, sd } from '@/lib/words';
 import { Chain } from '../findings/chain';
 import { Due } from '../findings/finding-parts';
@@ -26,6 +27,7 @@ export function FindingMap() {
   const wanted = Number(useSearchParams().get('finding')) || undefined;
   const query = useInfiniteQuery(findingsQuery(org, onMap));
   const { data: found } = query;
+  const hydrated = useHydrated();
   const [chosen, setChosen] = useState(wanted ? `finding ${wanted}` : undefined);
   // Drawn when someone opens it: with a hundred findings it is most of the page.
   const [listed, setListed] = useState(false);
@@ -57,7 +59,12 @@ export function FindingMap() {
             )}
             <div className="hidden gap-4 @3xl:grid">
               <Chosen findings={found} chosen={chosen} onClear={() => setChosen(undefined)} />
-              <Drawing findings={found} chosen={chosen} onChoose={choose} />
+              {/* Its places are style attributes, which the server may not send. */}
+              {hydrated ? (
+                <Drawing findings={found} chosen={chosen} onChoose={choose} />
+              ) : (
+                <Loading what="Loading the map" />
+              )}
               <details
                 className="rounded-xl border border-line bg-panel"
                 onToggle={({ currentTarget }) => setListed(currentTarget.open)}

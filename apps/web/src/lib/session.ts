@@ -1,18 +1,14 @@
-import { auth, me, type Me } from '@sentineldesk/contracts';
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { auth, type Me } from '@sentineldesk/contracts';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { call } from './api';
 import { forgetInvitation } from './kept-invitation';
 import { forgetPlace } from './kept-place';
+import { meQuery } from './me-query';
 import { homePath, platformPath, stagePath } from './paths';
 import { leaveTo } from './query-client';
 
-export const meQuery = queryOptions({
-  queryKey: ['me'],
-  queryFn: () => call(me.get),
-  // Several parts of a page ask who is signed in, some of them a moment later.
-  staleTime: 10_000,
-});
+export { meQuery };
 
 /** The signed-in person. Without a session this leads to the sign-in page. */
 export const useMe = () => useQuery({ ...meQuery, meta: {} });

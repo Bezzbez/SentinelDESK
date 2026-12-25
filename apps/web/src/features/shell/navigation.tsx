@@ -106,15 +106,29 @@ function PlaceLink({ place, short, className }: PlaceLinkProps) {
 
 type WithUnread = Props & { unread: number | undefined };
 
-/** Slides to the current place. Every place is 2.75rem high with a gap of 0.25rem. */
+/**
+ * Every place is 2.75rem high with a gap of 0.25rem. Classes, because the server draws this too and
+ * the Content Security Policy refuses style attributes in what it sends.
+ */
+const markerAt = [
+  'translate-y-0',
+  'translate-y-12',
+  'translate-y-24',
+  'translate-y-36',
+  'translate-y-48',
+  'translate-y-60',
+  'translate-y-72',
+  'translate-y-84',
+];
+
+/** Slides to the current place. */
 function Marker({ at }: { at: number }) {
   return (
     <span
       aria-hidden="true"
-      style={{ translate: `0 ${Math.max(at, 0) * 3}rem` }}
       className={cn(
         'absolute inset-x-0 top-0 h-11 rounded-lg bg-line transition-[translate,opacity] duration-300 ease-glide',
-        at < 0 && 'opacity-0',
+        at < 0 ? 'opacity-0' : markerAt[at],
       )}
     />
   );

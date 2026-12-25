@@ -34,6 +34,13 @@ const unexpected = (status: number) =>
   new ApiFailure(status, 'UNEXPECTED', 'Something went wrong on our side. Try again in a moment.');
 const notFound = () => new ApiFailure(404, 'NOT_FOUND', "We couldn't find that.");
 
+type Reach = (path: string, init: RequestInit) => Promise<Response>;
+let reach: Reach = (path, init) => fetch(path, init);
+/** The web server reaches the API in its own way: `features/shell/first-view.ts`. */
+export const reachApiThrough = (way: Reach) => {
+  reach = way;
+};
+
 type Part<E, K extends string, V> =
   E extends Record<K, unknown> ? Record<K, V> : Partial<Record<K, undefined>>;
 type Input<E> = Part<E, 'params', ParamsInput<E>> &
@@ -60,7 +67,7 @@ async function send(
 
   let answer: Response;
   try {
-    answer = await fetch(url, {
+    answer = await reach(url, {
       method: endpoint.method,
       headers: {
         Accept: 'application/json',

@@ -16,7 +16,7 @@ const long = new Intl.DateTimeFormat('en-GB', {
 });
 
 /** "22 Jan", with the year when it is not this one. */
-export const dayText = (day: string, thisYear = new Date().getFullYear()) =>
+export const dayText = (day: string, thisYear = new Date().getUTCFullYear()) =>
   (Number(day.slice(0, 4)) === thisYear ? short : long).format(dayNumber(day) * length);
 
 /** Today's date where the organization is. */

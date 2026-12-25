@@ -4,7 +4,7 @@ import { ProjectStatus, type Project, type ProjectStatus as Status } from '@sent
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { Filter, Select } from '@/components/ui/field';
-import { useAllPages } from '@/lib/pages';
+import { useAllPages } from '@/lib/use-all-pages';
 import { projectStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { projectsQuery } from './queries';

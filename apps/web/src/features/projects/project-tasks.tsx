@@ -11,17 +11,21 @@ import { Loading } from '@/components/loading';
 import { Segments } from '@/components/segments';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
-import { useAllPages } from '@/lib/pages';
+import { useAllPages } from '@/lib/use-all-pages';
 import { projectPath } from '@/lib/paths';
 import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { tasksQuery } from '../tasks/queries';
 import { TaskTable } from '../tasks/task-table';
-import { Timeline } from '../tasks/timeline';
 
 /** Only the board needs the code that makes cards glide, so the other views do not wait for it. */
 const Board = dynamic(() => import('../tasks/board').then(({ Board }) => Board), {
   loading: () => <Loading what="Loading tasks" />,
+});
+/** Not on the server: its places are style attributes, which the browser refuses from there. */
+const Timeline = dynamic(() => import('../tasks/timeline').then(({ Timeline }) => Timeline), {
+  loading: () => <Loading what="Loading tasks" />,
+  ssr: false,
 });
 
 const views = { list: 'List', board: 'Board', timeline: 'Timeline' };
