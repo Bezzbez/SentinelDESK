@@ -2,13 +2,17 @@ import { defineConfig } from '@playwright/test';
 
 /** E2E_CALM=1: the same journeys for people who turned motion off. Both can run at once. */
 const calm = Boolean(process.env.E2E_CALM);
-const [webPort, apiPort, name] = calm ? ['3201', '4201', 'e2e-calm'] : ['3200', '4200', 'e2e'];
+/** E2E_SLOT=1 to 9: other ports and another database, for a second copy of the project. */
+const slot = Number(process.env.E2E_SLOT ?? 0);
+const place = slot * 10 + Number(calm);
+const [webPort, apiPort] = [String(3200 + place), String(4200 + place)];
+const name = `e2e${slot ? `-${slot}` : ''}${calm ? '-calm' : ''}`;
 
 /** Runs beside `pnpm dev`: its own ports and its own database. */
 const web = `http://localhost:${webPort}`;
 // The helpers need these too.
 process.env.E2E_WEB = web;
-process.env.E2E_DATABASE = `sentineldesk_${name.replace('-', '_')}`;
+process.env.E2E_DATABASE = `sentineldesk_${name.replaceAll('-', '_')}`;
 const env = {
   API_PORT: apiPort,
   PORT: webPort,
