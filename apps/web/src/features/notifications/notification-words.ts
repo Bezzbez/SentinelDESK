@@ -1,9 +1,9 @@
-import { dueSoonDays, type Notification } from '@sentineldesk/contracts';
+import { dueSoonDays, findingDueSoonDays, type Notification } from '@sentineldesk/contracts';
 import { dayNumber } from '@/lib/days';
 
 /**
- * Why someone is told about a task or finding. A reminder speaks about the task as it is now: it must not
- * call a task late that was finished or moved since.
+ * Why someone is told about a task or finding. A reminder speaks about it as it is now: it must not
+ * call something late that was finished or moved since.
  */
 export function notificationWords(
   { kind, actor, task, finding }: Pick<Notification, 'kind' | 'actor' | 'task' | 'finding'>,
@@ -22,6 +22,16 @@ export function notificationWords(
   if (kind === 'retest_failed') return `${who} retested the fix: it failed`;
   if (kind === 'finding_closed') return `${who} closed this finding`;
   if (kind === 'finding_reopened') return `${who} reopened this finding`;
+  if (kind === 'finding_due_soon' || kind === 'finding_overdue') {
+    if (!finding) return 'Reminder';
+    if (finding.status === 'closed') return 'Reminder: this finding is closed now';
+    if (finding.overdue) return 'Overdue';
+    if (!today) return 'Reminder';
+    if (dayNumber(finding.dueOn) - dayNumber(today) <= findingDueSoonDays) return 'Due soon';
+    return kind === 'finding_overdue'
+      ? 'Reminder: no longer overdue'
+      : 'Reminder: no longer due soon';
+  }
 
   if (!task) return 'Reminder';
   if (task.status === 'done') return 'Reminder: this task is done now';

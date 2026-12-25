@@ -45,7 +45,7 @@ const schema = Values.superRefine((values, context) => {
       code: 'custom',
       path,
       message:
-        path[0] === 'duplicateOf' ? 'Enter the number of a finding, such as SD-106.' : message,
+        path[0] === 'duplicateOf' ? 'Enter the number of a finding, such as SD-4821.' : message,
     });
 });
 
@@ -104,7 +104,7 @@ export function CloseDialog({ finding, opener, onClose }: Props) {
               {...control}
               {...form.register('duplicateOf')}
               autoComplete="off"
-              placeholder="SD-106"
+              placeholder="SD-4821"
             />
           )}
         </Field>

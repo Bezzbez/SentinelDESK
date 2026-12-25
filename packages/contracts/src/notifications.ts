@@ -8,6 +8,8 @@ const Org = z.strictObject({ org: Slug });
 
 /** A task is due soon from this many days before its end date, until it is late. */
 export const dueSoonDays = 2;
+/** The same for a finding and its due date. A day more, because a fix also waits for its retest. */
+export const findingDueSoonDays = 3;
 
 export const NotificationKind = z.enum([
   'assigned',
@@ -20,6 +22,8 @@ export const NotificationKind = z.enum([
   'retest_failed',
   'finding_closed',
   'finding_reopened',
+  'finding_due_soon',
+  'finding_overdue',
 ]);
 export type NotificationKind = z.infer<typeof NotificationKind>;
 

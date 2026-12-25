@@ -64,7 +64,7 @@ export const environmentName: Record<Environment, string> = {
   test: 'Test',
 };
 
-/** How people talk about a finding: SD-106. */
+/** How people talk about a finding: SD-4821. */
 export const sd = (number: number) => `SD-${number}`;
 
 /** The word that goes with a number: "task" for 1, "tasks" for the others. */

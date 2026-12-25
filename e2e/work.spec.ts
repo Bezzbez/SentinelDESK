@@ -22,6 +22,8 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
   const { page: jun } = await join(mail('jun'), 'Jun Park');
   const { page: leo } = await join(mail('leo'), 'Leo Brandt');
 
+  /** The addresses of the projects by width. Each ends in a few random letters. */
+  const addresses = new Map<number, string>();
   // docs/milestones/2: the same journey on a laptop and on a phone.
   for (const [width, height] of [
     [1366, 768],
@@ -39,7 +41,8 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
     await tomas.getByRole('button', { name: 'Create the project' }).click();
     await expect(tomas.getByRole('heading', { level: 1, name: project })).toBeVisible();
     const projectAddress = new URL(tomas.url()).pathname;
-    expect(projectAddress).toBe(`${home}/projects/portal-at-${width}`);
+    expect(projectAddress).toMatch(new RegExp(`^${home}/projects/portal-at-${width}-[a-z0-9]{4}$`));
+    addresses.set(width, projectAddress);
 
     // The end date must not come before the start date.
     await tomas.getByRole('button', { name: 'New task' }).first().click();
@@ -92,6 +95,8 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
     }
   }
 
+  const portal = addresses.get(1366)!;
+
   // Two people save the same task: the second one keeps their text and is told.
   await jun.setViewportSize({ width: 1366, height: 768 });
   await tomas.setViewportSize({ width: 1366, height: 768 });
@@ -119,33 +124,33 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
   await mara.getByRole('checkbox', { name: 'Leo Brandt' }).check();
   await mara.getByRole('button', { name: 'Create the team' }).click();
   await expect(mara.getByRole('dialog')).toHaveCount(0);
-  await mara.goto(`${home}/projects/portal-at-1366`);
+  await mara.goto(portal);
   await mara.getByRole('button', { name: 'Actions for Portal at 1366' }).click();
   await mara.getByRole('menuitem', { name: 'Manage access' }).click();
   await mara.getByRole('checkbox', { name: 'Design' }).check();
   await mara.getByRole('button', { name: 'Save the access' }).click();
   await expect(mara.getByRole('dialog')).toHaveCount(0);
-  await leo.goto(`${home}/projects/portal-at-1366`);
+  await leo.goto(portal);
   await expect(leo.getByRole('heading', { level: 1, name: 'Portal at 1366' })).toBeVisible();
   await expect(leo.getByRole('button', { name: 'New task' })).toHaveCount(0);
 
   // Every new page fits every supported width.
   for (const [name, path] of [
-    ['projects', '/projects'],
-    ['project-list', '/projects/portal-at-1366'],
-    ['project-board', '/projects/portal-at-1366?view=board'],
-    ['project-timeline', '/projects/portal-at-1366?view=timeline'],
-    ['tasks', '/tasks?owner=everyone&status=any'],
-    ['teams', '/people/teams'],
+    ['projects', `${home}/projects`],
+    ['project-list', portal],
+    ['project-board', `${portal}?view=board`],
+    ['project-timeline', `${portal}?view=timeline`],
+    ['tasks', `${home}/tasks?owner=everyone&status=any`],
+    ['teams', `${home}/people/teams`],
   ] as const) {
-    await mara.goto(home + path);
+    await mara.goto(path);
     await checkLayout(mara, name, info);
   }
   await mara.goto(taskAddress);
   await checkLayout(mara, 'task', info);
 
   // A completed project stays readable, but nothing in it changes.
-  await mara.goto(`${home}/projects/portal-at-1366`);
+  await mara.goto(portal);
   await mara.getByRole('button', { name: 'Actions for Portal at 1366' }).click();
   await mara.getByRole('menuitem', { name: 'Complete the project' }).click();
   await mara.getByRole('dialog').getByRole('button', { name: 'Complete the project' }).click();

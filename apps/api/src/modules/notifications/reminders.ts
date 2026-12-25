@@ -18,15 +18,12 @@ async function untilDone(oneBatch: () => Promise<number>, signal?: AbortSignal):
   return total;
 }
 
-/**
- * Tells owners about tasks that end soon or are late, and removes old notifications. Safe to run
- * at any time, twice, or in two processes at once. One organization's problem never stops the rest.
- */
-export async function sendReminders(
+/** One organization's problem never stops the rest. Returns how many rows the work was about. */
+async function forEach(
   db: Database,
   log: Logger,
-  now = new Date(),
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  oneBatch: (t: TenantDb, organization: { id: string; timeZone: string }) => Promise<number>,
 ): Promise<number> {
   const organizations = await db.forPlatform((t) =>
     t.organization.findMany({
@@ -34,30 +31,58 @@ export async function sendReminders(
       select: { id: true, timeZone: true },
     }),
   );
-  let sent = 0;
-  const old = new Date(now.getTime() - keepFor);
-  for (const { id, timeZone } of organizations) {
-    const inBatches = (work: (t: TenantDb) => Promise<number>) =>
-      untilDone(() => db.forOrganization(id, work), signal);
+  let total = 0;
+  for (const organization of organizations) {
+    const { id } = organization;
     try {
-      await inBatches((t) => repo.removeOld(t, id, old));
-      sent += await inBatches((t) => repo.createReminders(t, id, todayIn(timeZone, now)));
+      total += await untilDone(
+        () => db.forOrganization(id, (t) => oneBatch(t, organization)),
+        signal,
+      );
     } catch (error) {
       log.error({ organizationId: id, error: describeError(error) }, 'reminders failed');
     }
   }
-  return sent;
+  return total;
 }
 
-/** Runs now and then every 10 minutes, never two at once. Returns a function that stops it. */
-export function startReminders(db: Database, log: Logger, every = 10 * 60_000) {
+/**
+ * Tells owners about tasks and findings that end or are due soon, or are late. Safe to run at any
+ * time, twice, or in two processes at once.
+ */
+export const sendReminders = (db: Database, log: Logger, now = new Date(), signal?: AbortSignal) =>
+  forEach(db, log, signal, (t, { id, timeZone }) =>
+    repo.createReminders(t, id, todayIn(timeZone, now)),
+  );
+
+export const removeOldNotifications = (
+  db: Database,
+  log: Logger,
+  now = new Date(),
+  signal?: AbortSignal,
+) => {
+  const old = new Date(now.getTime() - keepFor);
+  return forEach(db, log, signal, (t, { id }) => repo.removeOld(t, id, old));
+};
+
+/** Old ones can wait an hour: looking for them reads far more than looking for new reminders. */
+const cleanEvery = 60 * 60_000;
+
+/** Runs now and then every minute, never two at once. Returns a function that stops it. */
+export function startReminders(db: Database, log: Logger, every = 60_000) {
   const stop = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<void>;
+  let cleanedAt = -Infinity;
   const run = async () => {
+    const now = new Date();
     try {
-      const sent = await sendReminders(db, log, new Date(), stop.signal);
+      const sent = await sendReminders(db, log, now, stop.signal);
       if (sent) log.info({ sent }, 'reminders sent');
+      if (now.getTime() - cleanedAt >= cleanEvery) {
+        await removeOldNotifications(db, log, now, stop.signal);
+        cleanedAt = now.getTime();
+      }
     } catch (error) {
       log.error({ error: describeError(error) }, 'reminders failed');
     }

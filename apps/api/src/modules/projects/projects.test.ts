@@ -62,7 +62,7 @@ describe('creating a project', () => {
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      slug: 'tenant-isolation',
+      slug: expect.stringMatching(/^tenant-isolation-[a-z0-9]{4}$/),
       name: 'Tenant Isolation',
       summary: 'Keep them apart',
       endsOn: '2027-03-01',
@@ -122,24 +122,19 @@ describe('creating a project', () => {
       Array.from({ length: 6 }, () => () => create(all.admin, { name: 'New' })),
     );
     expect(answers.map((res) => res.status)).toEqual(Array(6).fill(200));
-    expect(answers.map((res) => res.body.slug).sort()).toEqual([
-      'project-new',
-      'project-new-2',
-      'project-new-3',
-      'project-new-4',
-      'project-new-5',
-      'project-new-6',
-    ]);
+    const slugs = answers.map((res) => res.body.slug as string);
+    expect(new Set(slugs).size).toBe(6);
+    for (const slug of slugs) expect(slug).toMatch(/^new-[a-z0-9]{4}$/);
   });
 
-  it('may use the address another organization uses', async () => {
-    const foreign = await createPeople(h);
-    await create(all.admin);
-    const res = await foreign.admin.client.call('post', `/orgs/${foreign.org.slug}/projects`, {
-      name: 'Alpha',
-      leadId: foreign.admin.membershipId,
-    });
-    expect(res.body.slug).toBe('alpha');
+  it('gets an address that never tells whether a hidden project has the same name', async () => {
+    const free = await create(other, { leadId: other.membershipId });
+    const hidden = await create(all.manager, { name: 'Beta' });
+    expect((await other.client.call('get', `${projects()}/${hidden.body.slug}`)).status).toBe(404);
+    const taken = await create(other, { name: 'Beta', leadId: other.membershipId });
+    expect([free.status, taken.status]).toEqual([200, 200]);
+    expect(free.body.slug).toMatch(/^alpha-[a-z0-9]{4}$/);
+    expect(taken.body.slug).toMatch(/^beta-[a-z0-9]{4}$/);
   });
 });
 
@@ -192,6 +187,37 @@ describe('changing details', () => {
 
   it.each(['0001-01-01', '9999-12-31'])('saves the date %s', async (endsOn) => {
     expect((await update(all.manager, { endsOn })).body.endsOn).toBe(endsOn);
+  });
+
+  it('opens the project to a new lead who could not see it, for good', async () => {
+    const outsider = await h.createPerson(all.org);
+    const teammate = await h.createPerson(all.org);
+    const team = await createTeamOf(h, all.org, [teammate]);
+    await giveTeam(h, all.org, project.id, team.id);
+    expect((await get(outsider)).status).toBe(404);
+    expect((await update(all.manager, { leadId: outsider.membershipId })).status).toBe(200);
+    expect((await get(outsider)).body.lead).toEqual(shown(outsider));
+
+    // Someone who sees it only through a team is added too, or they could lose it with the team.
+    expect((await update(all.manager, { leadId: teammate.membershipId }, 2)).status).toBe(200);
+    await access(all.manager, { removeTeams: [team.id] });
+    expect((await get(teammate)).status).toBe(200);
+    expect((await events()).slice(0, 2).map(({ changes }) => changes)).toEqual([
+      { lead: replaced([all.manager], [outsider]), members: replaced([], [outsider]) },
+      { lead: replaced([outsider], [teammate]), members: replaced([], [teammate]) },
+    ]);
+  });
+
+  it('does not make someone the lead who is suspended at that moment', async () => {
+    const [res] = await allAtOnce(
+      h,
+      all.org,
+      [() => update(all.manager, { leadId: other.membershipId })],
+      (t) =>
+        t.membership.update({ where: { id: other.membershipId }, data: { status: 'suspended' } }),
+    );
+    expect(fieldsOf(res!)).toEqual([400, ['leadId']]);
+    expect(ids((await get(all.admin)).body.members)).toEqual(idsOf(all.manager, all.member));
   });
 
   it('does not add a new lead twice', async () => {

@@ -37,6 +37,7 @@ import { presentFindings } from '../links/present';
 import {
   finishTask,
   involve,
+  involveTaskOwners,
   isLower,
   reopenTask,
   requireProjectGoesOn,
@@ -166,7 +167,7 @@ export async function createFinding(
   const [owner] = await findPeople(c, 'ownerId', [ownerId]);
 
   // Counted after the number is taken: that lock makes others who add one wait.
-  const number = await repo.nextNumber(c.tenant, organizationId);
+  const number = await repo.newNumber(c.tenant, organizationId);
   const existing = await c.tenant.finding.count({ where: { organizationId, assessmentId } });
   if (existing >= mostFindings)
     throw conflict(
@@ -279,7 +280,7 @@ async function setTask(
     taskId: to?.id ?? null,
     taskEndsOn: to?.endsOn ?? null,
   });
-  if (to) await involve(c, finding, [{ id: to.ownerId, role: 'task_owner' }]);
+  if (to) await involveTaskOwners(c, finding, to.id);
   await auditFinding(
     c,
     !finding.task ? 'finding.planned' : to ? 'finding.moved' : 'finding.unplanned',

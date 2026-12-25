@@ -29,7 +29,7 @@ These are the product. The API enforces every one of them.
 
 **R4. Closing needs a passed retest.** A retest has a result and a description of what was tested. The tester is the signed-in person, taken from the session.
 
-**R5. Nobody retests their own fix.** Excluded: the finding's owner, the owner of the linked task, whoever sent it to retest, and anyone who held one of those roles since the finding was last opened. This stops a reassignment being used as a way round the rule.
+**R5. Nobody retests their own fix.** Excluded: the finding's owner, the owner of the linked task, whoever sent it to retest, and anyone who held one of those roles since the finding was last opened. When a finding is linked to a task, everyone who ever owned that task counts. This stops a reassignment being used as a way round the rule.
 
 **R6. Critical and High need evidence.** A retest cannot pass without an evidence link. For other severities it is optional.
 
@@ -57,6 +57,16 @@ A finding can also close without a fix: as a false alarm, a duplicate or an acce
 | Late | An unfinished task whose end date has passed in the organization's time zone. |
 | Overdue | An open finding whose due date has passed in the organization's time zone. |
 | Days short | Task end date minus finding due date, while there is a date conflict (R8). |
+
+## Reminders
+Each comes once for each date, by the organization's time zone, and is looked for every minute.
+
+| Who | Early | Late |
+|---|---|---|
+| Owner of an unfinished task in an active project | two days before its end date | the day after it |
+| Owner of an open finding | three days before its due date | the day after it |
+
+A finding still reminds after the project that fixes it has ended, because a problem does not wait for a project.
 
 ## Needs attention today
 Shown in this order, each item once: critical findings; late tasks, with their most severe open finding; High findings with no task; findings waiting for a retest; accepted risks whose review date has come. Date conflicts have their own panel. A person sees only items they have access to.

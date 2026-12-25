@@ -154,7 +154,7 @@ model Organization {
   slug         String        @unique
   timeZone     String        @default("UTC") @map("time_zone")
   status       AccountStatus @default(active)
-  findingCount Int           @default(0) @map("finding_count") // the last finding number given out
+  findingCount Int           @default(0) @map("finding_count") // how many findings there are
   activatedAt  DateTime?     @map("activated_at") @db.Timestamptz(3) // when the first person joined
   version      Int           @default(1)
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -194,6 +194,7 @@ model Membership {
   assessments    AssessmentParticipant[]
   findings       Finding[]
   involvements   FindingInvolvement[]
+  ownedTasks     TaskOwnership[]
   retests        Retest[]
   closures       Closure[]
   evidence       EvidenceLink[]
@@ -274,7 +275,7 @@ model TeamMember {
 model Project {
   id             String          @id @default(uuid(7)) @db.Uuid
   organizationId String          @map("organization_id") @db.Uuid
-  slug           String // made from the first name and never changed, so links keep working
+  slug           String // made from the first name with a random end, and never changed, so links keep working
   name           String
   summary        String          @default("")
   leadId         String          @map("lead_id") @db.Uuid
@@ -341,6 +342,7 @@ model Task {
   comments       Comment[]
   notifications  Notification[]
   findings       Finding[]
+  owners         TaskOwnership[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, id, endsOn]) // for the copy that findings hold
@@ -348,6 +350,19 @@ model Task {
   @@index([organizationId, ownerId, status])
   @@index([organizationId, endsOn, id])
   @@map("task")
+}
+
+/// Everyone who ever owned a task. A trigger adds them, and nothing is changed or removed (R5).
+model TaskOwnership {
+  organizationId String     @map("organization_id") @db.Uuid
+  taskId         String     @map("task_id") @db.Uuid
+  membershipId   String     @map("membership_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  task           Task       @relation(fields: [organizationId, taskId], references: [organizationId, id])
+  membership     Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+
+  @@id([organizationId, taskId, membershipId])
+  @@map("task_ownership")
 }
 
 model Comment {
@@ -379,6 +394,8 @@ enum NotificationKind {
   retest_failed
   finding_closed
   finding_reopened
+  finding_due_soon
+  finding_overdue
 
   @@map("notification_kind")
 }
@@ -392,7 +409,7 @@ model Notification {
   taskId         String?          @map("task_id") @db.Uuid
   findingId      String?          @map("finding_id") @db.Uuid
   actorId        String?          @map("actor_id") @db.Uuid // empty for reminders
-  endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end date they are about
+  endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end or due date they are about
   readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   recipient      Membership       @relation("recipient", fields: [organizationId, recipientId], references: [organizationId, id])
@@ -400,9 +417,10 @@ model Notification {
   task           Task?            @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
   finding        Finding?         @relation(fields: [organizationId, findingId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
 
-  // One reminder of each kind for each person, task and end date, however often the job runs.
-  // Rows without an end date never count as equal.
+  // One reminder of each kind for each person, date, and task or finding, however often the job
+  // runs. Rows without a date never count as equal.
   @@unique([organizationId, taskId, recipientId, kind, endsOn], map: "notification_once")
+  @@unique([organizationId, findingId, recipientId, kind, endsOn], map: "notification_finding_once")
   @@index([organizationId, recipientId, createdAt, id])
   @@map("notification")
 }

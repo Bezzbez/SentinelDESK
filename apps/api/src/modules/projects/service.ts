@@ -34,7 +34,6 @@ import {
 } from './access';
 import * as repo from './repository';
 import type { DetailsRow, ProjectRow } from './repository';
-import { slugFrom } from './slug';
 
 const toChange = { permission: 'project.manage', lock: true } as const;
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
@@ -147,7 +146,7 @@ export async function createProject(
   const people = await findPeople(c, 'memberIds', body.memberIds);
   const teams = await findTeams(c, 'teamIds', body.teamIds);
 
-  const { id } = await repo.createProject(c.tenant, slugFrom(name), {
+  const { id } = await repo.createProject(c.tenant, {
     organizationId: c.organization.id,
     name,
     summary,

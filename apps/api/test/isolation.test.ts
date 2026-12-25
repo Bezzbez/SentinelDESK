@@ -210,6 +210,7 @@ describe('the database, as the API user', () => {
       retest: `result = 'passed'`,
       closure: `reason = 'x'`,
       finding_involvement: 'cycle = 9',
+      task_ownership: 'membership_id = membership_id',
     };
     for (const table of [
       'audit_event',
@@ -217,6 +218,7 @@ describe('the database, as the API user', () => {
       'retest',
       'closure',
       'finding_involvement',
+      'task_ownership',
     ])
       for (const sql of [
         `update ${table} set ${changed[table] ?? "request_id = 'x'"}`,

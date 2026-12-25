@@ -425,7 +425,7 @@ test('closing without a fix sends only what belongs to the kind', async () => {
   fireEvent.click(screen.getByRole('radio', { name: /^Duplicate/ }));
   type('Reason', 'Same problem as the other one.');
   press('Close the finding');
-  await screen.findByText('Enter the number of a finding, such as SD-106.');
+  await screen.findByText('Enter the number of a finding, such as SD-4821.');
   type('Number of the other finding', 'SD-3');
   press('Close the finding');
   await screen.findByText('SD-6 is closed without a fix.');

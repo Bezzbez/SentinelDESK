@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { fromDay, toDay } from '../../core/dates';
 import type { Harness, Person } from '../organizations/testing';
 import { createScene } from '../tasks/testing';
+import { newNumber } from './repository';
 
 export const day = (offset: number) => toDay(new Date(Date.now() + offset * 86_400_000));
 export const evidenceUrl = 'https://evidence.example/reports/7';
@@ -81,10 +82,7 @@ export async function createLab(h: Harness) {
     assessmentId = assessment.id,
   }: NewFinding = {}) =>
     inOrg(async (t) => {
-      const { findingCount: number } = await t.organization.update({
-        where: { id: organizationId },
-        data: { findingCount: { increment: 1 } },
-      });
+      const number = await newNumber(t, organizationId);
       const inScope = await t.assessmentSystem.findFirstOrThrow({ where: { assessmentId } });
       const finding = await t.finding.create({
         data: {

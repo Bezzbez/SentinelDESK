@@ -28,7 +28,11 @@ export function ProjectFields({ register, errors, leads }: Props) {
         {(control) => <Textarea {...control} {...register('summary')} />}
       </Field>
       <div className="grid items-start gap-4 sm:grid-cols-2">
-        <Field label="Lead" error={errors.leadId?.message}>
+        <Field
+          label="Lead"
+          hint="Gets access to the project, if they have none yet."
+          error={errors.leadId?.message}
+        >
           {(control) => (
             <Select {...control} {...register('leadId')}>
               {leads.map(({ id, name }) => (

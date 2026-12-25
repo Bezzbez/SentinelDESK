@@ -102,7 +102,7 @@ export type ClosureKind = z.infer<typeof ClosureKind>;
 export const needsEvidence = (severity: Severity) => severity === 'critical' || severity === 'high';
 
 export const Finding = z.strictObject({
-  /** Shown as SD-106. */
+  /** Shown as SD-4821. */
   number: FindingNumber,
   title: z.string(),
   severity: Severity,
@@ -241,7 +241,7 @@ export const findings = {
       unplanned: z.stringbool().optional(),
       /** Due before its unfinished task ends. Only for tasks the reader can see. */
       conflict: z.stringbool().optional(),
-      /** Part of the title, or a number such as SD-106. */
+      /** Part of the title, or a number such as SD-4821. */
       search: longText(120).optional(),
       ...Paging,
     }),

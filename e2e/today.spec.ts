@@ -31,6 +31,7 @@ test('people see what needs them, are told about it, and find out who did what',
   await tomas.getByRole('checkbox', { name: 'Jun Park' }).check();
   await tomas.getByRole('button', { name: 'Create the project' }).click();
   await expect(tomas.getByRole('heading', { level: 1, name: 'Customer portal' })).toBeVisible();
+  const project = new URL(tomas.url()).pathname;
   for (const [title, from, to] of [
     ['Revoke old sessions', -9, -2],
     ['Write the release notes', -1, 1],
@@ -174,7 +175,7 @@ test('people see what needs them, are told about it, and find out who did what',
   await expect(trail(jun)).not.toContainText('Tomas');
 
   // Taken out of the project, Jun sees no trace of its names anywhere.
-  await tomas.goto(`${home}/projects/customer-portal`);
+  await tomas.goto(project);
   await tomas.getByRole('button', { name: 'Actions for Customer portal' }).click();
   await tomas.getByRole('menuitem', { name: 'Manage access' }).click();
   await tomas.getByRole('checkbox', { name: 'Jun Park' }).uncheck();

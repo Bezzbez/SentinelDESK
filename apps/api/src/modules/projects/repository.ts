@@ -2,7 +2,7 @@ import type { ProjectStatus } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { byName, person } from '../teams/people';
 import { canSeeProject } from './access';
-import { firstFree } from './slug';
+import { addressFrom } from './slug';
 
 const withLead = { lead: person } as const;
 
@@ -98,26 +98,21 @@ export const countTasks = (
     group by project_id`;
 
 /**
- * Someone else may take the same address at the same moment. The insert then waits for them and
- * adds nothing, and the next round sees their project.
+ * An address that is taken adds nothing, and another end is tried. With half a million ends for
+ * each name, more than one try is rare, and five are never needed.
  */
 export async function createProject(
   db: TenantDb,
-  slug: string,
   data: Omit<Prisma.ProjectCreateManyInput, 'slug'>,
 ) {
-  for (;;) {
-    const similar = await db.project.findMany({
-      where: { organizationId: data.organizationId, slug: { startsWith: slug } },
-      select: { slug: true },
-    });
-    const free = firstFree(slug, new Set(similar.map((row) => row.slug)));
+  for (let tries = 0; tries < 5; tries++) {
     const [project] = await db.project.createManyAndReturn({
-      data: { ...data, slug: free },
+      data: { ...data, slug: addressFrom(data.name) },
       skipDuplicates: true,
     });
     if (project) return project;
   }
+  throw new Error('No free address for a project');
 }
 
 /** Also called when only the people changed, to raise the version. */

@@ -29,7 +29,7 @@ erDiagram
 ## Organizations (Milestone 1)
 | Table | Main fields |
 |---|---|
-| `organization` | name, slug (unique), time_zone, status, activated_at (when the first person joined), finding_count (the last number given) |
+| `organization` | name, slug (unique), time_zone, status, activated_at (when the first person joined), finding_count (how many findings there are) |
 | `membership` | user_id, role (admin, manager, member), status. Unique per person and organization |
 | `invitation` | email, role, token_hash, invited_by, expires_at, accepted_at |
 | `audit_event` | actor_id, actor_name, action, record_type, record_id, changes, reason, request_id, at |
@@ -41,12 +41,13 @@ erDiagram
 | `project` | name, slug, summary, lead_id, status, ends_on |
 | `project_member`, `project_team` | who has access, directly or through a team |
 | `task` | project_id, title, description, owner_id, status, priority, starts_on, ends_on, done_at |
+| `task_ownership` | task_id, membership_id: everyone who ever owned the task |
 | `comment` | task_id, author_id, body, edited_at, deleted_at |
 
 ## Notifications (Milestone 3)
 | Table | Main fields |
 |---|---|
-| `notification` | recipient_id, kind (four about tasks, five about findings), task_id or finding_id, actor_id, ends_on (reminders only), read_at |
+| `notification` | recipient_id, kind (four about tasks, seven about findings), task_id or finding_id, actor_id, ends_on (reminders only: the end or due date), read_at |
 
 ## Security Lab (Milestone 4)
 | Table | Main fields |
@@ -63,11 +64,11 @@ erDiagram
 
 ## Notes
 - **People references** such as owner, lead and tester point to `membership`, not `user`. An owner is therefore always in the same organization.
-- **Finding numbers** count up per organization and are shown as `SD-106`.
+- **Finding numbers** are random, unique in each organization and shown as `SD-4821`. They have at least four digits, and more as an organization fills up. Findings from before milestone 6 keep the numbers that counted up.
 - **Cycle** starts at 1 and rises each time a closed finding is reopened. R5 checks involvement in the current cycle.
 - **`finding.task_ends_on`** copies the end date of the linked task. It is part of the foreign key, with `on update cascade`, so it always equals the task's date (D40).
-- **Join tables** and `finding_involvement` have no `id` or `version`: what they join is their key. `retest` and `closure` have no `version`, because they never change.
-- **Project addresses** (`slug`) are made from the first name and never change, so links keep working after a rename.
+- **Join tables**, `finding_involvement` and `task_ownership` have no `id` or `version`: what they join is their key. `retest` and `closure` have no `version`, because they never change.
+- **Project addresses** (`slug`) are made from the first name and four random letters or digits, such as `tenant-isolation-7k2m`. They never change, so links keep working after a rename.
 - **Deleted comments** keep their row and place, but the text is emptied.
 - **Names** sort by the `und-x-icu` collation, so é comes next to e.
 - **Names in audit rows** are copied, so history stays readable if someone is renamed.
@@ -83,15 +84,17 @@ erDiagram
 - A passed retest with `severity_at_test` of critical or high must have an `evidence_url`.
 - `retest.evidence_url` and `evidence_link.url` start with `https://`. Evidence without a link has a note.
 - A notification is about exactly one task or one finding.
+- A trigger adds the owner of a task to `task_ownership` whenever a task gets one.
+- A reminder has a date and no sender, and comes once for each person, kind, date, and task or finding.
 - The time of a retest and of a closure comes from the database's clock.
 - One organization cannot reference another's rows (composite keys).
-- The API's database user can insert and read `audit_event`, `security_event`, `retest`, `closure` and `finding_involvement`, but not change or delete them. It cannot delete a finding, an assessment or a system.
+- The API's database user can insert and read `audit_event`, `security_event`, `retest`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system.
 
 ## Not stored, always calculated
 Blocked, At risk, Late, Overdue, days short, progress and dashboard counts. Storing them would let them disagree with the facts.
 
 ## Locking
-Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: organization, project, task, assessment, finding. A finding that moves to another task locks both, in the order of their ids. Changes to work lock the organization `for key share`; changes to roles, suspensions and teams lock it `for update`, so nobody saves a change after losing the right to. This stops a project being archived while a finding under it reopens.
+Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: organization, project, task, assessment, finding. A finding that moves to another task locks both, in the order of their ids. Two findings are locked in the order of their numbers. The reminders touch tasks and findings in the same order. Changes to work lock the organization `for key share`; changes to roles, suspensions and teams lock it `for update`, so nobody saves a change after losing the right to. This stops a project being archived while a finding under it reopens.
 
 ## Indexes to start with
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`
@@ -100,6 +103,7 @@ Closing or reopening a finding, finishing a task and archiving a project lock ro
 - `assessment (organization_id, starts_on, id)`
 - `audit_event (organization_id, at)`, `(organization_id, actor_id, at)` and `(organization_id, record_type, record_id)`
 - `notification (organization_id, recipient_id, created_at, id)`, and the unread ones by recipient
+- For the reminders: unfinished tasks by `ends_on` and open findings by `due_on`, each within the organization
 
 ## Seed data
 The prototype's Halden Systems, plus a second organization so isolation can be tested by hand. Dates are relative to the day of seeding. Seeding refuses to run in production, and seeded passwords are random and printed once.

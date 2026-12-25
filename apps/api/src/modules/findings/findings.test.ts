@@ -39,7 +39,7 @@ describe('adding a finding', () => {
       asvsRef: 'V9.2.1',
     });
     expect(res.body).toEqual({
-      number: 1,
+      number: expect.any(Number),
       title: 'Tokens never expire',
       description: 'A token of last year still works.',
       fix: 'Expire tokens after 30 days.',
@@ -92,16 +92,19 @@ describe('adding a finding', () => {
     });
     const { notifications } = await get(lab.owner, `${lab.base}/notifications`);
     expect(notifications).toMatchObject([
-      { kind: 'finding_assigned', task: null, finding: { number: 1 } },
+      { kind: 'finding_assigned', task: null, finding: { number: res.body.number } },
     ]);
   });
 
-  it('gives every finding its own number, also at the same moment', async () => {
-    const answers = await Promise.all(Array.from({ length: 6 }, () => create(lab.tester)));
-    expect(answers.map((res) => res.body.number).sort()).toEqual([1, 2, 3, 4, 5, 6]);
-    // One that is refused gives its number back.
-    expect((await create(lab.tester, { ownerId: crypto.randomUUID() })).status).toBe(400);
-    expect((await create(lab.tester)).body.number).toBe(7);
+  it('gives every finding a number that tells nothing about the others', async () => {
+    const answers = await Promise.all(Array.from({ length: 8 }, () => create(lab.tester)));
+    const numbers = answers.map((res) => res.body.number as number);
+    expect(new Set(numbers).size).toBe(8);
+    for (const number of numbers) expect(String(number)).toMatch(/^\d{4}$/);
+    // Neither neighbours nor in the order in which they came. By chance, less than once in 10,000.
+    const inOrder = numbers.toSorted((a, b) => a - b);
+    expect(inOrder.at(-1)! - inOrder[0]!).toBeGreaterThan(100);
+    expect(numbers).not.toEqual(inOrder);
   });
 
   it('accepts only a system in scope and an owner who is active here', async () => {
@@ -262,8 +265,9 @@ describe('the list', () => {
 
   it('puts the worst first, then the first to be due, for exactly those who may see it', async () => {
     const f = await fill();
-    // Both critical ones: the closed one is due at the same time, and came later.
-    expect(await numbersOf(lab.admin)).toEqual([f.critical, f.closed, f.sooner, f.high, f.low]);
+    // Both critical ones are due on the same day, so their numbers decide.
+    const both = [f.critical, f.closed].sort((a, b) => a - b);
+    expect(await numbersOf(lab.admin)).toEqual([...both, f.sooner, f.high, f.low]);
     expect(await numbersOf(lab.auditor)).toEqual(await numbersOf(lab.admin));
     expect(await numbersOf(lab.manager)).toEqual([f.sooner, f.high, f.low]);
     expect(await numbersOf(lab.outsider)).toEqual([f.critical]);

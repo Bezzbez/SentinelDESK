@@ -1,14 +1,16 @@
 'use client';
 
-import { projects, type ProjectDetails } from '@sentineldesk/contracts';
+import { projects, type Person, type ProjectDetails } from '@sentineldesk/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAnnounce } from '@/components/announcer';
 import { ChangedMeanwhile } from '@/components/changed-meanwhile';
 import { FormDialog } from '@/components/form-dialog';
+import { LoadingDialog } from '@/components/loading-dialog';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
 import { useApiForm } from '@/lib/use-api-form';
+import { usePeople } from '../people/use-people';
 import { useOrganization } from '../shell/organization';
 import { ProjectFields } from './project-fields';
 import { projectQuery, putProject } from './queries';
@@ -28,7 +30,21 @@ const valuesOf = ({ name, summary, lead, endsOn }: ProjectDetails) => ({
   endsOn,
 });
 
-export function EditProjectDialog({ project, opener, onClose, onFailure }: Props) {
+/** Anyone can become the lead: the API gives them access in the same step. */
+export function EditProjectDialog(props: Props) {
+  const { people, failure, retry } = usePeople();
+  if (!people)
+    return <LoadingDialog title="Edit the project" failure={failure} retry={retry} {...props} />;
+  return <EditProjectForm people={people} {...props} />;
+}
+
+function EditProjectForm({
+  project,
+  people,
+  opener,
+  onClose,
+  onFailure,
+}: Props & { people: Pick<Person, 'id' | 'name'>[] }) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
@@ -52,7 +68,7 @@ export function EditProjectDialog({ project, opener, onClose, onFailure }: Props
       return { values: valuesOf(now), version: now.version };
     },
   });
-  const { people, lead } = project;
+  const { lead } = project;
   // Someone who was suspended can still be the lead until another person is chosen.
   const leads = people.some(({ id }) => id === lead.id) ? people : [lead, ...people];
 
