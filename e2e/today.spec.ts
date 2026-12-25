@@ -1,0 +1,125 @@
+import { expect, test } from '@playwright/test';
+import { checkLayout, createPeople, invite } from './helpers';
+
+const tag = `today-${Date.now().toString(36)}`;
+const mail = (who: string) => `${who}-${tag}@halden.example`;
+const home = `/o/${tag}`;
+const day = (offset: number) =>
+  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+test('people see what needs them, are told about it, and find out who did what', async ({
+  browser,
+}, info) => {
+  test.setTimeout(150_000);
+  const { problems, join, createOrganization } = createPeople(browser, 'Halden Today');
+  await createOrganization(mail('pat'), tag, mail('mara'));
+  const { page: mara } = await join(mail('mara'), 'Mara Lindqvist');
+  await mara.goto(`${home}/people`);
+  await invite(mara, mail('tomas'), /manager/i);
+  await invite(mara, mail('jun'), /member/i);
+  const { page: tomas } = await join(mail('tomas'), 'Tomas Adeyemi');
+  const { page: jun } = await join(mail('jun'), 'Jun Park');
+  await jun.setViewportSize({ width: 390, height: 844 });
+
+  // Where everyone starts, before there is any work.
+  await expect(jun.getByRole('heading', { level: 1, name: 'Needs attention today' })).toBeVisible();
+  await expect(jun.getByText('Nothing is late')).toBeVisible();
+
+  await tomas.goto(`${home}/projects`);
+  await tomas.getByRole('button', { name: 'New project' }).first().click();
+  await tomas.getByLabel('Name', { exact: true }).fill('Customer portal');
+  await tomas.getByRole('checkbox', { name: 'Jun Park' }).check();
+  await tomas.getByRole('button', { name: 'Create the project' }).click();
+  await expect(tomas.getByRole('heading', { level: 1, name: 'Customer portal' })).toBeVisible();
+  for (const [title, from, to] of [
+    ['Revoke old sessions', -9, -2],
+    ['Write the release notes', -1, 1],
+    ['Plan the next version', 0, 30],
+  ] as const) {
+    await tomas.getByRole('button', { name: 'New task' }).first().click();
+    await tomas.getByLabel('Title').fill(title);
+    await tomas.getByLabel('Owner').selectOption({ label: 'Jun Park' });
+    await tomas.getByLabel('Start date').fill(day(from));
+    await tomas.getByLabel('End date').fill(day(to));
+    await tomas.getByRole('button', { name: 'Create the task' }).click();
+    await expect(tomas.getByRole('dialog')).toHaveCount(0);
+  }
+
+  // The owner, on a phone: what is late comes first, and the bell says what is new.
+  await jun.goto(home);
+  await expect(jun.getByRole('list', { name: 'Late tasks' }).getByRole('link')).toHaveText([
+    'Revoke old sessions',
+  ]);
+  await expect(jun.getByRole('list', { name: 'Your next tasks' }).getByRole('link')).toHaveText([
+    'Write the release notes',
+    'Plan the next version',
+  ]);
+  const bell = (name: string) =>
+    jun.getByRole('link', { name, exact: true }).filter({ visible: true });
+  await bell('Notifications, 3 unread').click();
+  await expect(jun.getByText('Tomas Adeyemi assigned this to you')).toHaveCount(3);
+  await jun.getByRole('link', { name: 'Revoke old sessions' }).click();
+  await expect(jun.getByRole('heading', { level: 1, name: 'Revoke old sessions' })).toBeVisible();
+  await expect(bell('Notifications, 2 unread')).toBeVisible();
+  await jun.getByRole('button', { name: 'Start the task' }).click();
+  await expect(jun.locator('[aria-current=step]')).toHaveText('In progress');
+  await bell('Notifications, 2 unread').click();
+  await jun.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect(bell('Notifications')).toBeVisible();
+
+  // Each number leads to the list that it counts.
+  await tomas.goto(home);
+  await expect(tomas.getByText('Revoke old sessions')).toBeVisible();
+  for (const [name, tasks] of [
+    [/^3 unfinished tasks/, 3],
+    [/^1 task ending soon/, 1],
+  ] as const) {
+    await tomas.goto(home);
+    await tomas.getByRole('link', { name }).click();
+    await expect(tomas).toHaveURL(/\/tasks\?/);
+    await expect(tomas.getByRole('row').getByRole('link')).toHaveCount(tasks);
+  }
+
+  // The new pages, with something on them, at every supported width.
+  for (const [page, name, path] of [
+    [mara, 'home-admin', ''],
+    [jun, 'home-member', ''],
+    [jun, 'notifications', '/notifications'],
+    [mara, 'audit', '/audit'],
+    [mara, 'tasks-soon', '/tasks?owner=everyone&dueSoon=true'],
+  ] as const) {
+    await page.goto(home + path);
+    await checkLayout(page, name, info);
+  }
+
+  // The trail: everything for the admin, projects for the manager, their own for the member.
+  const trail = (page: typeof mara) => page.getByRole('table', { name: 'Audit trail' });
+  await mara.goto(`${home}/audit`);
+  await expect(trail(mara)).toContainText(`invited ${mail('jun')} as a member`);
+  await expect(trail(mara)).toContainText('changed the status from To do to In progress');
+  await mara.getByLabel('Kind of record').selectOption({ label: 'Team' });
+  await expect(mara.getByText('No matching changes')).toBeVisible();
+  await tomas.goto(`${home}/audit`);
+  await expect(trail(tomas)).toContainText('created the project');
+  await expect(trail(tomas)).not.toContainText(/invited/i);
+  await jun.goto(`${home}/audit`);
+  await expect(trail(jun)).toContainText('Revoke old sessions');
+  await expect(trail(jun)).not.toContainText('Tomas');
+
+  // Taken out of the project, Jun sees no trace of its names anywhere.
+  await tomas.goto(`${home}/projects/customer-portal`);
+  await tomas.getByRole('button', { name: 'Actions for Customer portal' }).click();
+  await tomas.getByRole('menuitem', { name: 'Manage access' }).click();
+  await tomas.getByRole('checkbox', { name: 'Jun Park' }).uncheck();
+  await tomas.getByRole('button', { name: 'Save the access' }).click();
+  await expect(tomas.getByRole('dialog')).toHaveCount(0);
+  await jun.goto(`${home}/notifications`);
+  await expect(jun.getByRole('heading', { name: 'No notifications' })).toBeVisible();
+  await jun.goto(`${home}/audit`);
+  await expect(trail(jun)).toContainText('Deleted, or not open to you');
+  await expect(jun.locator('main')).not.toContainText(/Revoke old sessions|Customer portal/);
+  await jun.goto(home);
+  await expect(jun.getByText('Nothing is late')).toBeVisible();
+
+  expect(problems).toEqual([]);
+});

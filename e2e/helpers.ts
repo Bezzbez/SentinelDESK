@@ -127,7 +127,7 @@ export function createPeople(browser: Browser, organization: string) {
     await expect(page).toHaveURL(/sign-in/);
     await signIn(page, email);
     const app = await setUp(page);
-    await expect(page).toHaveURL(/\/o\/[\w-]+\/projects$/);
+    await expect(page).toHaveURL(/\/o\/[\w-]+$/);
     return { page, app };
   };
 
