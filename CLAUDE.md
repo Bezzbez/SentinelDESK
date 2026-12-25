@@ -2,7 +2,7 @@
 
 A workspace that links project tasks to the security findings they fix. Multi-tenant: every organization's data is isolated.
 
-**Status:** Milestones 0 and 1 approved. Milestone 2 in progress. Update this line when a milestone is approved.
+**Status:** Milestones 0, 1 and 2 approved. Milestone 3 in progress. Update this line when a milestone is approved.
 
 ## Read before working
 - Current milestone: `docs/milestones/`. Build only what it lists.
