@@ -12,6 +12,7 @@ The first version. It is published only when the project owner approves it.
 - **Assessments:** authorized tests with their scope, people and dates, and a report to print. The app never scans anything itself.
 - **Command center:** what needs attention today, with reminders for tasks and findings.
 - **Audit trail:** every change is recorded and sealed. A command finds the first record that was changed or removed.
+- **Keys and old records:** `SECRET_KEY` can be replaced while people work. Security events, ended sessions, used links and ended invitations are removed after a fixed time (`docs/security-records.md`).
 - **Accounts:** invitation only, with an authenticator app for everyone. People can change their email address, password and authenticator app, and leave an organization, by themselves.
 - **Several organizations:** the data of each one is kept apart by the API and again by the database.
 
@@ -20,6 +21,7 @@ The first version. It is published only when the project owner approves it.
 1. Make a backup.
 2. Run `pnpm db:migrate`.
 3. Run `pnpm audit:seal-old` once, so that older audit events are sealed too.
+4. Run `pnpm keys:renew` once, so that every authenticator secret names its key.
 
 ### Known limits
 
