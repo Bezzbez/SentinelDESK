@@ -33,8 +33,11 @@ export class Authenticator {
   }
 }
 
-/** Reads the link in the newest email to this person from the local test mailbox. */
-export async function linkFor(email: string): Promise<string> {
+/**
+ * Reads the link in the newest email to this person from the local test mailbox. With `to`, such
+ * as "confirm", it waits until the newest one leads to that page.
+ */
+export async function linkFor(email: string, to = ''): Promise<string> {
   for (let i = 0; i < 50; i++) {
     const found = (await (
       await fetch(`http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
@@ -44,7 +47,7 @@ export async function linkFor(email: string): Promise<string> {
         await fetch(`http://localhost:8025/api/v1/message/${found.messages[0].ID}`)
       ).json()) as { Text: string };
       const link = /http:\S+#[\w-]{43}/.exec(mail.Text)?.[0];
-      if (link) return link;
+      if (link?.includes(`/${to}`)) return link;
     }
     await new Promise((r) => setTimeout(r, 200));
   }

@@ -1,6 +1,16 @@
-import type { BodyOf, Member, Organization, organizations, Role } from '@sentineldesk/contracts';
+import type {
+  BodyOf,
+  Member,
+  Organization,
+  organizations,
+  QueryOf,
+  ResponseOf,
+  Role,
+} from '@sentineldesk/contracts';
 import { conflict, notAllowed, notFound, stale } from '../../core/errors';
+import { toPage } from '../../core/paging';
 import { can, type Permission } from '../../core/permissions';
+import { namePlaceOf, toNamePlace } from '../../core/place';
 import type { InOrganization } from '../../core/route';
 import { endSessions } from '../../core/sessions';
 import * as repo from './repository';
@@ -76,16 +86,28 @@ const presentMember = (member: MemberRow, lastSeenAt: Date | null | undefined): 
   version: member.version,
 });
 
-export async function listMembers(c: OrganizationContext): Promise<{ members: Member[] }> {
+export async function listMembers(
+  c: OrganizationContext,
+  { cursor, limit, ...filters }: QueryOf<typeof organizations.members>,
+): Promise<ResponseOf<typeof organizations.members>> {
   const details = can(c.membership.role, 'member.details');
-  const rows = await repo.listMembers(c.tenant, c.organization.id, { withSuspended: details });
+  const rows = await repo.listMembers(
+    c.tenant,
+    c.organization.id,
+    { ...filters, details },
+    limit + 1,
+    toNamePlace(cursor),
+  );
+  const { page, next } = toPage(rows, limit, ({ id, user }) =>
+    namePlaceOf({ name: user.name, id }),
+  );
   if (!details)
-    return { members: rows.map(({ id, user, role }) => ({ id, name: user.name, role })) };
+    return { members: page.map(({ id, user, role }) => ({ id, name: user.name, role })), next };
   const seen = await repo.lastSeen(
     c.tenant,
-    rows.map((row) => row.userId),
+    page.map((row) => row.userId),
   );
-  return { members: rows.map((row) => presentMember(row, seen.get(row.userId))) };
+  return { members: page.map((row) => presentMember(row, seen.get(row.userId))), next };
 }
 
 async function withLastSeen(c: OrganizationContext, member: MemberRow): Promise<Member> {

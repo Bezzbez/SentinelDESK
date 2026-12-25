@@ -60,7 +60,7 @@ The API's database user does not own the tables, cannot bypass row-level securit
 ## API conventions
 - Base path: `/api/v1`. Tenant routes: `/api/v1/orgs/:org/...`, where `:org` is a slug checked against membership.
 - GET reads. POST creates or runs an action such as `/findings/106/retests`. PATCH edits fields. No GET changes data.
-- Lists use cursors: `?limit=50&cursor=...`, at most 100. Members, organizations and teams (limited by D29) come in one answer.
+- Lists use cursors: `?limit=50&cursor=...`, at most 100. Teams (limited by D29) come in one answer.
 - Dates without a time (`due`, `start`) are `YYYY-MM-DD`. Timestamps are UTC ISO 8601.
 - Edits send the `version` they read. A stale version returns 409.
 - OpenAPI is generated from the Zod contracts.
@@ -87,7 +87,8 @@ Error shape, the same everywhere:
 - Up to 10 full sessions per person. An eleventh ends the oldest. Sessions still waiting for a code do not count, so someone with only the password cannot push the owner out.
 - A new id is issued at sign-in and after re-entering the password.
 - Requests the web app makes on a timer are marked `background` in the contract. They need a session but do not extend it.
-- A password change or reset ends all other sessions. Suspension ends all of them.
+- A password change or reset ends all other sessions. Suspension ends all of them. Leaving an organization ends none, because sessions are shared with the person's other organizations.
+- `__Host-email-proof` holds a one-time token for 10 minutes after someone used a link sent to their email. Signing in uses it up. Adding the first authenticator app needs it, or a link of its own.
 
 ## CSRF
 State-changing requests must pass all of these: `Content-Type: application/json`, an `X-SentinelDesk: 1` header, and an `Origin` equal to the web origin. The API sends no CORS permission, so another site cannot add the header.
@@ -96,7 +97,7 @@ State-changing requests must pass all of these: `Content-Type: application/json`
 - Argon2id with 19 MiB memory, 2 iterations and 1 lane at minimum. This is the ASVS 5.0 minimum; raise it if sign-in stays under 500 ms.
 - 12 to 128 characters, any characters, paste allowed, no forced rotation.
 - Rejected if on a local list of breached and common passwords, or if it is mainly the product, organization or person's name.
-- Reset links work once and last 10 minutes. Invitations work once and last 7 days. Only hashes are stored.
+- Reset links and the link before the first authenticator app work once and last 10 minutes. Each works only for its own purpose. Invitations work once and last 7 days. Only hashes are stored.
 - Sign-in, reset and registration give the same answer whether or not the email exists.
 
 ## Rate limits (starting values)
@@ -106,6 +107,7 @@ State-changing requests must pass all of these: `Content-Type: application/json`
 | Wrong passwords for one account from everywhere | after 30 in a day, one warning email; never a block |
 | Codes | 5 in 15 minutes and 20 wrong ones a day per account; a new password clears both |
 | Password reset | 3 per account and IP per hour, 10 per account per hour, 20 per IP per hour |
+| Link before the first authenticator app | 3 per account and IP per hour, 10 per account per hour |
 | New recovery codes | 5 per person per hour |
 | Requests open at once | 20 per signed-in person |
 | Invitations | 50 per organization per day |

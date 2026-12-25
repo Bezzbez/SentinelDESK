@@ -21,8 +21,8 @@ erDiagram
 | Table | Main fields |
 |---|---|
 | `user` | email (unique, lower case), name, password_hash, status (active, suspended), is_platform_admin |
-| `session` | token_hash (unique), user_id, last_used_at, expires_at, revoked_at, user agent |
-| `one_time_token` | token_hash (unique), purpose, user_id, expires_at, used_at |
+| `session` | token_hash (unique), user_id, last_used_at, expires_at, revoked_at, user agent, email_proven_at (setup step only) |
+| `one_time_token` | token_hash (unique), purpose (password reset, first app, email proof), user_id, expires_at, used_at |
 | `rate_limit` | key, points, expires_at |
 | `security_event` | user_id (optional), kind, ip, request_id, at |
 
@@ -30,7 +30,7 @@ erDiagram
 | Table | Main fields |
 |---|---|
 | `organization` | name, slug (unique), time_zone, status, activated_at (when the first person joined), finding_count (the last number given) |
-| `membership` | user_id, role (admin, manager, member), status. Unique per person and organization |
+| `membership` | user_id, role (admin, manager, member), status, left_at. Unique per person and organization |
 | `invitation` | email, role, token_hash, invited_by, expires_at, accepted_at |
 | `audit_event` | actor_id, actor_name, action, record_type, record_id, changes, reason, request_id, at |
 
@@ -63,6 +63,7 @@ erDiagram
 
 ## Notes
 - **People references** such as owner, lead and tester point to `membership`, not `user`. An owner is therefore always in the same organization.
+- **Someone who left** keeps their membership row, with `left_at` and the status suspended, so their name stays on their work. Lists leave them out, and only an invitation they accept makes the same row active again.
 - **Finding numbers** count up per organization and are shown as `SD-106`.
 - **Cycle** starts at 1 and rises each time a closed finding is reopened. R5 checks involvement in the current cycle.
 - **`finding.task_ends_on`** copies the end date of the linked task. It is part of the foreign key, with `on update cascade`, so it always equals the task's date (D40).

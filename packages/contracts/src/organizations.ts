@@ -1,5 +1,19 @@
 import { z } from 'zod';
-import { AccountStatus, Email, Id, Name, Role, Slug, TimeZone, Timestamp, Version } from './common';
+import {
+  AccountStatus,
+  Email,
+  Id,
+  longText,
+  Name,
+  Next,
+  Paging,
+  PagingByName,
+  Role,
+  Slug,
+  TimeZone,
+  Timestamp,
+  Version,
+} from './common';
 import { endpoint } from './endpoint';
 import { FindingNumber } from './work';
 
@@ -75,7 +89,15 @@ export const organizations = {
     method: 'GET',
     path: '/orgs/:org/members',
     params: Org,
-    response: z.strictObject({ members: z.array(Member) }),
+    query: z.strictObject({
+      /** Every word must be in the name, or in the email for those who see it. */
+      search: longText(120).optional(),
+      role: Role.optional(),
+      /** Members of the organization only ever get active people. */
+      status: AccountStatus.optional(),
+      ...PagingByName,
+    }),
+    response: z.strictObject({ members: z.array(Member), next: Next }),
   }),
   changeRole: endpoint({
     method: 'PATCH',
@@ -105,7 +127,9 @@ export const organizations = {
     method: 'GET',
     path: '/orgs/:org/invitations',
     params: Org,
-    response: z.strictObject({ invitations: z.array(Invitation) }),
+    /** Newest first. The search is part of the email. */
+    query: z.strictObject({ search: longText(120).optional(), ...Paging }),
+    response: z.strictObject({ invitations: z.array(Invitation), next: Next }),
   }),
   invite: endpoint({
     method: 'POST',
@@ -137,7 +161,9 @@ export const platform = {
   organizations: endpoint({
     method: 'GET',
     path: '/platform/orgs',
-    response: z.strictObject({ organizations: z.array(PlatformOrganization) }),
+    /** Every word of the search must be in the name or the address. */
+    query: z.strictObject({ search: longText(120).optional(), ...PagingByName }),
+    response: z.strictObject({ organizations: z.array(PlatformOrganization), next: Next }),
   }),
   createOrganization: endpoint({
     method: 'POST',

@@ -1,7 +1,17 @@
-import type { auth, BodyOf, Invitation, ResponseOf, Role } from '@sentineldesk/contracts';
+import type {
+  auth,
+  BodyOf,
+  Invitation,
+  organizations,
+  QueryOf,
+  ResponseOf,
+  Role,
+} from '@sentineldesk/contracts';
 import type { TenantDb } from '@sentineldesk/database';
 import { hashToken, newToken } from '../../core/crypto';
 import { AppError, conflict, invalid, notFound } from '../../core/errors';
+import { toPage } from '../../core/paging';
+import { placeOf, toPlace } from '../../core/place';
 import type { AuditEntry, Base, CurrentSession } from '../../core/route';
 import { issueProof } from '../auth/email-proof';
 import { assertGoodPassword, hashPassword } from '../auth/passwords';
@@ -24,9 +34,17 @@ const present = (invitation: InvitationRow, invitedBy: string | null): Invitatio
 
 export async function listInvitations(
   c: OrganizationContext,
-): Promise<{ invitations: Invitation[] }> {
-  const rows = await repo.listInvitations(c.tenant, c.organization.id);
-  return { invitations: rows.map((row) => present(row, row.invitedBy?.user.name ?? null)) };
+  { search, cursor, limit }: QueryOf<typeof organizations.invitations>,
+): Promise<ResponseOf<typeof organizations.invitations>> {
+  const rows = await repo.listInvitations(
+    c.tenant,
+    c.organization.id,
+    search,
+    limit + 1,
+    toPlace(cursor),
+  );
+  const { page, next } = toPage(rows, limit, (row) => placeOf(row.createdAt, row.id));
+  return { invitations: page.map((row) => present(row, row.invitedBy?.user.name ?? null)), next };
 }
 
 /** Also used when the platform creates an organization, so it needs less than a member's request. */

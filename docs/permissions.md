@@ -24,7 +24,7 @@ A person has one role in each organization and may differ between organizations.
 ## What each person can see
 | Record | Admin | Manager | Member |
 |---|---|---|---|
-| Members of the organization | all | all | name and role only |
+| Members of the organization | all | all | name and role only, no suspended people |
 | Teams and who is in them | all | all | all |
 | Project and its tasks | all | where they are a member | where they are a member |
 | Assessment | all | where they are a participant | where they are a participant |
@@ -47,6 +47,7 @@ A finding connects an assessment and a project, and its reader may see only one 
 | Invite, suspend, change role | yes | no | no |
 | End another person's sessions | yes | no | no |
 | Change organization settings | yes | no | no |
+| Leave the organization | yes, not the last one | yes | yes |
 | Create a project | yes | yes | no |
 | Edit, complete, archive, restore a project | yes | yes | no |
 | Manage project members | yes | yes | no |
@@ -76,13 +77,19 @@ A finding connects an assessment and a project, and its reader may see only one 
 
 "Not own" also excludes anyone who owned the finding since it was last opened.
 
+Someone can leave once nobody would miss them: the active projects they lead, their unfinished tasks in active projects and their open findings need a new owner first. The answer names only what they can see.
+
+Whoever holds a working invitation link sees the organization's name and the names and emails of its active admins, before joining.
+
 ## Safeguards
 - The last admin of an organization cannot be suspended, demoted or leave.
 - Nobody can change their own role.
 - A role change or suspension takes effect on the next request and ends that person's sessions.
 - An admin who is suspended or loses the role also loses the open invitations they sent.
+- An organization cannot bring back, change or sign out someone who left. It can invite them, and they decide.
 - An organization that suspended someone cannot see when they last signed in or end their sessions.
 - Changing a password, email address or second factor needs the current password again.
+- Adding the first authenticator app needs the password and proof of the email address: a link opened in the same browser.
 
 ## Field rules
 The API accepts only listed fields and rejects unknown ones. These are never accepted from the browser: organization, author, tester, role of the caller, timestamps, audit data, derived labels.

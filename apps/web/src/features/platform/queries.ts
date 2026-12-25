@@ -1,23 +1,36 @@
 import { platform, type PlatformOrganization, type ResponseOf } from '@sentineldesk/contracts';
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import { infiniteQueryOptions, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { call } from '@/lib/api';
+import { inPages, joinPages } from '@/lib/pages';
 
-type Organizations = ResponseOf<typeof platform.organizations>;
+type Pages = InfiniteData<ResponseOf<typeof platform.organizations>>;
 
-export const platformQuery = queryOptions({
-  queryKey: ['platform', 'organizations'],
-  queryFn: () => call(platform.organizations),
-});
+const lists = ['platform', 'organizations'];
 
-/** Adds or replaces one organization, in the order the API uses. */
+export const platformQuery = (search: string) =>
+  infiniteQueryOptions({
+    queryKey: [...lists, search],
+    queryFn: ({ pageParam }) =>
+      call(platform.organizations, { query: { search: search || undefined, cursor: pageParam } }),
+    ...inPages,
+    select: ({ pages }) => joinPages(pages.map((page) => page.organizations)),
+  });
+
+export const refreshOrganizations = (client: QueryClient) =>
+  client.invalidateQueries({ queryKey: lists });
+
+/** Shows a change at once, then asks again: only the API knows where a new one belongs. */
 export function putOrganization(client: QueryClient, changed: PlatformOrganization) {
-  client.setQueryData<Organizations>(
-    platformQuery.queryKey,
+  client.setQueriesData<Pages>(
+    { queryKey: lists },
     (old) =>
       old && {
-        organizations: [...old.organizations.filter(({ id }) => id !== changed.id), changed].sort(
-          (a, b) => a.name.localeCompare(b.name),
-        ),
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          organizations: page.organizations.map((one) => (one.id === changed.id ? changed : one)),
+        })),
       },
   );
+  void refreshOrganizations(client);
 }

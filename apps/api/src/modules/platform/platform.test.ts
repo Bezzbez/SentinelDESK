@@ -89,8 +89,35 @@ describe('creating an organization', () => {
 
   it('is in the list', async () => {
     const { body } = await create(wanted());
-    const { organizations } = (await platform.client.call('get', '/platform/orgs')).body;
-    expect(organizations).toContainEqual(body);
+    const listed = await platform.client.call('get', `/platform/orgs?search=${body.slug}`);
+    expect(listed.body.organizations).toContainEqual(body);
+  });
+
+  it('is found by name or address, page after page', async () => {
+    const tag = crypto.randomUUID().slice(0, 8);
+    const names = [`${tag} Ärla`, `${tag} Birch`, `${tag} Cedar`];
+    for (const name of names) await create({ ...wanted(), name });
+    const list = async (query: string) =>
+      (await platform.client.call('get', `/platform/orgs?${query}`)).body as {
+        organizations: { id: string; name: string; slug: string }[];
+        next: string | null;
+      };
+    const first = await list(`search=${tag}&limit=2`);
+    expect(first.organizations.map(({ name }) => name)).toEqual(names.slice(0, 2));
+    // The place is a name, so it stays when that organization gets another one.
+    await h.db.forOrganization(first.organizations[1]!.id, (t) =>
+      t.organization.update({
+        where: { id: first.organizations[1]!.id },
+        data: { name: `${tag} Zelkova` },
+      }),
+    );
+    const rest = await list(`search=${tag}&limit=2&cursor=${first.next}`);
+    expect(rest.organizations.map(({ name }) => name)).toEqual([names[2], `${tag} Zelkova`]);
+    expect(rest.next).toBeNull();
+    const { slug, name } = rest.organizations[0]!;
+    const found = await list(`search=${encodeURIComponent(`${slug} CEDAR`)}`);
+    expect(found.organizations.map((one) => one.name)).toEqual([name]);
+    expect((await platform.client.call('get', '/platform/orgs?cursor=x')).status).toBe(400);
   });
 
   it('refuses a slug that is taken, also in parallel', async () => {
@@ -136,9 +163,10 @@ describe("sending the first admin's invitation again", () => {
     h.newClient().call('post', '/auth/invitation/accept', { token, ...good });
   const outcome = (res: Awaited<ReturnType<typeof resend>>) => [res.status, res.body.error?.code];
   const membersOf = (id: string) => h.db.forOrganization(id, (t) => t.membership.findMany());
-  const isWaiting = async (id: string) => {
-    const { organizations } = (await platform.client.call('get', '/platform/orgs')).body;
-    return organizations.find((o: { id: string }) => o.id === id).waitingForAdmin as boolean;
+  const isWaiting = async ({ slug }: { slug: string }) => {
+    const { body } = await platform.client.call('get', `/platform/orgs?search=${slug}`);
+    expect(body.organizations).toHaveLength(1);
+    return body.organizations[0].waitingForAdmin as boolean;
   };
   const start = async () => {
     const { adminEmail, ...rest } = wanted();
@@ -187,15 +215,15 @@ describe("sending the first admin's invitation again", () => {
 
   it('is refused for good once someone joined, even if they are suspended later', async () => {
     const { org, token } = await start();
-    expect(await isWaiting(org.id)).toBe(true);
+    expect(await isWaiting(org)).toBe(true);
     expect((await accept(token)).status).toBe(200);
-    expect(await isWaiting(org.id)).toBe(false);
+    expect(await isWaiting(org)).toBe(false);
     expect(outcome(await resend(org.id, other()))).toEqual([409, 'ALREADY_STARTED']);
 
     await h.db.forOrganization(org.id, (t) =>
       t.membership.updateMany({ data: { status: 'suspended' } }),
     );
-    expect(await isWaiting(org.id)).toBe(false);
+    expect(await isWaiting(org)).toBe(false);
     const late = other();
     expect(outcome(await resend(org.id, late))).toEqual([409, 'ALREADY_STARTED']);
     expect(h.outbox.filter((m) => m.to === late)).toEqual([]);

@@ -92,6 +92,8 @@ export const Paging = {
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 };
+/** For lists sorted by a name, which is part of the cursor and can be long. */
+export const PagingByName = { ...Paging, cursor: z.string().max(1000).optional() };
 export const Next = z.string().nullable();
 
 export const ApiError = z.strictObject({

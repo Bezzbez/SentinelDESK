@@ -39,7 +39,11 @@ type Part<E, K extends string, V> =
 type Input<E> = Part<E, 'params', ParamsInput<E>> &
   Part<E, 'body', BodyInput<E>> &
   Partial<Part<E, 'query', QueryInput<E>>>;
-type Args<E> = E extends { params: unknown } | { body: unknown } ? [input: Input<E>] : [];
+type Args<E> = E extends { params: unknown } | { body: unknown }
+  ? [input: Input<E>]
+  : E extends { query: unknown }
+    ? [input?: Input<E>]
+    : [];
 
 /** Calls the API. Always throws an ApiFailure when it does not work. */
 export function call<E extends Endpoint>(endpoint: E, ...args: Args<E>): Promise<ResponseOf<E>> {

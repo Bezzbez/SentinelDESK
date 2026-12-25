@@ -9,7 +9,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '../shell/organization';
-import { invitationsQuery } from './queries';
+import { refreshInvitations } from './queries';
 import { RoleChoice } from './role-choice';
 
 export function InviteDialog({ opener, onClose }: { opener: FocusTarget; onClose: () => void }) {
@@ -21,7 +21,7 @@ export function InviteDialog({ opener, onClose }: { opener: FocusTarget; onClose
     defaultValues: { email: '', role: 'member' },
     send: (body) => call(organizations.invite, { params: { org }, body }),
     onDone: ({ email }) => {
-      void client.invalidateQueries(invitationsQuery(org));
+      void refreshInvitations(client, org);
       announce(`Invitation sent to ${email}.`);
       onClose();
     },

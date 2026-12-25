@@ -36,8 +36,9 @@ export const signedIn = (role: Role) => ({
       json({ findings: [], next: null }),
     ]),
   ),
-  'GET /orgs/halden/members': json({
+  'GET /orgs/halden/members?limit=100': json({
     members: [mara, jun, priya].map(({ id, name }) => ({ id, name, role: 'member' })),
+    next: null,
   }),
 });
 

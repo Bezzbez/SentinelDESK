@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { LoadProblem } from '@/components/load-problem';
@@ -14,7 +14,12 @@ import { platformQuery } from './queries';
 
 /** For platform admins: which organizations exist. Nothing from inside them. */
 export function Organizations() {
-  const { data, error, refetch } = useQuery(platformQuery);
+  const [search, setSearch] = useState('');
+  const organizations = useInfiniteQuery({
+    ...platformQuery(search),
+    placeholderData: keepPreviousData,
+  });
+  const { data, error, refetch } = organizations;
   const [creating, setCreating] = useState(false);
   const newButton = useRef<HTMLButtonElement>(null);
 
@@ -40,7 +45,12 @@ export function Organizations() {
       </header>
 
       {data ? (
-        <OrganizationList organizations={data.organizations} />
+        <OrganizationList
+          organizations={data}
+          query={organizations}
+          search={search}
+          onSearch={setSearch}
+        />
       ) : error ? (
         <LoadProblem failure={error} retry={refetch} />
       ) : (

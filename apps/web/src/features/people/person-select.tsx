@@ -1,10 +1,9 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { Select } from '@/components/ui/field';
 import { useOrganization } from '../shell/organization';
-import { membersQuery } from './queries';
+import { useEveryone } from './use-people';
 
 interface Props extends ComponentProps<'select'> {
   /** "me", "everyone" or a member's id. */
@@ -15,8 +14,8 @@ interface Props extends ComponentProps<'select'> {
 
 /** Filters a list by one person. */
 export function PersonSelect({ value, names, ...rest }: Props) {
-  const { slug: org, membershipId } = useOrganization();
-  const members = useQuery(membersQuery(org)).data?.members ?? [];
+  const { membershipId } = useOrganization();
+  const members = useEveryone().data ?? [];
   const others = members.filter(({ id }) => id !== membershipId);
   const known = ['me', 'everyone'].includes(value) || others.some(({ id }) => id === value);
   return (

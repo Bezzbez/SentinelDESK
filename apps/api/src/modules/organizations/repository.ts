@@ -1,6 +1,8 @@
 import type { Role } from '@sentineldesk/contracts';
-import type { Prisma, TenantDb } from '@sentineldesk/database';
+import type { AccountStatus, Prisma, TenantDb } from '@sentineldesk/database';
+import type { NamePlace, Place } from '../../core/place';
 import type { AuditEntry } from '../../core/route';
+import { contains, wordsOf } from '../../core/search';
 
 const person = { user: { select: { name: true, email: true } } } as const;
 const stillWaiting = { acceptedAt: null, revokedAt: null } as const;
@@ -34,15 +36,48 @@ export const markActivated = (db: TenantDb, id: string) =>
 export const hasMembers = async (db: TenantDb, organizationId: string) =>
   (await db.membership.count({ where: { organizationId } })) > 0;
 
+interface MemberFilters {
+  search?: string | undefined;
+  role?: Role | undefined;
+  status?: AccountStatus | undefined;
+  /** Whether the reader may see who is suspended and what someone's email is. */
+  details: boolean;
+}
+
 export const listMembers = (
   db: TenantDb,
   organizationId: string,
-  { withSuspended }: { withSuspended: boolean },
+  { search, role, status, details }: MemberFilters,
+  take: number,
+  after: NamePlace | null,
 ) =>
   db.membership.findMany({
-    where: { organizationId, leftAt: null, ...(!withSuspended && { status: 'active' }) },
+    where: {
+      organizationId,
+      leftAt: null,
+      ...(role && { role }),
+      AND: [
+        // Without the details both filters still work, but never tell more than the list does.
+        details ? {} : { status: 'active' },
+        status ? { status } : {},
+        ...wordsOf(search).map((word) => ({
+          user: details
+            ? { OR: [{ name: contains(word) }, { email: contains(word) }] }
+            : { name: contains(word) },
+        })),
+        after
+          ? {
+              OR: [
+                { user: { name: { gt: after.name } } },
+                { user: { name: after.name }, id: { gt: after.id } },
+              ],
+            }
+          : {},
+      ],
+    },
     include: person,
     orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+    take,
   });
 
 /** Nothing for someone who left: the organization cannot change them or bring them back. */
@@ -136,11 +171,26 @@ export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<str
 export const countLiveSessions = (db: TenantDb, userId: string) =>
   db.session.count({ where: { userId, revokedAt: null, expiresAt: { gt: new Date() } } });
 
-export const listInvitations = (db: TenantDb, organizationId: string) =>
+export const listInvitations = (
+  db: TenantDb,
+  organizationId: string,
+  search: string | undefined,
+  take: number,
+  after: Place | null,
+) =>
   db.invitation.findMany({
-    where: { organizationId, ...stillWaiting, expiresAt: { gt: new Date() } },
+    where: {
+      organizationId,
+      ...stillWaiting,
+      expiresAt: { gt: new Date() },
+      AND: wordsOf(search).map((word) => ({ email: contains(word) })),
+      ...(after && {
+        OR: [{ createdAt: { lt: after.date } }, { createdAt: after.date, id: { lt: after.id } }],
+      }),
+    },
     include: { invitedBy: { include: { user: { select: { name: true } } } } },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take,
   });
 
 export const findInvitation = (db: TenantDb, organizationId: string, id: string) =>

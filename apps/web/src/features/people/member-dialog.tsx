@@ -8,7 +8,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useOrganization } from '../shell/organization';
 import { ChangeRoleDialog } from './change-role-dialog';
-import { membersQuery, putMember } from './queries';
+import { putMember, refreshMembers } from './queries';
 
 export type MemberAction = 'role' | 'sessions' | 'suspend' | 'restore';
 
@@ -29,7 +29,7 @@ export function MemberDialog({ member, action, opener, onClose }: Props) {
     opener,
     onClose,
     // The list may be out of date: that is the usual reason for a refusal.
-    onFailure: () => void client.invalidateQueries(membersQuery(org)),
+    onFailure: () => void refreshMembers(client, org),
   };
   const done = (text: string) => (changed?: Member) => {
     if (changed) putMember(client, org, changed);

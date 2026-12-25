@@ -27,7 +27,9 @@ const waiting = make(1, 'Aurora Rail', { waitingForAdmin: true });
 const active = make(2, 'Halden Systems');
 const suspended = make(3, 'Kestrel Payments', { status: 'suspended' });
 const suspendedEarly = make(4, 'Lumen', { status: 'suspended', waitingForAdmin: true });
-const list = { 'GET /platform/orgs': json({ organizations: [waiting, active, suspended] }) };
+const list = {
+  'GET /platform/orgs': json({ organizations: [waiting, active, suspended], next: null }),
+};
 
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -52,7 +54,7 @@ test.each([
   [suspendedEarly, 'Suspended', ['Restore']],
 ])('$name shows its state and only the actions that fit', async (organization, state, actions) => {
   renderPage(<Organizations />, {
-    'GET /platform/orgs': json({ organizations: [organization] }),
+    'GET /platform/orgs': json({ organizations: [organization], next: null }),
   });
   const row = (await screen.findByText(organization.name)).closest('tr');
   expect(within(row!).getByText(state)).toBeTruthy();
@@ -76,8 +78,9 @@ test('the address follows the name until someone types their own', async () => {
 
 test('a taken address is explained at the field, then creating says who is invited', async () => {
   let answer = failure(409, 'SLUG_TAKEN', 'Taken.', { slug: 'Another one has this address.' });
+  let organizations = [waiting];
   const { requests } = renderPage(<Organizations />, {
-    ...list,
+    'GET /platform/orgs': () => json({ organizations, next: null })(),
     'POST /platform/orgs': () => answer(),
   });
   fireEvent.click(await screen.findByRole('button', { name: 'New organization' }));
@@ -87,23 +90,25 @@ test('a taken address is explained at the field, then creating says who is invit
   await screen.findByText('Another one has this address.');
   expect(screen.getByLabelText('Address').getAttribute('aria-invalid')).toBe('true');
 
-  answer = json(make(5, 'Lumen', { slug: 'lumen-2', waitingForAdmin: true }));
+  const created = make(5, 'Lumen', { slug: 'lumen-2', waitingForAdmin: true });
+  answer = json(created);
+  organizations = [waiting, created];
   type('Address', 'lumen-2');
   fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
   await screen.findByText(/nadia@lumen\.example is invited, and the link works for 7 days/);
-  expect(requests.at(-1)?.body).toEqual({
+  expect(requests.findLast(({ body }) => body)?.body).toEqual({
     name: 'Lumen',
     slug: 'lumen-2',
     adminEmail: 'nadia@lumen.example',
   });
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.getByText('lumen-2')).toBeTruthy();
+  await screen.findByText('lumen-2');
 });
 
 test('inviting again after someone joined shows why not and refreshes the list', async () => {
   let organizations = [waiting];
   renderPage(<Organizations />, {
-    'GET /platform/orgs': () => json({ organizations })(),
+    'GET /platform/orgs': () => json({ organizations, next: null })(),
     [`POST /platform/orgs/${waiting.id}/invite-admin`]: () => {
       organizations = [{ ...waiting, waitingForAdmin: false }];
       return failure(409, 'ALREADY_JOINED', 'Someone has joined already.')();
@@ -129,6 +134,25 @@ test('suspending asks first and says that nothing is deleted', async () => {
   expect(requests).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
   await screen.findByText('Halden Systems is suspended.');
+});
+
+test('many organizations come in pages, and the API searches them', async () => {
+  const many = [1, 2, 3, 4, 5, 6].map((n) => make(n, `Org ${n}`));
+  renderPage(<Organizations />, {
+    'GET /platform/orgs': json({ organizations: many.slice(0, 5), next: 'abc' }),
+    'GET /platform/orgs?cursor=abc': json({ organizations: many.slice(5), next: null }),
+    'GET /platform/orgs?search=org+3': json({ organizations: [many[2]], next: null }),
+    'GET /platform/orgs?search=nobody': json({ organizations: [], next: null }),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Show more organizations' }));
+  await screen.findByText('Org 6');
+  type('Search by name or address', 'org 3');
+  await screen.findByText('1 organization');
+  expect(screen.queryByText('Org 6')).toBeNull();
+  type('Search by name or address', 'nobody');
+  fireEvent.click(await screen.findByRole('button', { name: 'Show all organizations' }));
+  await screen.findByText('Org 6');
+  expect(valueOf('Search by name or address')).toBe('');
 });
 
 test('everyone else gets the normal not-found page', async () => {

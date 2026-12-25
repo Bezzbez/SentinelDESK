@@ -77,19 +77,15 @@ describe('leaving an organization', () => {
     const { org, inOrg, admin, base } = lab;
     const person = await h.createPerson(org, 'member');
     const mine = { membershipId: person.membershipId };
-    const team = (
-      await admin.client.call('post', `${base}/teams`, {
-        name: 'Platform team',
-        memberIds: [person.membershipId],
-      })
-    ).body;
+    const team = await admin.client.call('post', `${base}/teams`, {
+      name: 'Platform team',
+      memberIds: [person.membershipId],
+    });
+    expect(team.status).toBe(200);
     await h.createProject(org, admin, [person]);
-    const [draft, done] = [
-      await lab.createAssessment([person], 'draft', 'Next review'),
-      await lab.createAssessment([person], 'completed', 'Last review'),
-    ];
+    await lab.createAssessment([person], 'draft', 'Next review');
+    const done = await lab.createAssessment([person], 'completed', 'Last review');
     expect((await leave(person)).status).toBe(204);
-    expect(team.id).toBeTruthy();
     await inOrg(async (t) => {
       expect(await t.teamMember.count({ where: mine })).toBe(0);
       expect(await t.projectMember.count({ where: mine })).toBe(0);
@@ -98,7 +94,6 @@ describe('leaving an organization', () => {
         (await t.assessmentParticipant.findMany({ where: mine })).map((row) => row.assessmentId),
       ).toEqual([done.id]);
     });
-    expect(draft.id).toBeTruthy();
     expect((await auditOf(h, org)).at(-1)!.changes).toMatchObject({
       teams: { from: 'Platform team', to: null },
       assessments: { from: 'Next review', to: null },
@@ -302,7 +297,7 @@ describe('someone who left', () => {
   });
 
   it('finds no unread notifications from before', async () => {
-    const { tester: person, org, task, inOrg, base } = lab;
+    const { tester: person, org, task, inOrg } = lab;
     await inOrg((t) =>
       t.notification.create({
         data: {
@@ -318,6 +313,5 @@ describe('someone who left', () => {
       t.notification.count({ where: { recipientId: person.membershipId, readAt: null } }),
     );
     expect(unread).toBe(0);
-    expect(base).toBeTruthy();
   });
 });
