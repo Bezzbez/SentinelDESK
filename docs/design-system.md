@@ -84,6 +84,8 @@ Two tools never animate the same element. With reduced motion set, nothing moves
 ## Tables and forms
 - A table follows the room it has, not the window: columns when it is wide enough, otherwise one block for each row with the name of each value (`columns:` and `rows:` in `globals.css`). Nothing is ever cut off.
 - Every filter has a visible name. Filters and searches are in the address, so a list can be shared and survives a reload.
+- Where a list can be sorted, the headings are buttons with an arrow. The first press gives the order people ask for most, such as the highest priority, and the next one turns it around. Rows without headings get a "Sort by" choice as the last filter, at the same width. Clearing the filters keeps the order.
+- "Download as CSV" stands above the list, across from the number of rows. What went wrong or was left out is said below it.
 - An answer that cannot be undone is never chosen in advance.
 - A click outside does not close a dialog in which something was typed, and Escape asks first.
 

@@ -74,7 +74,7 @@ erDiagram
 - **Join tables**, `finding_involvement` and `task_ownership` have no `id` or `version`: what they join is their key. `retest` and `closure` have no `version`, because they never change.
 - **Project addresses** (`slug`) are made from the first name and four random letters or digits, such as `tenant-isolation-7k2m`. They never change, so links keep working after a rename.
 - **Deleted comments** keep their row and place, but the text is emptied.
-- **Names** sort by the `und-x-icu` collation, so é comes next to e.
+- **Names** and the titles of tasks and findings sort by the `und-x-icu` collation, so é comes next to e.
 - **Names in audit rows** are copied, so history stays readable if someone is renamed.
 
 ## Rules the database enforces

@@ -27,6 +27,8 @@ The project owner read the summary and asked to finish everything. Fixed after t
 | SEC-01 | Kept as it was. The page after signing in is never taken from an address |
 | A11Y-01 to A11Y-04 | Fixed |
 | MIS-01 | Built: new email address and new authenticator app (D69) |
-| MIS-02 to MIS-04 | Not done: sorting, search everywhere and CSV are new features |
+| MIS-02 | Built: tasks, findings, people and assessments can be sorted. Projects are cards and keep their order |
+| MIS-03 | Not done: search everywhere is a new feature |
+| MIS-04 | Built: CSV files of tasks, findings and, for admins, the audit trail |
 
 The three reports still describe the state before these changes. Nobody has judged the new state again.
