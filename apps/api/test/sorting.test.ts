@@ -262,6 +262,30 @@ describe('people', () => {
     }
   });
 
+  it('without a sign-in come last in both directions, each once', async () => {
+    const never: string[] = [];
+    for (const name of ['Same Name', 'Bo', 'Same Name', 'Same Name', 'Yi', 'Same Name', 'Al']) {
+      const email = `never-${never.length}-${lab.org.slug}@halden.example`;
+      const user = await h.db.accounts.user.create({ data: { name, email } });
+      const { id } = await lab.inOrg((t) =>
+        t.membership.create({
+          data: { organizationId: lab.org.id, userId: user.id, role: 'member' },
+        }),
+      );
+      never.push(id);
+    }
+    const wanted = (await walk<Member>(lab.admin, 'members', { sort: 'name' }))
+      .filter(({ id }) => never.includes(id))
+      .map(({ id }) => id);
+    expect(wanted).toHaveLength(7);
+    for (const sort of ['lastSeen', '-lastSeen']) {
+      const rows = await walk<Member>(lab.admin, 'members', { sort });
+      expect(new Set(rows.map(({ id }) => id)).size).toBe(18);
+      expect(rows.slice(-7).map(({ id }) => id)).toEqual(wanted);
+      expect(rows.slice(0, -7).every(({ lastSeenAt }) => lastSeenAt)).toBe(true);
+    }
+  });
+
   it('are not sorted by last sign-in for those who do not see it', async () => {
     for (const sort of ['lastSeen', '-lastSeen']) {
       const res = await lab.member.client.call('get', `${lab.base}/members?sort=${sort}`);

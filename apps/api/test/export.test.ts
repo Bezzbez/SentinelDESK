@@ -345,18 +345,20 @@ describe('what is written down', () => {
 describe('limits', () => {
   it('end a file at the most rows, and say so', async () => {
     const day0 = fromDay(day(0));
-    await lab.inOrg((t) =>
-      t.task.createMany({
-        data: Array.from({ length: mostFileRows }, (_, i) => ({
-          organizationId: lab.org.id,
-          projectId: lab.project.id,
-          title: `Task ${i % 7}`,
-          ownerId: lab.member.membershipId,
-          startsOn: day0,
-          endsOn: day0,
-        })),
-      }),
-    );
+    const batch = 1000;
+    for (let from = 0; from < mostFileRows; from += batch)
+      await lab.inOrg((t) =>
+        t.task.createMany({
+          data: Array.from({ length: batch }, (_, i) => ({
+            organizationId: lab.org.id,
+            projectId: lab.project.id,
+            title: `Task ${i % 7}`,
+            ownerId: lab.member.membershipId,
+            startsOn: day0,
+            endsOn: day0,
+          })),
+        }),
+      );
     const started = performance.now();
     const { res, rows } = await file(lab.member, 'tasks', { sort: 'title' });
     const seconds = (performance.now() - started) / 1000;
