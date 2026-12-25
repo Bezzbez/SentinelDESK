@@ -178,13 +178,55 @@ describe('listing and revoking', () => {
   });
 });
 
+describe('who runs the organization', () => {
+  const admins = async (token: string) => (await open(token)).body.admins;
+
+  it('names every active admin, and nobody else', async () => {
+    const second = await h.createPerson(team.org, 'admin');
+    await h.createPerson(await h.createOrg(), 'admin');
+    const token = await inviteWithToken();
+    const all = [team.admin, second].map(({ user: { name, email: to } }) => ({ name, email: to }));
+    expect(await admins(token)).toEqual(all.sort((a, b) => (a.name < b.name ? -1 : 1)));
+
+    await setMember(h, team.org, second, { status: 'suspended' });
+    expect(await admins(token)).toEqual([
+      { name: team.admin.user.name, email: team.admin.user.email },
+    ]);
+  });
+
+  it('says that there is none when nobody can act as one', async () => {
+    const token = await inviteWithToken(email, 'admin');
+    await h.db.accounts.user.update({
+      where: { id: team.admin.user.id },
+      data: { status: 'suspended' },
+    });
+    expect(await admins(token)).toEqual([]);
+  });
+
+  it('tells nothing to someone whose link no longer works', async () => {
+    const token = await inviteWithToken();
+    await change({ revokedAt: new Date() });
+    for (const dead of [token, newToken()]) {
+      const res = await open(dead);
+      expect(res.status).toBe(404);
+      expect(res.text).not.toContain(team.admin.user.email);
+    }
+  });
+});
+
 describe('opening a link', () => {
   it('shows what the invitation is for', async () => {
     const token = await inviteWithToken(email, 'manager');
     const res = await open(token);
     expect([res.status, res.body]).toEqual([
       200,
-      { organization: team.org.name, email, role: 'manager', hasAccount: false },
+      {
+        organization: team.org.name,
+        email,
+        role: 'manager',
+        hasAccount: false,
+        admins: [{ name: team.admin.user.name, email: team.admin.user.email }],
+      },
     ]);
     await h.db.accounts.user.create({ data: { name: 'Has one', email } });
     expect((await open(token)).body.hasAccount).toBe(true);
@@ -247,6 +289,21 @@ describe('accepting without an account', () => {
       actorId: member!.id,
       actorName: good.name,
     });
+  });
+
+  it('lets the same browser add an authenticator app without another email', async () => {
+    const token = await inviteWithToken();
+    const [client, elsewhere] = [h.newClient(), h.newClient()];
+    await accept({ token, ...good }, client);
+    const signIn = { email, password: good.password };
+    const start = async (browser: typeof client) => {
+      await browser.call('post', '/auth/sign-in', signIn);
+      return (await browser.call('post', '/auth/setup')).status;
+    };
+    expect(await start(elsewhere)).toBe(403);
+    expect(await start(client)).toBe(200);
+    // Once: signing in again is no longer "just now".
+    expect(await start(client)).toBe(403);
   });
 
   it('asks for the missing fields', async () => {

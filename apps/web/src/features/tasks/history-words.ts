@@ -97,6 +97,7 @@ const actions: Record<string, (changes: Changes) => string> = {
   'member.role_changed': fieldsOr('changed the role'),
   'member.suspended': always('suspended the member'),
   'member.restored': always('restored the member'),
+  'member.left': always('left the organization'),
   'member.sessions_ended': always('signed the member out everywhere'),
   'invitation.sent': (changes) => {
     const role = roleIn(changes);

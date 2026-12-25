@@ -25,7 +25,7 @@ test('from an empty system to a working organization', async ({ browser }, info)
   await expect(jun.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
   await expect(jun.page.getByRole('link', { name: 'Organizations' })).toHaveCount(0);
 
-  // The session cookie is out of reach of scripts and tied to this one site.
+  // The proof of the email address is used up. The session cookie is out of reach of scripts and tied to this one site.
   const cookies = await jun.page.context().cookies();
   expect(cookies).toEqual([
     expect.objectContaining({

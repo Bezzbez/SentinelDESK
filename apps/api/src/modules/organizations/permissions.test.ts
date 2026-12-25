@@ -14,6 +14,8 @@ const actions: {
   body?: object;
   allowed: Role[];
   ok: number;
+  /** Someone new does it each time, because the caller is gone afterwards. */
+  once?: boolean;
 }[] = [
   { name: 'read the organization', method: 'get', path: '', allowed: everyone, ok: 200 },
   {
@@ -70,6 +72,14 @@ const actions: {
     allowed: ['admin'],
     ok: 204,
   },
+  {
+    name: 'read what keeps them from leaving',
+    method: 'get',
+    path: '/leaving',
+    allowed: everyone,
+    ok: 200,
+  },
+  { name: 'leave', method: 'post', path: '/leave', allowed: everyone, ok: 204, once: true },
 ];
 
 it('covers every organization route', () => {
@@ -109,7 +119,7 @@ const fill = (path: string, member: string, invitation: string) =>
   path.replace(':member', member).replace(':invitation', invitation);
 const url = (path: string) => `/orgs/${org.slug}${fill(path, target.membershipId, invitationId)}`;
 
-describe.each(actions)('$name', ({ method, path, body, allowed, ok }) => {
+describe.each(actions)('$name', ({ method, path, body, allowed, ok, once }) => {
   // The service checks again, which would hide a wrong permission on the route.
   it('is declared for exactly these roles on its route', () => {
     const pattern = `/orgs/:org${path.replace(/:member|:invitation/, ':id')}`;
@@ -122,7 +132,8 @@ describe.each(actions)('$name', ({ method, path, body, allowed, ok }) => {
 
   // Refused callers go first, so nothing has changed yet when they try.
   it.each([...everyone].reverse())('as %s', async (role) => {
-    const res = await caller[role].client.call(method, url(path), body);
+    const { client } = once ? await h.createPerson(org, role) : caller[role];
+    const res = await client.call(method, url(path), body);
     expect(res.status).toBe(allowed.includes(role) ? ok : 403);
     if (res.status === 403) expect(res.body.error.code).toBe('NOT_ALLOWED');
   });

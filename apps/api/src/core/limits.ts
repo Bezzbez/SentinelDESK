@@ -18,6 +18,9 @@ const rules = {
   resetAccountIp: { points: 3, duration: hour },
   resetAccount: { points: 10, duration: hour },
   resetIp: { points: 20, duration: hour },
+  /** The link that lets someone add their first authenticator app. */
+  setupLinkAccountIp: { points: 3, duration: hour },
+  setupLinkAccount: { points: 10, duration: hour },
   tokenIp: { points: 30, duration: 15 * minute },
   inviteOrganization: { points: 50, duration: 24 * hour },
   write: { points: 120, duration: minute },

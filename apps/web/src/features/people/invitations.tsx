@@ -1,30 +1,61 @@
 'use client';
 
 import { organizations, type Invitation } from '@sentineldesk/contracts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { call } from '@/lib/api';
 import { moment, roleName } from '@/lib/format';
+import { useTyped } from '@/lib/use-typed';
+import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
-import { dropInvitation, invitationsQuery } from './queries';
+import { dropInvitation, invitationsQuery, refreshInvitations } from './queries';
+
+/** Up to this many are easy to read without a search. */
+const handful = 5;
 
 /** For admins: who has been invited and has not joined yet. */
 export function Invitations() {
   const { slug: org } = useOrganization();
-  const invitations = useQuery(invitationsQuery(org));
+  const [search, setSearch] = useState('');
+  const [text, setText] = useTyped(search, setSearch);
+  const invitations = useInfiniteQuery({
+    ...invitationsQuery(org, search),
+    placeholderData: keepPreviousData,
+  });
+  const found = invitations.data;
   return (
     <section aria-labelledby="invitations" className="grid gap-4">
       <h2 id="invitations" className="text-xl">
         Waiting for an answer
       </h2>
-      {invitations.data ? (
-        <InvitationList invitations={invitations.data.invitations} />
+      {found && (text || search || found.length > handful) && (
+        <Input
+          type="search"
+          value={text}
+          maxLength={120}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="Search by email"
+          aria-label="Search invitations by email"
+          className="max-w-100"
+        />
+      )}
+      {found ? (
+        <>
+          <InvitationList invitations={found} searched={search !== ''} />
+          <LoadMore
+            query={invitations}
+            action="Show more invitations"
+            end={`All ${count(found.length, 'invitation')} are shown.`}
+          />
+        </>
       ) : invitations.isError ? (
         <LoadProblem failure={invitations.error} retry={invitations.refetch} />
       ) : (
@@ -34,7 +65,12 @@ export function Invitations() {
   );
 }
 
-function InvitationList({ invitations }: { invitations: Invitation[] }) {
+interface ListProps {
+  invitations: Invitation[];
+  searched: boolean;
+}
+
+function InvitationList({ invitations, searched }: ListProps) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
@@ -44,7 +80,9 @@ function InvitationList({ invitations }: { invitations: Invitation[] }) {
   if (!invitations.length)
     return (
       <p className="rounded-xl border border-line bg-panel px-4 py-5 text-soft">
-        No invitations are waiting. People you invite are listed here until they join.
+        {searched
+          ? 'No waiting invitation has this email.'
+          : 'No invitations are waiting. People you invite are listed here until they join.'}
       </p>
     );
   return (
@@ -83,7 +121,7 @@ function InvitationList({ invitations }: { invitations: Invitation[] }) {
             dropInvitation(client, org, revoking.id);
             announce(`The invitation for ${revoking.email} no longer works.`);
           }}
-          onFailure={() => void client.invalidateQueries(invitationsQuery(org))}
+          onFailure={() => void refreshInvitations(client, org)}
           opener={opener}
           onClose={() => setRevoking(undefined)}
         >

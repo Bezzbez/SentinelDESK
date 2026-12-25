@@ -1,15 +1,12 @@
 import type { auth } from '@sentineldesk/contracts';
-import { hashToken } from '../../core/crypto';
-import { invalid } from '../../core/errors';
 import type { Base } from '../../core/route';
 import { endSessions } from '../../core/sessions';
+import { issueProof } from './email-proof';
+import { cancelTokens, deadLink, findToken, useUp } from './one-time';
 import { assertGoodPassword, hashPassword } from './passwords';
 import { guessableWords, passwordChangedMail, resetMail } from './person';
-import { cancelResetTokens, issueResetToken, resetLink } from './reset';
+import { issueResetToken, resetLink } from './reset';
 import { hasAttempt, signInKey } from './sign-in';
-
-const deadLink = () =>
-  invalid('This link no longer works. Ask for a new one.', undefined, 'LINK_NOT_VALID');
 
 /** Answers the same for every email. The account is looked up only after the answer is sent. */
 export async function requestReset(ctx: Base<typeof auth.requestReset>) {
@@ -31,32 +28,25 @@ export async function requestReset(ctx: Base<typeof auth.requestReset>) {
 export async function confirmReset(ctx: Base<typeof auth.confirmReset>) {
   const { db, limits, body, config, mail } = ctx;
   await limits.use('tokenIp', ctx.network);
-  const now = new Date();
-  const link = await db.accounts.oneTimeToken.findUnique({
-    where: { tokenHash: hashToken(body.token) },
-    include: { user: true },
-  });
-  if (!link || link.usedAt || link.expiresAt <= now || link.user.status !== 'active')
-    throw deadLink();
+  const link = await findToken(db.accounts, body.token, 'password_reset');
+  if (!link) throw deadLink();
   const { user } = link;
   // Before the link is used up, so a refused password can be corrected.
   assertGoodPassword(body.password, await guessableWords(db, user));
   const passwordHash = await hashPassword(body.password);
 
-  await db.accountsTransaction(async (tx) => {
+  const proof = await db.accountsTransaction(async (tx) => {
     const { count: changed } = await tx.user.updateMany({
       where: { id: user.id, status: 'active' },
       data: { passwordHash },
     });
-    const { count: used } = await tx.oneTimeToken.updateMany({
-      where: { id: link.id, usedAt: null, expiresAt: { gt: new Date() } },
-      data: { usedAt: new Date() },
-    });
     // Throwing also undoes the password above.
-    if (!changed || !used) throw deadLink();
-    await cancelResetTokens(tx, user.id);
+    if (!changed || !(await useUp(tx, body.token, 'password_reset', user.id))) throw deadLink();
+    await cancelTokens(tx, user.id);
     await endSessions(tx, user.id);
+    return user.totp?.confirmedAt ? null : issueProof(tx, user.id);
   });
+  if (proof) ctx.setEmailProof(proof);
   await limits.clear('signInAccountIp', signInKey(user.email, ctx.network));
   // Whoever used these up with the old password can no longer reach the code step.
   await limits.clear('code', user.id);

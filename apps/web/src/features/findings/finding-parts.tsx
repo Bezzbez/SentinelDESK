@@ -2,7 +2,7 @@ import type { Finding } from '@sentineldesk/contracts';
 import { CalendarX2, CircleDashed, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { Flag } from '@/components/flag';
-import { Suspended } from '@/components/suspended';
+import { NotActive } from '@/components/suspended';
 import { dayText } from '@/lib/days';
 import { taskPath } from '@/lib/paths';
 import { count } from '@/lib/words';
@@ -14,7 +14,7 @@ export function FindingOwner({ owner }: Pick<Finding, 'owner'>) {
       {owner.name}
       {!owner.active && (
         <span className="block text-sm">
-          <Suspended />
+          <NotActive />
         </span>
       )}
     </span>

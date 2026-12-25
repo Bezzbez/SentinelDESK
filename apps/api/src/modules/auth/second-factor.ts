@@ -1,11 +1,13 @@
 import type { auth, SessionStage } from '@sentineldesk/contracts';
 import { conflict, invalid } from '../../core/errors';
-import type { CurrentSession, WithSession } from '../../core/route';
+import type { WithSession } from '../../core/route';
 import { endSessions } from '../../core/sessions';
+import { requireProof } from './email-proof';
+import { cancelTokens } from './one-time';
 import { factorAddedMail, wrongCodesMail } from './person';
 import { newRecoveryCodes, redeemRecoveryCode, saveRecoveryCodes } from './recovery-codes';
 import { lockPerson, replaceSession } from './replace-session';
-import { alreadySetUp, confirmAuthenticator, redeemAppCode, startAuthenticator } from './totp';
+import { confirmAuthenticator, redeemAppCode, startAuthenticator } from './totp';
 
 const wrongCode = (message: string) => invalid(message, { code: message }, 'WRONG_CODE');
 
@@ -23,18 +25,14 @@ async function forgetTries({ limits, session }: Tries) {
   await limits.giveBack('codeDay', session.user.id);
 }
 
-function requireSetup(session: CurrentSession) {
-  if (session.stage !== 'setup') throw alreadySetUp();
-}
-
 export async function startSetup({ db, config, session }: WithSession<typeof auth.startSetup>) {
-  requireSetup(session);
+  requireProof(session);
   return startAuthenticator(db.accounts, config.SECRET_KEY, session.user);
 }
 
 export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
   const { db, config, session, body, security, mail } = ctx;
-  requireSetup(session);
+  requireProof(session);
   const userId = session.user.id;
   await countTry(ctx);
   const recovery = await newRecoveryCodes(userId);
@@ -45,6 +43,7 @@ export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
     await saveRecoveryCodes(tx, userId, recovery.hashes);
     // Others are still waiting at setup, where there is nothing left to do.
     await endSessions(tx, userId, { except: session.id });
+    await cancelTokens(tx, userId);
     return replaceSession(tx, session, 'full', ctx.userAgent);
   });
   if (!token) {

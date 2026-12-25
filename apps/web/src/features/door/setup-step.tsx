@@ -12,6 +12,7 @@ import { RecoveryCodes } from '@/components/recovery-codes';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { AppCodeField } from './app-code-field';
+import { AskForSetupLink } from './ask-for-setup-link';
 import { DoorForm } from './door-form';
 import { QrCode } from './qr-code';
 import { StageGate } from './stage-gate';
@@ -41,7 +42,7 @@ export function SetupStep() {
     <StageGate stage="setup">
       {(me) => (
         <div className="grid gap-6">
-          <AddApp onDone={setCodes} />
+          <AddApp email={me.user.email} onDone={setCodes} />
           <StartOver email={me.user.email} />
         </div>
       )}
@@ -49,7 +50,12 @@ export function SetupStep() {
   );
 }
 
-function AddApp({ onDone }: { onDone: (codes: string[]) => void }) {
+interface AddAppProps {
+  email: string;
+  onDone: (codes: string[]) => void;
+}
+
+function AddApp({ email, onDone }: AddAppProps) {
   const client = useQueryClient();
   // Asked for once: a second secret would make the scanned code useless. Not kept afterwards.
   const setup = useQuery({
@@ -57,12 +63,16 @@ function AddApp({ onDone }: { onDone: (codes: string[]) => void }) {
     queryFn: () => call(auth.startSetup),
     staleTime: Infinity,
     gcTime: 0,
+    // After a refusal too: the tab that opened the link may be showing its code by now.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // A refusal means another tab got further, so everything is asked again.
   const startAgain = () => void client.resetQueries();
 
   if (setup.isPending) return <Loading what="Preparing your code" />;
+  if (setup.error?.code === 'CONFIRM_EMAIL_FIRST') return <AskForSetupLink email={email} />;
   if (setup.isError) return <LoadProblem failure={setup.error} retry={startAgain} />;
   const { secret, uri } = setup.data;
 

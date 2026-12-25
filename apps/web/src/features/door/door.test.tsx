@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { failure, empty, json, renderPage } from '@/test/render';
+import { ConfirmEmail } from './confirm-email';
 import { InvitationPage } from './invitation';
 import { ResetPassword } from './reset-password';
 import { SetupStep } from './setup-step';
@@ -91,6 +92,49 @@ test('set-up: recovery codes stay until the person says they are saved', async (
   expect(replace).toHaveBeenCalledWith('/');
 });
 
+test('set-up: an account without an app needs a link from its email first', async () => {
+  let answer = empty;
+  const { requests } = renderPage(<SetupStep />, {
+    'GET /me': json(someone('setup')),
+    'POST /auth/setup': failure(403, 'CONFIRM_EMAIL_FIRST', 'Open the link first.'),
+    'POST /auth/setup/email': () => answer(),
+  });
+  await screen.findByRole('heading', { name: 'Confirm your email first' });
+  expect(requests.map(({ route }) => route)).not.toContain('POST /auth/setup/email');
+  press('Send the link');
+  await screen.findByRole('heading', { name: 'Check your email' });
+  answer = failure(429, 'TOO_MANY', 'Too many tries. Wait a little.');
+  press('Send another link');
+  await screen.findByText('Too many tries. Wait a little.');
+  screen.getByRole('heading', { name: 'Check your email' });
+});
+
+test.each([
+  [true, '/sign-in/setup'],
+  [false, '/sign-in?from=confirmed'],
+])('confirm: with signedIn %s the button leads to %s', async (signedIn, path) => {
+  window.history.replaceState(null, '', `/confirm#${token}`);
+  const { requests } = renderPage(<ConfirmEmail />, {
+    'POST /auth/setup/email/confirm': json({ signedIn }),
+  });
+  expect(window.location.hash).toBe('');
+  await screen.findByRole('heading', { name: 'Confirm your email' });
+  expect(requests).toEqual([]);
+  press('It was me, go on');
+  await waitFor(() => expect(replace).toHaveBeenCalledWith(path));
+  expect(requests[0]?.body).toEqual({ token });
+});
+
+test('confirm: a link that no longer works leads to signing in again', async () => {
+  window.history.replaceState(null, '', `/confirm#${token}`);
+  renderPage(<ConfirmEmail />, {
+    'POST /auth/setup/email/confirm': failure(400, 'LINK_NOT_VALID', 'This link no longer works.'),
+  });
+  press('It was me, go on');
+  await screen.findByText('This link no longer works.');
+  expect(screen.getByRole('link', { name: 'Sign in to get a new link' })).toBeTruthy();
+});
+
 test('reset: sends the token from the address, and shows why a password is refused', async () => {
   window.history.replaceState(null, '', `/reset#${token}`);
   let answer = failure(400, 'INVALID', 'Check it.', { password: 'This one is too common.' });
@@ -116,8 +160,36 @@ test('reset: without a token there is a way to get a new link', () => {
   );
 });
 
-const invitation = (hasAccount: boolean) =>
-  json({ organization: 'Halden Systems', email: 'leo@halden.example', role: 'member', hasAccount });
+const priya = { name: 'Priya Raman', email: 'priya@halden.example' };
+const invitation = (hasAccount: boolean, more: { role?: string; admins?: object[] } = {}) =>
+  json({
+    organization: 'Halden Systems',
+    email: 'leo@halden.example',
+    role: 'member',
+    hasAccount,
+    admins: [priya],
+    ...more,
+  });
+
+test('invitation: names who runs the organization before joining', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  renderPage(<InvitationPage />, { 'POST /auth/invitation': invitation(false) });
+  const admins = await screen.findByRole('region', { name: 'Who runs this organization' });
+  expect(admins.textContent).toContain('Priya Raman');
+  expect(admins.textContent).toContain('priya@halden.example');
+});
+
+test.each([
+  ['admin', 'You would be the first. You decide who else gets in.'],
+  ['member', 'Ask the person who invited you who runs it before you join.'],
+])('invitation: tells a future %s that there is no admin yet', async (role, words) => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(false, { role, admins: [] }),
+  });
+  await screen.findByRole('heading', { name: 'This organization has no admin yet' });
+  screen.getByText(words);
+});
 
 test('invitation: a new person sets a name and password, then signs in', async () => {
   window.history.replaceState(null, '', `/invitation#${token}`);

@@ -56,6 +56,14 @@ enum SessionStage {
   @@map("session_stage")
 }
 
+enum TokenPurpose {
+  password_reset
+  first_app // the link that lets someone add their first authenticator app
+  email_proof // kept by the browser that just used a link or an invitation
+
+  @@map("token_purpose")
+}
+
 // ---------- Accounts: shared by all organizations ----------
 
 model User {
@@ -77,29 +85,31 @@ model User {
 }
 
 model Session {
-  id         String       @id @default(uuid(7)) @db.Uuid
-  tokenHash  Bytes        @unique @map("token_hash")
-  userId     String       @map("user_id") @db.Uuid
-  stage      SessionStage
-  userAgent  String       @default("") @map("user_agent")
-  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastUsedAt DateTime     @default(now()) @map("last_used_at") @db.Timestamptz(3)
-  expiresAt  DateTime     @map("expires_at") @db.Timestamptz(3)
-  revokedAt  DateTime?    @map("revoked_at") @db.Timestamptz(3)
-  user       User         @relation(fields: [userId], references: [id])
+  id            String       @id @default(uuid(7)) @db.Uuid
+  tokenHash     Bytes        @unique @map("token_hash")
+  userId        String       @map("user_id") @db.Uuid
+  stage         SessionStage
+  userAgent     String       @default("") @map("user_agent")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt    DateTime     @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt     DateTime     @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  emailProvenAt DateTime?    @map("email_proven_at") @db.Timestamptz(3) // only at stage setup
+  user          User         @relation(fields: [userId], references: [id])
 
   @@index([userId, revokedAt])
   @@map("session")
 }
 
 model OneTimeToken {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  tokenHash Bytes     @unique @map("token_hash")
-  userId    String    @map("user_id") @db.Uuid
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
-  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
-  user      User      @relation(fields: [userId], references: [id])
+  id        String       @id @default(uuid(7)) @db.Uuid
+  tokenHash Bytes        @unique @map("token_hash")
+  purpose   TokenPurpose
+  userId    String       @map("user_id") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime     @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?    @map("used_at") @db.Timestamptz(3)
+  user      User         @relation(fields: [userId], references: [id])
 
   @@index([userId])
   @@map("one_time_token")
@@ -177,6 +187,7 @@ model Membership {
   userId         String                  @map("user_id") @db.Uuid
   role           Role
   status         AccountStatus           @default(active)
+  leftAt         DateTime?               @map("left_at") @db.Timestamptz(3) // then status is suspended
   version        Int                     @default(1)
   createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)

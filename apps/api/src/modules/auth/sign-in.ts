@@ -4,6 +4,7 @@ import { AppError, tooMany } from '../../core/errors';
 import type { LimitName, Limits } from '../../core/limits';
 import type { Base, CurrentSession } from '../../core/route';
 import { endSessions, startSession } from '../../core/sessions';
+import { useUp } from './one-time';
 import { verifyPassword } from './passwords';
 import { manyWrongPasswordsMail } from './person';
 
@@ -53,6 +54,7 @@ export async function signIn(ctx: Base<typeof auth.signIn> & { session: CurrentS
   // Without a later sign_in, this shows that someone has the password but not the second factor.
   await security('password_accepted', opened.userId);
   ctx.setSession(opened.token);
+  if (ctx.emailProof) ctx.clearEmailProof();
   return { stage: opened.stage };
 }
 
@@ -76,7 +78,8 @@ function openSession(
     db,
     session,
     userAgent,
-  }: Pick<Base<unknown>, 'db' | 'userAgent'> & { session: CurrentSession | null },
+    emailProof,
+  }: Pick<Base<unknown>, 'db' | 'userAgent' | 'emailProof'> & { session: CurrentSession | null },
   user: { id: string; passwordHash: string | null },
 ) {
   return db.accountsTransaction(async (tx) => {
@@ -88,6 +91,11 @@ function openSession(
     if (session) await endSessions(tx, session.user.id, { ids: [session.id] });
     const app = await tx.totpCredential.findUnique({ where: { userId: user.id } });
     const stage: SessionStage = app?.confirmedAt ? 'code' : 'setup';
-    return { userId: user.id, stage, token: await startSession(tx, user.id, stage, userAgent) };
+    const emailProven =
+      stage === 'setup' &&
+      emailProof !== null &&
+      (await useUp(tx, emailProof, 'email_proof', user.id));
+    const token = await startSession(tx, user.id, stage, userAgent, { emailProven });
+    return { userId: user.id, stage, token };
   });
 }

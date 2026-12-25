@@ -1,8 +1,19 @@
-import type { auth, BodyOf, Invitation, ResponseOf, Role } from '@sentineldesk/contracts';
+import type {
+  auth,
+  BodyOf,
+  Invitation,
+  organizations,
+  QueryOf,
+  ResponseOf,
+  Role,
+} from '@sentineldesk/contracts';
 import type { TenantDb } from '@sentineldesk/database';
 import { hashToken, newToken } from '../../core/crypto';
 import { AppError, conflict, invalid, notFound } from '../../core/errors';
+import { toPage } from '../../core/paging';
+import { placeOf, toPlace } from '../../core/place';
 import type { AuditEntry, Base, CurrentSession } from '../../core/route';
+import { issueProof } from '../auth/email-proof';
 import { assertGoodPassword, hashPassword } from '../auth/passwords';
 import * as repo from './repository';
 import type { InvitationRow } from './repository';
@@ -23,9 +34,17 @@ const present = (invitation: InvitationRow, invitedBy: string | null): Invitatio
 
 export async function listInvitations(
   c: OrganizationContext,
-): Promise<{ invitations: Invitation[] }> {
-  const rows = await repo.listInvitations(c.tenant, c.organization.id);
-  return { invitations: rows.map((row) => present(row, row.invitedBy?.user.name ?? null)) };
+  { search, cursor, limit }: QueryOf<typeof organizations.invitations>,
+): Promise<ResponseOf<typeof organizations.invitations>> {
+  const rows = await repo.listInvitations(
+    c.tenant,
+    c.organization.id,
+    search,
+    limit + 1,
+    toPlace(cursor),
+  );
+  const { page, next } = toPage(rows, limit, (row) => placeOf(row.createdAt, row.id));
+  return { invitations: page.map((row) => present(row, row.invitedBy?.user.name ?? null)), next };
 }
 
 /** Also used when the platform creates an organization, so it needs less than a member's request. */
@@ -81,12 +100,14 @@ export async function invite(
   await lockActive(c);
   await checkCallerAgain(c, 'invitation.manage');
   const member = await repo.findMemberByEmail(c.tenant, c.organization.id, wanted.email);
-  if (member?.status === 'suspended')
+  // Someone who left may be asked back. Only they can say yes.
+  const left = member?.leftAt;
+  if (member?.status === 'suspended' && !left)
     throw conflict(
       'MEMBER_SUSPENDED',
       'This person is suspended in this organization. Restore them instead of inviting them again.',
     );
-  if (member) throw conflict('ALREADY_MEMBER', 'This person is already a member.');
+  if (member && !left) throw conflict('ALREADY_MEMBER', 'This person is already a member.');
 
   await c.limits.use('inviteOrganization', c.organization.id);
   const previous = await repo.findWaitingInvitation(c.tenant, c.organization.id, wanted.email);
@@ -164,11 +185,16 @@ export async function openInvitation(
   token: string,
 ): Promise<ResponseOf<typeof auth.openInvitation>> {
   const { invitation, organization, hasAccount } = await readInvitation(c, token);
+  const admins = await c.db.forOrganization(organization.id, (tenant) =>
+    repo.listAdmins(tenant, organization.id),
+  );
   return {
     organization: organization.name,
     email: invitation.email,
     role: invitation.role,
     hasAccount,
+    // Shown before joining: someone may have made themself admin with a second address.
+    admins: admins.map(({ user }) => ({ name: user.name, email: user.email })),
   };
 }
 
@@ -209,7 +235,7 @@ export async function acceptInvitation(
   if (existing?.isPlatformAdmin && !invitation.invitedById) throw platformStaysOut();
   const fresh = existing ? null : await prepareAccount(body, invitation.email, organization.name);
 
-  return c.db.forOrganization(organization.id, async (tenant) => {
+  const { slug, proof } = await c.db.forOrganization(organization.id, async (tenant) => {
     // Read again under the lock: a parallel accept, a revoke or a suspension may have won.
     const current = await repo.lockOrganization(tenant, organization.id);
     const still = await repo.findInvitation(tenant, organization.id, invitation.id);
@@ -218,8 +244,11 @@ export async function acceptInvitation(
     const user = existing ?? (fresh && (await repo.createAccount(tenant, fresh)));
     if (!user) throw signInFirst();
     await join(tenant, still, user, c.requestId);
-    return { slug: current.slug };
+    // The invitation came by email, so they need no second link to add their authenticator app.
+    return { slug: current.slug, proof: fresh && (await issueProof(tenant, user.id)) };
   });
+  if (proof) c.setEmailProof(proof);
+  return { slug };
 }
 
 async function join(
@@ -229,10 +258,19 @@ async function join(
   requestId: string,
 ) {
   const already = await repo.findMemberByEmail(tenant, organizationId, email);
-  if (already?.status === 'suspended') throw linkIsDead();
-  if (already) throw conflict('ALREADY_MEMBER', 'You are already a member of this organization.');
+  const back = already?.leftAt ? already : null;
+  if (already?.status === 'suspended' && !back) throw linkIsDead();
+  if (already && !back)
+    throw conflict('ALREADY_MEMBER', 'You are already a member of this organization.');
 
-  const member = await repo.createMember(tenant, { organizationId, userId: user.id, role });
+  // The same row as before, so what they did then and do now is by one person.
+  const member = back
+    ? await repo.updateMember(tenant, organizationId, back.id, {
+        role,
+        status: 'active',
+        leftAt: null,
+      })
+    : await repo.createMember(tenant, { organizationId, userId: user.id, role });
   await repo.markActivated(tenant, organizationId);
   await repo.closeInvitation(tenant, id, { acceptedAt: new Date() });
   const entry: AuditEntry = {

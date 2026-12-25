@@ -1,6 +1,8 @@
 import type { Role } from '@sentineldesk/contracts';
-import type { Prisma, TenantDb } from '@sentineldesk/database';
+import type { AccountStatus, Prisma, TenantDb } from '@sentineldesk/database';
+import type { NamePlace, Place } from '../../core/place';
 import type { AuditEntry } from '../../core/route';
+import { contains, wordsOf } from '../../core/search';
 
 const person = { user: { select: { name: true, email: true } } } as const;
 const stillWaiting = { acceptedAt: null, revokedAt: null } as const;
@@ -34,20 +36,54 @@ export const markActivated = (db: TenantDb, id: string) =>
 export const hasMembers = async (db: TenantDb, organizationId: string) =>
   (await db.membership.count({ where: { organizationId } })) > 0;
 
+interface MemberFilters {
+  search?: string | undefined;
+  role?: Role | undefined;
+  status?: AccountStatus | undefined;
+  /** Whether the reader may see who is suspended and what someone's email is. */
+  details: boolean;
+}
+
 export const listMembers = (
   db: TenantDb,
   organizationId: string,
-  { withSuspended }: { withSuspended: boolean },
+  { search, role, status, details }: MemberFilters,
+  take: number,
+  after: NamePlace | null,
 ) =>
   db.membership.findMany({
-    where: { organizationId, ...(!withSuspended && { status: 'active' }) },
+    where: {
+      organizationId,
+      leftAt: null,
+      ...(role && { role }),
+      AND: [
+        // Without the details both filters still work, but never tell more than the list does.
+        details ? {} : { status: 'active' },
+        status ? { status } : {},
+        ...wordsOf(search).map((word) => ({
+          user: details
+            ? { OR: [{ name: contains(word) }, { email: contains(word) }] }
+            : { name: contains(word) },
+        })),
+        after
+          ? {
+              OR: [
+                { user: { name: { gt: after.name } } },
+                { user: { name: after.name }, id: { gt: after.id } },
+              ],
+            }
+          : {},
+      ],
+    },
     include: person,
     orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
+    take,
   });
 
+/** Nothing for someone who left: the organization cannot change them or bring them back. */
 export const findMember = (db: TenantDb, organizationId: string, id: string) =>
   db.membership.findUnique({
-    where: { organizationId_id: { organizationId, id } },
+    where: { organizationId_id: { organizationId, id }, leftAt: null },
     include: person,
   });
 export type MemberRow = NonNullable<Awaited<ReturnType<typeof findMember>>>;
@@ -55,16 +91,22 @@ export type MemberRow = NonNullable<Awaited<ReturnType<typeof findMember>>>;
 export const findMemberByEmail = (db: TenantDb, organizationId: string, email: string) =>
   db.membership.findFirst({ where: { organizationId, user: { email } } });
 
-export const countOtherAdmins = (db: TenantDb, organizationId: string, id: string) =>
-  db.membership.count({
-    where: {
-      organizationId,
-      id: { not: id },
-      role: 'admin',
-      status: 'active',
-      user: { status: 'active' },
-    },
+/** Those who can act as one: a suspended account cannot sign in. */
+const activeAdmin = {
+  role: 'admin',
+  status: 'active',
+  user: { status: 'active' },
+} as const satisfies Prisma.MembershipWhereInput;
+
+export const listAdmins = (db: TenantDb, organizationId: string) =>
+  db.membership.findMany({
+    where: { organizationId, ...activeAdmin },
+    select: person,
+    orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
   });
+
+export const countOtherAdmins = (db: TenantDb, organizationId: string, id: string) =>
+  db.membership.count({ where: { organizationId, id: { not: id }, ...activeAdmin } });
 
 export const createMember = (
   db: TenantDb,
@@ -75,13 +117,46 @@ export const updateMember = (
   db: TenantDb,
   organizationId: string,
   id: string,
-  data: { role?: Role; status?: MemberRow['status'] },
+  data: { role?: Role; status?: MemberRow['status']; leftAt?: Date | null },
 ) =>
   db.membership.update({
     where: { organizationId_id: { organizationId, id } },
     data: { ...data, version: { increment: 1 } },
     include: person,
   });
+
+/**
+ * Takes away every access that was given to this person, and returns from what. Who leads a project
+ * that ended and who took part in a finished assessment stays, because that is their history.
+ */
+export async function takeOutOfEverything(
+  db: TenantDb,
+  organizationId: string,
+  membershipId: string,
+) {
+  const mine = { organizationId, membershipId };
+  const named = { select: { id: true, name: true } } as const;
+  const inTeams = await db.teamMember.findMany({ where: mine, select: { team: named } });
+  const given = { ...mine, project: { leadId: { not: membershipId } } };
+  const inProjects = await db.projectMember.findMany({ where: given, select: { project: named } });
+  const unfinished = { ...mine, assessment: { status: { not: 'completed' as const } } };
+  const inAssessments = await db.assessmentParticipant.findMany({
+    where: unfinished,
+    select: { assessment: named },
+  });
+  await db.teamMember.deleteMany({ where: mine });
+  await db.projectMember.deleteMany({ where: given });
+  await db.assessmentParticipant.deleteMany({ where: unfinished });
+  await db.notification.updateMany({
+    where: { organizationId, recipientId: membershipId, readAt: null },
+    data: { readAt: new Date() },
+  });
+  return {
+    teams: inTeams.map(({ team }) => team),
+    projects: inProjects.map(({ project }) => project),
+    assessments: inAssessments.map(({ assessment }) => assessment),
+  };
+}
 
 /** When each person last used any session. */
 export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<string, Date | null>> {
@@ -96,11 +171,26 @@ export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<str
 export const countLiveSessions = (db: TenantDb, userId: string) =>
   db.session.count({ where: { userId, revokedAt: null, expiresAt: { gt: new Date() } } });
 
-export const listInvitations = (db: TenantDb, organizationId: string) =>
+export const listInvitations = (
+  db: TenantDb,
+  organizationId: string,
+  search: string | undefined,
+  take: number,
+  after: Place | null,
+) =>
   db.invitation.findMany({
-    where: { organizationId, ...stillWaiting, expiresAt: { gt: new Date() } },
+    where: {
+      organizationId,
+      ...stillWaiting,
+      expiresAt: { gt: new Date() },
+      AND: wordsOf(search).map((word) => ({ email: contains(word) })),
+      ...(after && {
+        OR: [{ createdAt: { lt: after.date } }, { createdAt: after.date, id: { lt: after.id } }],
+      }),
+    },
     include: { invitedBy: { include: { user: { select: { name: true } } } } },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take,
   });
 
 export const findInvitation = (db: TenantDb, organizationId: string, id: string) =>

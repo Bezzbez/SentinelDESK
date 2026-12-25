@@ -8,7 +8,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { meQuery } from '@/lib/session';
 import { InviteAdminDialog } from './invite-admin-dialog';
-import { platformQuery, putOrganization } from './queries';
+import { putOrganization, refreshOrganizations } from './queries';
 import type { Action } from './state';
 
 interface Props {
@@ -27,7 +27,7 @@ export function OrganizationDialog({ organization, action, opener, onClose }: Pr
     opener,
     onClose,
     // The list may be out of date: that is the usual reason for a refusal.
-    onFailure: () => void client.invalidateQueries(platformQuery),
+    onFailure: () => void refreshOrganizations(client),
   };
   const done = (text: string) => (changed: PlatformOrganization) => {
     putOrganization(client, changed);

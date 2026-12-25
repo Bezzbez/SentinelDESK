@@ -15,9 +15,11 @@ type Method = 'get' | 'post' | 'patch' | 'delete';
 const cookieOf = (token: string) => `__Host-session=${token}`;
 const randomIp = () => `10.${[...randomBytes(3)].join('.')}`;
 
-/** Acts like one browser: keeps its cookie, sends the headers the web app sends. */
+/** Acts like one browser: keeps its cookies, sends the headers the web app sends. */
 export class Client {
+  /** The session's. */
   cookie = '';
+  others = new Map<string, string>();
   ip = randomIp();
   constructor(private readonly app: ReturnType<typeof createApp>) {}
 
@@ -29,7 +31,9 @@ export class Client {
   ) {
     const verb = method.toLowerCase() as Method;
     let req = request(this.app)[verb](`/api/v1${path}`).set('X-Forwarded-For', this.ip);
-    if (this.cookie) req = req.set('Cookie', this.cookie);
+    const cookies = [...this.others].map(([name, value]) => `${name}=${value}`);
+    if (this.cookie) cookies.push(this.cookie);
+    if (cookies.length) req = req.set('Cookie', cookies.join('; '));
     if (verb !== 'get')
       req = req.set({
         Origin: 'http://localhost:3000',
@@ -38,8 +42,11 @@ export class Client {
       });
     const res = await req.set(headers).send(body);
     for (const line of ([] as string[]).concat(res.headers['set-cookie'] ?? [])) {
-      const value = line.split(';')[0]!;
-      this.cookie = value.endsWith('=') ? '' : value;
+      const cookie = line.split(';')[0]!;
+      const [name, value] = cookie.split('=') as [string, string];
+      if (name === '__Host-session') this.cookie = value ? cookie : '';
+      else if (value) this.others.set(name, value);
+      else this.others.delete(name);
     }
     return res;
   }

@@ -4,8 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
 import { goTo, useAddress } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
-import { filterMembers } from './filter-members';
 import { People } from './people';
+import { usePeople } from './use-people';
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ org: 'halden' }),
@@ -50,30 +50,70 @@ const page = (
   </OrganizationGate>
 );
 
-test('search needs every word and the role filter narrows it', () => {
-  expect(filterMembers([mara, jun], 'park jun', 'all')).toEqual([jun]);
-  expect(filterMembers([mara, jun], 'halden.example', 'all')).toEqual([mara]);
-  expect(filterMembers([mara, jun], '', 'admin')).toEqual([mara]);
-  expect(filterMembers([mara, jun], '', 'all', 'suspended')).toEqual([]);
-});
+const suspended: Member = { ...jun, status: 'suspended' };
 
-test('the address chooses a status, and clearing the filters shows everyone again', async () => {
+test('the API searches and filters, and clearing shows everyone again', async () => {
   goTo('/?status=suspended');
   vi.spyOn(window.history, 'replaceState').mockImplementation((_state, _title, url) =>
     goTo(String(url)),
   );
   renderPage(page, {
     'GET /me': me('manager'),
-    'GET /orgs/halden/members': json({ members: [mara, { ...jun, status: 'suspended' }] }),
+    'GET /orgs/halden/members?status=suspended': json({ members: [suspended], next: null }),
+    'GET /orgs/halden/members?role=admin&status=suspended': json({ members: [], next: null }),
+    'GET /orgs/halden/members?search=park+jun&role=admin&status=suspended': json({
+      members: [],
+      next: null,
+    }),
+    'GET /orgs/halden/members': json({ members: [mara, suspended], next: null }),
   });
   await screen.findByText('Jun Park');
-  screen.getByText('1 of 2 people');
+  screen.getByText('1 person');
   expect(screen.queryByText('Mara Lindqvist')).toBeNull();
   fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'admin' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
+  await screen.findByText('No matching people');
+  fireEvent.change(screen.getByLabelText('Search people'), { target: { value: ' park jun ' } });
+  await waitFor(() => expect(screen.queryByText('Loading people')).toBeNull());
+  fireEvent.click(await screen.findByRole('button', { name: 'Show everyone' }));
   await screen.findByText('Mara Lindqvist');
   screen.getByText('2 people');
   expect(window.location.search).toBe('');
+});
+
+test('a long list comes in pages', async () => {
+  renderPage(page, {
+    'GET /me': me('manager'),
+    'GET /orgs/halden/members': json({ members: [mara], next: 'abc' }),
+    'GET /orgs/halden/members?cursor=abc': json({ members: [jun], next: null }),
+  });
+  await screen.findByText('First 1 person');
+  fireEvent.click(screen.getByRole('button', { name: 'Show more people' }));
+  await screen.findByText('Jun Park');
+  screen.getByText('All 2 people are shown.');
+});
+
+test('choosing a person finds those on every page, and not before all are here', async () => {
+  const seen: (string[] | undefined)[] = [];
+  function Names() {
+    const { people } = usePeople();
+    seen.push(people?.map(({ name }) => name));
+    return <p>{people?.map(({ name }) => name).join(', ')}</p>;
+  }
+  renderPage(
+    <OrganizationGate>
+      <Names />
+    </OrganizationGate>,
+    {
+      'GET /me': me('admin'),
+      'GET /orgs/halden/members?limit=100': json({ members: [mara], next: 'abc' }),
+      'GET /orgs/halden/members?limit=100&cursor=abc': json({
+        members: [jun, { ...suspended, id: id(3) }],
+        next: null,
+      }),
+    },
+  );
+  await screen.findByText('Mara Lindqvist, Jun Park');
+  expect(seen.filter((names) => names?.length === 1)).toEqual([]);
 });
 
 test('a member sees names and roles, without details or actions', async () => {
@@ -81,6 +121,7 @@ test('a member sees names and roles, without details or actions', async () => {
     'GET /me': me('member'),
     'GET /orgs/halden/members': json({
       members: [mara, jun].map(({ id, name, role }) => ({ id, name, role })),
+      next: null,
     }),
   });
   await screen.findByText('Jun Park');
@@ -98,23 +139,23 @@ const openMenu = async (item: string) => {
 test('an admin changes a role with the version that was read', async () => {
   const { requests } = renderPage(page, {
     'GET /me': me('admin'),
-    'GET /orgs/halden/members': json({ members: [mara, jun] }),
-    'GET /orgs/halden/invitations': json({ invitations: [] }),
+    'GET /orgs/halden/members': json({ members: [mara, jun], next: null }),
+    'GET /orgs/halden/invitations': json({ invitations: [], next: null }),
     [`PATCH /orgs/halden/members/${jun.id}`]: json({ ...jun, role: 'manager', version: 5 }),
   });
   await openMenu('Change role');
   fireEvent.click(await screen.findByRole('radio', { name: /Manager/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Change the role' }));
   await screen.findByText('Jun Park is now a manager.');
-  expect(requests.at(-1)?.body).toEqual({ role: 'manager', version: 4 });
+  expect(requests.findLast(({ body }) => body)?.body).toEqual({ role: 'manager', version: 4 });
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('a refusal is explained in the dialog, which stays open', async () => {
   renderPage(page, {
     'GET /me': me('admin'),
-    'GET /orgs/halden/members': json({ members: [mara, jun] }),
-    'GET /orgs/halden/invitations': json({ invitations: [] }),
+    'GET /orgs/halden/members': json({ members: [mara, jun], next: null }),
+    'GET /orgs/halden/invitations': json({ invitations: [], next: null }),
     [`POST /orgs/halden/members/${jun.id}/suspend`]: failure(
       409,
       'LAST_ADMIN',
@@ -136,11 +177,15 @@ test('revoking an invitation asks first, then removes it from the list', async (
     createdAt: '2026-12-24T10:00:00.000Z',
     expiresAt: '2026-12-31T10:00:00.000Z',
   };
+  let invitations = [invitation];
   renderPage(page, {
     'GET /me': me('admin'),
-    'GET /orgs/halden/members': json({ members: [mara, jun] }),
-    'GET /orgs/halden/invitations': json({ invitations: [invitation] }),
-    [`POST /orgs/halden/invitations/${invitation.id}/revoke`]: empty,
+    'GET /orgs/halden/members': json({ members: [mara, jun], next: null }),
+    'GET /orgs/halden/invitations': () => json({ invitations, next: null })(),
+    [`POST /orgs/halden/invitations/${invitation.id}/revoke`]: () => {
+      invitations = [];
+      return empty();
+    },
   });
   fireEvent.click(
     await screen.findByRole('button', { name: 'Revoke the invitation for leo@halden.example' }),

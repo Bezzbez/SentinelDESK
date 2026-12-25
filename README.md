@@ -21,7 +21,8 @@ pnpm dev
 Open http://localhost:3000 in an up-to-date browser. Very old versions refuse the strict
 session cookie on localhost, so signing in never finishes there (seen in Chrome 137). Emails arrive at http://localhost:8025.
 
-The first sign-in asks for an authenticator app. Any app that supports 6-digit codes works.
+The first sign-in asks for an authenticator app. Any app that supports 6-digit codes works. The
+sample people first confirm their address with a link, which arrives in the test mailbox.
 
 To create a platform admin, who can add organizations but cannot see inside them:
 

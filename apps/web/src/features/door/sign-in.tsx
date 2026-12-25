@@ -20,6 +20,7 @@ const notices = {
   'signed-out': 'You are signed out.',
   reset: 'Your password is changed. Sign in with the new one.',
   joined: 'Your account is ready. Sign in to add your authenticator app.',
+  confirmed: 'Your email is confirmed. Sign in here to add your authenticator app.',
 };
 export type CameFrom = keyof typeof notices;
 

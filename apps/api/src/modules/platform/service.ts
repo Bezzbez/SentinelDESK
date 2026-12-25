@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import type { BodyOf, platform, PlatformOrganization } from '@sentineldesk/contracts';
+import type {
+  BodyOf,
+  platform,
+  PlatformOrganization,
+  QueryOf,
+  ResponseOf,
+} from '@sentineldesk/contracts';
 import type { Organization, TenantDb } from '@sentineldesk/database';
 import type { z } from 'zod';
 import { AppError, conflict, notFound } from '../../core/errors';
+import { toPage } from '../../core/paging';
+import { namePlaceOf, toNamePlace } from '../../core/place';
 import type { AuditEntry, WithSession } from '../../core/route';
 import {
   platformStaysOut,
@@ -29,9 +37,14 @@ const auditAs =
   (c: PlatformContext, tenant: TenantDb, organizationId: string) => (entry: AuditEntry) =>
     recordEvent(tenant, organizationId, null, c.requestId, entry);
 
-export async function listOrganizations(c: PlatformContext): Promise<{ organizations: View[] }> {
-  const rows = await c.db.forPlatform((db) => repo.listOrganizations(db));
-  return { organizations: rows.map(present) };
+export async function listOrganizations(
+  c: PlatformContext,
+  { search, cursor, limit }: QueryOf<typeof platform.organizations>,
+): Promise<ResponseOf<typeof platform.organizations>> {
+  const after = toNamePlace(cursor);
+  const rows = await c.db.forPlatform((db) => repo.listOrganizations(db, search, limit + 1, after));
+  const { page, next } = toPage(rows, limit, namePlaceOf);
+  return { organizations: page.map(present), next };
 }
 
 async function refusePlatformAdmin({ db }: PlatformContext, email: string) {

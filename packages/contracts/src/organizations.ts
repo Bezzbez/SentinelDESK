@@ -1,6 +1,21 @@
 import { z } from 'zod';
-import { AccountStatus, Email, Id, Name, Role, Slug, TimeZone, Timestamp, Version } from './common';
+import {
+  AccountStatus,
+  Email,
+  Id,
+  longText,
+  Name,
+  Next,
+  Paging,
+  PagingByName,
+  Role,
+  Slug,
+  TimeZone,
+  Timestamp,
+  Version,
+} from './common';
 import { endpoint } from './endpoint';
+import { FindingNumber } from './work';
 
 const Org = z.strictObject({ org: Slug });
 const OrgRecord = z.strictObject({ org: Slug, id: Id });
@@ -35,6 +50,20 @@ export const Invitation = z.strictObject({
 });
 export type Invitation = z.infer<typeof Invitation>;
 
+/** What someone must hand over before they can leave. Names only what they can see. */
+export const Leaving = z.strictObject({
+  lastAdmin: z.boolean(),
+  /** At most 20 of each. */
+  projects: z.array(z.strictObject({ slug: Slug, name: z.string() })),
+  tasks: z.array(z.strictObject({ id: Id, title: z.string() })),
+  findings: z.array(z.strictObject({ number: FindingNumber, title: z.string() })),
+  /** How many others they can see. */
+  more: z.int(),
+  /** true: there is also work in projects they can no longer see. */
+  hidden: z.boolean(),
+});
+export type Leaving = z.infer<typeof Leaving>;
+
 export const organizations = {
   get: endpoint({ method: 'GET', path: '/orgs/:org', params: Org, response: Organization }),
   update: endpoint({
@@ -48,11 +77,27 @@ export const organizations = {
     }),
     response: Organization,
   }),
+  leaving: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/leaving',
+    params: Org,
+    response: Leaving,
+  }),
+  /** The caller leaves. Only an invitation that they accept brings them back. */
+  leave: endpoint({ method: 'POST', path: '/orgs/:org/leave', params: Org }),
   members: endpoint({
     method: 'GET',
     path: '/orgs/:org/members',
     params: Org,
-    response: z.strictObject({ members: z.array(Member) }),
+    query: z.strictObject({
+      /** Every word must be in the name, or in the email for those who see it. */
+      search: longText(120).optional(),
+      role: Role.optional(),
+      /** Members of the organization only ever get active people. */
+      status: AccountStatus.optional(),
+      ...PagingByName,
+    }),
+    response: z.strictObject({ members: z.array(Member), next: Next }),
   }),
   changeRole: endpoint({
     method: 'PATCH',
@@ -82,7 +127,9 @@ export const organizations = {
     method: 'GET',
     path: '/orgs/:org/invitations',
     params: Org,
-    response: z.strictObject({ invitations: z.array(Invitation) }),
+    /** Newest first. The search is part of the email. */
+    query: z.strictObject({ search: longText(120).optional(), ...Paging }),
+    response: z.strictObject({ invitations: z.array(Invitation), next: Next }),
   }),
   invite: endpoint({
     method: 'POST',
@@ -114,7 +161,9 @@ export const platform = {
   organizations: endpoint({
     method: 'GET',
     path: '/platform/orgs',
-    response: z.strictObject({ organizations: z.array(PlatformOrganization) }),
+    /** Every word of the search must be in the name or the address. */
+    query: z.strictObject({ search: longText(120).optional(), ...PagingByName }),
+    response: z.strictObject({ organizations: z.array(PlatformOrganization), next: Next }),
   }),
   createOrganization: endpoint({
     method: 'POST',

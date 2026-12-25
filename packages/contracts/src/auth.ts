@@ -56,7 +56,19 @@ export const auth = {
     body: z.strictObject({ code: FactorCode }),
     response: Next,
   }),
-  /** Starts adding an authenticator app when stage is setup. */
+  /** When stage is setup and starting is refused: emails a link that shows whose account it is. */
+  requestSetupLink: endpoint({ method: 'POST', path: '/auth/setup/email' }),
+  /** The link from that email. signedIn: this browser can go on. Otherwise it signs in first. */
+  confirmEmail: endpoint({
+    method: 'POST',
+    path: '/auth/setup/email/confirm',
+    body: z.strictObject({ token: Token }),
+    response: z.strictObject({ signedIn: z.boolean() }),
+  }),
+  /**
+   * Starts adding an authenticator app when stage is setup. Refused with CONFIRM_EMAIL_FIRST until
+   * this browser used a link that was sent to the account's email.
+   */
   startSetup: endpoint({
     method: 'POST',
     path: '/auth/setup',
@@ -92,6 +104,8 @@ export const auth = {
       role: Role,
       /** true: sign in as this email, then accept. false: accept with a name and password. */
       hasAccount: z.boolean(),
+      /** Who runs the organization now. Empty when nobody does. */
+      admins: z.array(z.strictObject({ name: z.string(), email: z.string() })),
     }),
   }),
   /** Without an account: needs name and password. With one: needs a full session for that email. */
