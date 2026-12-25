@@ -42,5 +42,6 @@ TypeScript strict, pnpm workspaces, Node 26. Web: Next.js App Router, React, Tai
 Setup: `pnpm install`, `pnpm env:init`, `pnpm services`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`.
 Work: `pnpm dev`, `pnpm admin:create "Name" email`.
 Audit trail: `pnpm audit:verify` checks every seal. `pnpm audit:seal-old` runs once, after migrating a database from before Milestone 6.
+Lost phone and recovery codes: `pnpm account:remove-app email`, after making sure who asks. Running it on a server: `docs/deployment.md`.
 Check: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm build`.
 Two API test runs at once need different databases: `TEST_DB=name`.
