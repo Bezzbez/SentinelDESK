@@ -43,7 +43,7 @@ After [NIST SP 800-57 Part 1, Revision 5](https://doi.org/10.6028/NIST.SP.800-57
 | State | What it means here |
 |---|---|
 | Made (pre-activation) | 32 random bytes from `openssl rand` on the server. Copied to a password manager that only the people who run the service can open. Never sent by mail or chat |
-| In use (active) | It is `SECRET_KEY`. One year, and never longer than the two years NIST names for keys of this kind. Also replaced when someone leaves who could read it |
+| In use (active) | It is `SECRET_KEY`. One year: NIST suggests about that for a key that others are made from, and at most two for encrypting and sealing (section 5.3.6, table 1). Also replaced when someone leaves who could read it |
 | Replaced (deactivated) | It is in `OLD_SECRET_KEYS` and makes nothing new. For authenticator secrets it is needed until `keys-status.ts` says it is not: minutes. For seals it is needed as long as the events: about 12 months for security events, and as long as the organizations for their audit events. That is longer than NIST's general advice, because evidence is worth nothing when nobody can check it |
 | Leaked (compromised) | See below |
 | Destroyed | Taken out of `.env` and the password manager when `keys-status.ts` shows no seals for it, and no backup from its time is kept. Without it those backups are of no use, which is wanted |
