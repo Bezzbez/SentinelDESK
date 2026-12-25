@@ -70,7 +70,8 @@ describe('creating a project', () => {
       lead: shown(all.manager),
       teams: [{ id: team.id, name: 'Security' }],
       tasks: { total: 0, done: 0, late: 0 },
-      atRisk: false,
+      health: null,
+      findings: { open: 0, critical: 0, conflicts: 0 },
       version: 1,
     });
     expect(ids(res.body.members)).toEqual(idsOf(all.admin, all.manager, all.member));

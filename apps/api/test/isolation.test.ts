@@ -10,6 +10,8 @@ let memberB: Awaited<ReturnType<typeof h.createPerson>>;
 /** Records of B that A must not reach, and the same parts of a path in A's own organization. */
 let slugB = '';
 const idsB: Record<string, string> = {};
+/** A has no finding with this number. */
+const numberB = 77;
 const raw = new pg.Client({ connectionString: process.env.DATABASE_URL });
 
 beforeAll(async () => {
@@ -53,7 +55,58 @@ beforeAll(async () => {
     const notice = await t.notification.create({
       data: { organizationId, recipientId: membershipId, kind: 'assigned', taskId: taskB.id },
     });
+    const system = await t.system.create({
+      data: { organizationId, name: 'API of B', kind: 'api', environment: 'test' },
+    });
+    const day = new Date('2026-06-01');
+    const assessment = await t.assessment.create({
+      data: { organizationId, name: 'Assessment of B', startsOn: day, endsOn: day },
+    });
+    const inIt = { organizationId, assessmentId: assessment.id };
+    await t.assessmentParticipant.create({ data: { ...inIt, membershipId } });
+    await t.assessmentSystem.create({ data: { ...inIt, systemId: system.id } });
+    const finding = await t.finding.create({
+      data: {
+        ...inIt,
+        systemId: system.id,
+        number: numberB,
+        title: 'Finding of B',
+        severity: 'low',
+        ownerId: membershipId,
+        dueOn: day,
+      },
+    });
+    const about = { organizationId, findingId: finding.id };
+    await t.findingInvolvement.create({
+      data: { ...about, cycle: 1, membershipId, role: 'owner' },
+    });
+    await t.retest.create({
+      data: {
+        ...about,
+        cycle: 1,
+        testerId: membershipId,
+        result: 'failed',
+        notes: 'Still there after the fix.',
+        severityAtTest: 'low',
+      },
+    });
+    await t.closure.create({
+      data: {
+        ...about,
+        cycle: 1,
+        kind: 'false_alarm',
+        reason: 'Not a real problem.',
+        approverId: membershipId,
+        severityAtClose: 'low',
+      },
+    });
+    const evidence = await t.evidenceLink.create({
+      data: { ...about, label: 'Screenshot', note: 'In the safe.', addedById: membershipId },
+    });
     Object.assign(idsB, {
+      systems: system.id,
+      assessments: assessment.id,
+      findings: evidence.id,
       notifications: notice.id,
       teams: team.id,
       tasks: taskB.id,
@@ -72,6 +125,7 @@ const pathTo = (path: string, org: string) =>
   path
     .replace(':org', org)
     .replace(':project', slugB)
+    .replace(':number', String(numberB))
     .replace(':id', idsB[path.split('/')[3] ?? ''] ?? memberB.membershipId);
 
 const asOrg = async (id: string | null, sql: string, values: unknown[] = []) => {
@@ -91,7 +145,7 @@ describe('the database, as the API user', () => {
       select c.relname as name from pg_class c
       join pg_attribute t on t.attrelid = c.oid and t.attname = 'organization_id'
       where c.relkind = 'r' and c.relnamespace = 'public'::regnamespace order by 1`);
-    expect(rows.length).toBeGreaterThanOrEqual(10);
+    expect(rows.length).toBeGreaterThanOrEqual(19);
     return rows.map(({ name }) => name);
   };
 
@@ -152,13 +206,28 @@ describe('the database, as the API user', () => {
   });
 
   it('never changes or removes event rows', async () => {
-    for (const table of ['audit_event', 'security_event'])
+    const changed: Record<string, string> = {
+      retest: `result = 'passed'`,
+      closure: `reason = 'x'`,
+      finding_involvement: 'cycle = 9',
+    };
+    for (const table of [
+      'audit_event',
+      'security_event',
+      'retest',
+      'closure',
+      'finding_involvement',
+    ])
       for (const sql of [
-        `update ${table} set request_id = 'x'`,
+        `update ${table} set ${changed[table] ?? "request_id = 'x'"}`,
         `delete from ${table}`,
         `truncate ${table}`,
       ])
         await expect(asOrg(a.id, sql), sql).rejects.toThrow(/permission denied/);
+  });
+
+  it('never removes a finding', async () => {
+    await expect(asOrg(b.id, 'delete from finding')).rejects.toThrow(/permission denied/);
   });
 
   it('changes nothing of a notification but the time it was read', async () => {
@@ -222,6 +291,45 @@ const validBody: Record<string, object | undefined> = {
   'PATCH /orgs/:org/comments/:id': { body: 'Hello', version: 1 },
   'DELETE /orgs/:org/comments/:id': undefined,
   'POST /orgs/:org/notifications/:id/read': undefined,
+  'PATCH /orgs/:org/systems/:id': { name: 'New name', version: 1 },
+  'GET /orgs/:org/assessments/:id': undefined,
+  'PATCH /orgs/:org/assessments/:id': { name: 'New name', version: 1 },
+  'POST /orgs/:org/assessments/:id/participants': {},
+  'POST /orgs/:org/assessments/:id/status': { status: 'completed', version: 1 },
+  'GET /orgs/:org/assessments/:id/report': undefined,
+  'POST /orgs/:org/assessments/:id/findings': {
+    title: 'A finding',
+    systemId: anyId,
+    severity: 'low',
+    ownerId: anyId,
+    dueOn: '2026-01-02',
+  },
+  'GET /orgs/:org/findings/:number': undefined,
+  'PATCH /orgs/:org/findings/:number': { title: 'New title', version: 1 },
+  'POST /orgs/:org/findings/:number/plan': {
+    project: 'some-project',
+    title: 'A task',
+    ownerId: anyId,
+    startsOn: '2026-01-01',
+    endsOn: '2026-01-02',
+    version: 1,
+  },
+  'POST /orgs/:org/findings/:number/task': { taskId: null, version: 1 },
+  'POST /orgs/:org/findings/:number/status': { status: 'in_progress', version: 1 },
+  'POST /orgs/:org/findings/:number/retests': {
+    result: 'failed',
+    notes: 'Still there after the fix.',
+    version: 1,
+  },
+  'POST /orgs/:org/findings/:number/closure': {
+    kind: 'false_alarm',
+    reason: 'Not a real problem.',
+    version: 1,
+  },
+  'POST /orgs/:org/findings/:number/reopen': { reason: 'The problem is back.', version: 1 },
+  'POST /orgs/:org/findings/:number/evidence': { label: 'Screenshot', note: 'In the safe.' },
+  'DELETE /orgs/:org/findings/:number/evidence/:id': undefined,
+  'GET /orgs/:org/findings/:number/history': undefined,
 };
 
 describe('every route', () => {
@@ -243,7 +351,7 @@ describe('every route', () => {
 
   it.each(
     inOrg
-      .filter((r) => /:(id|project)/.test(r.endpoint.path))
+      .filter((r) => /:(id|project|number)/.test(r.endpoint.path))
       .map((r) => [`${r.endpoint.method} ${r.endpoint.path}`, r] as const),
   )("%s hides another organization's record", async (name, { endpoint }) => {
     expect(Object.keys(validBody), 'add a valid body for this route').toContain(name);

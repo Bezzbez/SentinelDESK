@@ -2,19 +2,27 @@ import { dueSoonDays } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { addDays } from '../../core/dates';
 import type { Place } from '../../core/place';
+import { findingsVisibleTo, withLinks } from '../links/access';
 import { type Caller, ownerHasAccess, visibleTo } from '../projects/access';
 import { withPeople } from '../tasks/repository';
 import { person } from '../teams/people';
 
 /**
- * Their own, without those about tasks they can no longer see, and without reminders about tasks
- * that someone else owns now. Every query here starts with it.
+ * Their own, without those about tasks and findings they can no longer see, and without those that
+ * concern only an owner once someone else owns it. Every query here starts with it.
  */
 const mine = (organizationId: string, caller: Caller): Prisma.NotificationWhereInput => ({
   organizationId,
   recipientId: caller.id,
-  task: { project: visibleTo(caller) },
-  OR: [{ kind: { in: ['assigned', 'comment'] } }, { task: { ownerId: caller.id } }],
+  OR: [
+    { kind: { in: ['assigned', 'comment'] }, task: { project: visibleTo(caller) } },
+    {
+      kind: { in: ['due_soon', 'late'] },
+      task: { project: visibleTo(caller), ownerId: caller.id },
+    },
+    { kind: { not: 'finding_assigned' }, finding: findingsVisibleTo(caller) },
+    { kind: 'finding_assigned', finding: { ownerId: caller.id } },
+  ],
 });
 
 /** Everything up to and including this one, in the order of the list. */
@@ -41,7 +49,7 @@ export const list = (
         after ? { ...upTo(after), NOT: { id: after.id } } : {},
       ],
     },
-    include: { actor: person, task: { include: withPeople } },
+    include: { actor: person, task: { include: withPeople }, finding: { include: withLinks } },
     orderBy: newestFirst,
     take,
   });
@@ -84,7 +92,7 @@ export const hasUnread = async (
   db: TenantDb,
   same: Pick<
     Prisma.NotificationUncheckedCreateInput,
-    'organizationId' | 'recipientId' | 'kind' | 'taskId' | 'actorId'
+    'organizationId' | 'recipientId' | 'kind' | 'taskId' | 'findingId' | 'actorId'
   >,
 ) => (await db.notification.findFirst({ where: { ...same, readAt: null } })) !== null;
 
@@ -129,9 +137,9 @@ export const removeOld = (db: TenantDb, organizationId: string, before: Date) =>
   db.$executeRaw`
     delete from notification where id in (
       select n.id from notification n
-        join task t on t.organization_id = n.organization_id and t.id = n.task_id
+        left join task t on t.organization_id = n.organization_id and t.id = n.task_id
       where n.organization_id = ${organizationId}::uuid
         and n.created_at < ${before.toISOString()}::timestamptz
-        and n.ends_on is distinct from t.ends_on
+        and (n.ends_on is null or n.ends_on <> t.ends_on)
       order by n.id
       limit ${batch})`;

@@ -121,8 +121,8 @@ describe('task counts', () => {
     await h.createTask(all.org, fine, all.member, { endsIn: -3, status: 'done' });
     const { projects } = (await list(all.manager)).body;
     expect(projects).toMatchObject([
-      { name: 'Late', atRisk: true, tasks: { total: 3, done: 1, late: 1 } },
-      { name: 'On time', atRisk: false, tasks: { total: 1, done: 1, late: 0 } },
+      { name: 'Late', health: 'at_risk', tasks: { total: 3, done: 1, late: 1 } },
+      { name: 'On time', health: null, tasks: { total: 1, done: 1, late: 0 } },
     ]);
     const one = await all.manager.client.call('get', `/orgs/${all.org.slug}/projects/${late.slug}`);
     expect(one.body).toMatchObject(projects[0]);
@@ -140,22 +140,22 @@ describe('task counts', () => {
       expect(status).toBe(200);
       return [body.projects.map((p: Project) => p.name), body.next];
     };
-    const [first, next] = await names(all.manager, '?atRisk=true&limit=2');
+    const [first, next] = await names(all.manager, '?health=at_risk&limit=2');
     expect(first).toEqual(['One', 'Three']);
-    expect(await names(all.manager, `?atRisk=true&limit=2&cursor=${next}`)).toEqual([
+    expect(await names(all.manager, `?health=at_risk&limit=2&cursor=${next}`)).toEqual([
       ['Two'],
       null,
     ]);
-    expect(await names(all.manager, '?atRisk=true&status=completed')).toEqual([[], null]);
+    expect(await names(all.manager, '?health=at_risk&status=completed')).toEqual([[], null]);
     // Owning a task is not access to its project.
-    expect(await names(all.member, '?atRisk=true')).toEqual([[], null]);
+    expect(await names(all.member, '?health=at_risk')).toEqual([[], null]);
   });
 
   it('calls nothing late in a project that is not active', async () => {
     const project = await named('Ended', all.manager, 'completed');
     await h.createTask(all.org, project, all.member, { endsIn: -3 });
     const [row] = (await list(all.manager, '?status=completed')).body.projects;
-    expect(row).toMatchObject({ atRisk: false, tasks: { total: 1, done: 0, late: 0 } });
+    expect(row).toMatchObject({ health: null, tasks: { total: 1, done: 0, late: 0 } });
   });
 
   it('uses the day where the organization is', async () => {

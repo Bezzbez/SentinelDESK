@@ -2,6 +2,7 @@ import type { BodyOf, notifications, QueryOf, ResponseOf } from '@sentineldesk/c
 import { notFound } from '../../core/errors';
 import { toPage } from '../../core/paging';
 import { placeOf, toPlace } from '../../core/place';
+import { presentFindings } from '../links/present';
 import { type Context, currentCaller } from '../projects/access';
 import { presentTasks, today } from '../tasks/service';
 import * as repo from './repository';
@@ -18,19 +19,27 @@ export async function listNotifications(
     take: limit + 1,
   });
   const { page, next } = toPage(rows, limit, (row) => placeOf(row.createdAt, row.id));
+  const now = await today(c);
   const tasks = await presentTasks(
     c,
-    page.map(({ task }) => task),
-    await today(c),
+    page.flatMap(({ task }) => task ?? []),
+    now,
+  );
+  const findings = await presentFindings(
+    c,
+    caller,
+    page.flatMap(({ finding }) => finding ?? []),
+    now,
   );
   return {
-    notifications: page.map((row, index) => ({
+    notifications: page.map((row) => ({
       id: row.id,
       kind: row.kind,
       at: row.createdAt.toISOString(),
       read: row.readAt !== null,
       actor: row.actor?.user.name ?? null,
-      task: tasks[index]!,
+      task: tasks.find(({ id }) => id === row.taskId) ?? null,
+      finding: findings.find(({ number }) => number === row.finding?.number) ?? null,
     })),
     next,
   };

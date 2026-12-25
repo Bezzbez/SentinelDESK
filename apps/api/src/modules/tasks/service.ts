@@ -25,6 +25,8 @@ import {
   requireActive,
   visibleTo,
 } from '../projects/access';
+import { findingsOfTasks } from '../links/numbers';
+import { involveTaskOwner, requireFindingsClosed } from '../links/rules';
 import { notify } from '../notifications/notify';
 import { type Changes, replaced, toPerson } from '../teams/people';
 import * as repo from './repository';
@@ -36,10 +38,19 @@ const wrongField = (field: string, message: string) =>
 const auditTask = (c: Context, action: string, taskId: string, changes: Changes) =>
   c.audit({ action, recordType: 'task', recordId: taskId, changes });
 
+const dayOrNull = (date: Date | null) => date && toDay(date);
+
 // ---------- Reading ----------
 
 export async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise<Task[]> {
   const withAccess = await ownersWithAccess(c.tenant, c.organization.id, rows);
+  const findings = await findingsOfTasks(
+    c.tenant,
+    c.organization.id,
+    rows.map(({ id }) => id),
+  );
+  const none = { open: 0, worst: null, conflictOn: null };
+  const findingsOf = (id: string) => findings.find(({ taskId }) => taskId === id) ?? none;
   return rows.map((task) => ({
     id: task.id,
     project: {
@@ -54,6 +65,11 @@ export async function presentTasks(c: Context, rows: TaskRow[], today: string): 
     startsOn: toDay(task.startsOn),
     endsOn: toDay(task.endsOn),
     late: task.status !== 'done' && task.project.status === 'active' && toDay(task.endsOn) < today,
+    findings: {
+      open: findingsOf(task.id).open,
+      worst: findingsOf(task.id).worst,
+      conflictOn: dayOrNull(findingsOf(task.id).conflictOn),
+    },
     version: task.version,
   }));
 }
@@ -153,7 +169,7 @@ export async function createTask(
     startsOn: { from: null, to: startsOn },
     endsOn: { from: null, to: endsOn },
   });
-  await notify(c, task.ownerId, 'assigned', task.id);
+  await notify(c, task.ownerId, 'assigned', { taskId: task.id });
   return presentDetails(c, task);
 }
 
@@ -197,7 +213,11 @@ export async function updateTask(
     endsOn: fromDay(endsOn),
   });
   await auditTask(c, 'task.updated', id, changes);
-  if (changes.owner) await notify(c, after.ownerId, 'assigned', id);
+  if (changes.owner) {
+    // R5: neither the old nor the new owner may retest what this task fixes.
+    await involveTaskOwner(c, id, after.ownerId);
+    await notify(c, after.ownerId, 'assigned', { taskId: id });
+  }
   return presentDetails(c, after);
 }
 
@@ -226,6 +246,8 @@ export async function changeStatus(
         .map((step) => statusNames[step])
         .join(' or ')}.`,
     );
+
+  if (status === 'done') await requireFindingsClosed(c, id);
 
   const after = await repo.updateTask(c.tenant, c.organization.id, id, {
     status,

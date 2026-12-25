@@ -1,7 +1,7 @@
 import { HistoryEvent } from '@sentineldesk/contracts';
 import type { AuditEvent } from '@sentineldesk/database';
 import { z } from 'zod';
-import type { Context } from '../projects/access';
+import { type Caller, type Context, visibleTo } from '../projects/access';
 
 /** Not strict: the ids next to the names are for investigations, not for the pages. */
 const Change = z.object(HistoryEvent.shape.changes.valueType.shape);
@@ -15,10 +15,25 @@ const readable = (changes: unknown): HistoryEvent['changes'] =>
     }),
   );
 
-type Row = Pick<AuditEvent, 'id' | 'at' | 'actorId' | 'actorName' | 'action' | 'changes'>;
+type Row = Pick<
+  AuditEvent,
+  'id' | 'at' | 'actorId' | 'actorName' | 'action' | 'recordType' | 'changes' | 'reason'
+>;
 
-/** What the history of a task and the audit trail say about an event. Decides nothing about access. */
-export async function presentEvents(c: Context, rows: Row[]): Promise<HistoryEvent[]> {
+const Ids = z.object({
+  task: z.object({ fromIds: z.array(z.uuid()), toIds: z.array(z.uuid()) }),
+});
+const tasksIn = ({ recordType, changes }: Row) => {
+  const { data } = Ids.safeParse(changes);
+  return recordType === 'finding' && data ? [...data.task.fromIds, ...data.task.toIds] : [];
+};
+
+/** What the history of a task and the audit trail say about an event. Whether the reader may see the record is decided before. */
+export async function presentEvents(
+  c: Context,
+  caller: Caller,
+  rows: Row[],
+): Promise<HistoryEvent[]> {
   const people = await c.tenant.membership.findMany({
     where: {
       organizationId: c.organization.id,
@@ -26,17 +41,31 @@ export async function presentEvents(c: Context, rows: Row[]): Promise<HistoryEve
     },
     select: { id: true, user: { select: { name: true } } },
   });
+  // Someone can see a finding without seeing the project that fixes it, so the names of its tasks
+  // are shown only to those who can open them.
+  const tasks = await c.tenant.task.findMany({
+    where: {
+      organizationId: c.organization.id,
+      id: { in: rows.flatMap(tasksIn) },
+      project: visibleTo(caller),
+    },
+    select: { id: true },
+  });
+  const seen = new Set(tasks.map(({ id }) => id));
   const names = new Map(people.map(({ id, user }) => [id, user.name]));
   return rows.map((row) => {
     // Anyone can take the name of someone else for a moment. This shows who it was.
     const now = names.get(row.actorId ?? '');
+    const changes = readable(row.changes);
+    if (tasksIn(row).some((id) => !seen.has(id))) delete changes.task;
     return {
       id: row.id,
       at: row.at.toISOString(),
       actor: row.actorName,
       actorNow: now === undefined || now === row.actorName ? null : now,
       action: row.action,
-      changes: readable(row.changes),
+      changes,
+      reason: row.reason,
     };
   });
 }

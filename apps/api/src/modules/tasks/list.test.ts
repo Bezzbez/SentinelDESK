@@ -93,6 +93,7 @@ describe('what the list shows', () => {
         startsOn: scene.task.startsOn.toISOString().slice(0, 10),
         endsOn: scene.task.endsOn.toISOString().slice(0, 10),
         late: false,
+        findings: { open: 0, worst: null, conflictOn: null },
         version: 1,
       },
     ]);

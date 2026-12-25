@@ -5,8 +5,8 @@ import type { Place } from '../../core/place';
 export interface EventFilters {
   /** Only what this person did. */
   actorId?: string | undefined;
-  /** Only events of these projects and the tasks in them. */
-  projectIds?: string[] | undefined;
+  /** Only events of these projects and the tasks in them, and of these other records. */
+  about?: { projectIds: string[]; findingIds: string[]; assessmentIds: string[] } | undefined;
   kind?: RecordKind | undefined;
   recordId?: string | undefined;
   /** From this moment, and before this one. */
@@ -25,14 +25,16 @@ export function listEvents(
   take: number,
 ) {
   const org = Prisma.sql`${organizationId}::uuid`;
-  const only = filters.flatMap(({ actorId, projectIds, kind, recordId, since, until }) => [
+  const only = filters.flatMap(({ actorId, about, kind, recordId, since, until }) => [
     actorId && Prisma.sql`e.actor_id = ${actorId}::uuid`,
-    projectIds &&
+    about &&
       Prisma.sql`(
-        (e.record_type = 'project' and e.record_id = any(${projectIds}::uuid[]))
+        (e.record_type = 'project' and e.record_id = any(${about.projectIds}::uuid[]))
+        or (e.record_type = 'finding' and e.record_id = any(${about.findingIds}::uuid[]))
+        or (e.record_type = 'assessment' and e.record_id = any(${about.assessmentIds}::uuid[]))
         or (e.record_type = 'task' and e.record_id in (
           select id from task
-          where organization_id = ${org} and project_id = any(${projectIds}::uuid[]))))`,
+          where organization_id = ${org} and project_id = any(${about.projectIds}::uuid[]))))`,
     kind && Prisma.sql`e.record_type = ${kind}`,
     recordId && Prisma.sql`e.record_id = ${recordId}::uuid`,
     since && Prisma.sql`e.at >= ${since.toISOString()}::timestamptz`,

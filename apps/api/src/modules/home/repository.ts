@@ -1,6 +1,6 @@
 import type { TenantDb } from '@sentineldesk/database';
 import { type Caller, visibleTo } from '../projects/access';
-import { isAtRisk } from '../projects/repository';
+import { isAtRisk, isBlocked } from '../links/numbers';
 
 export async function countProjects(
   db: TenantDb,
@@ -11,7 +11,8 @@ export async function countProjects(
   const visible = { organizationId, ...visibleTo(caller) };
   return {
     active: await db.project.count({ where: { ...visible, status: 'active' } }),
-    atRisk: await db.project.count({ where: { AND: [visible, isAtRisk(today)] } }),
+    blocked: await db.project.count({ where: { AND: [visible, { status: 'active' }, isBlocked] } }),
+    atRisk: await db.project.count({ where: { AND: [visible, isAtRisk(db, today)] } }),
   };
 }
 

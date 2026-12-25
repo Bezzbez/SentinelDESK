@@ -14,7 +14,7 @@ async function main() {
         created
           ? `Added ${organization.name}.`
           : workAdded
-            ? `${organization.name} is already there. Added its projects and tasks.`
+            ? `${organization.name} is already there. Added its projects, tasks and findings.`
             : `${organization.name} is already there. Nothing changed.`,
       );
       // Printed straight away: only the hash is stored, so this is the one chance to read them.

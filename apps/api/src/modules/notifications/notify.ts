@@ -1,3 +1,4 @@
+import type { NotificationKind } from '@sentineldesk/contracts';
 import type { Context } from '../projects/access';
 import { create, hasUnread } from './repository';
 
@@ -8,15 +9,15 @@ import { create, hasUnread } from './repository';
 export async function notify(
   c: Context,
   recipientId: string,
-  kind: 'assigned' | 'comment',
-  taskId: string,
+  kind: Exclude<NotificationKind, 'due_soon' | 'late'>,
+  about: { taskId: string } | { findingId: string },
 ): Promise<void> {
   if (recipientId === c.membership.id) return;
   const news = {
     organizationId: c.organization.id,
     recipientId,
     kind,
-    taskId,
+    ...about,
     actorId: c.membership.id,
   };
   if (!(await hasUnread(c.tenant, news))) await create(c.tenant, news);

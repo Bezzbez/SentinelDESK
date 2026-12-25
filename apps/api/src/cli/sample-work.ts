@@ -1,6 +1,13 @@
 import type { TaskStatus } from '@sentineldesk/contracts';
 import type { TenantDb } from '@sentineldesk/database';
 import { fromDay, todayIn } from '../core/dates';
+import {
+  haldenAssessments,
+  norrvikAssessments,
+  peopleInAssessments,
+  type SampleAssessment,
+  seedAssessments,
+} from './sample-findings';
 
 /** Title, owner, first and last day counted from the day of seeding, status. */
 type SampleTask = [title: string, owner: string, starts: number, ends: number, status: TaskStatus];
@@ -16,6 +23,7 @@ interface SampleProject {
 export interface SampleWork {
   teams: Record<string, string[]>;
   projects: SampleProject[];
+  assessments: SampleAssessment[];
 }
 
 /** The projects of design/prototype/data.js. People are named by the first part of their email. */
@@ -109,6 +117,7 @@ export const haldenWork: SampleWork = {
       ],
     },
   ],
+  assessments: haldenAssessments,
 };
 
 export const norrvikWork: SampleWork = {
@@ -126,15 +135,17 @@ export const norrvikWork: SampleWork = {
       ],
     },
   ],
+  assessments: norrvikAssessments,
 };
 
 /** Everyone the sample mentions. */
-export const peopleIn = ({ teams, projects }: SampleWork) => [
+export const peopleIn = ({ teams, projects, assessments }: SampleWork) => [
   ...Object.values(teams).flat(),
+  ...peopleInAssessments(assessments),
   ...projects.flatMap((p) => [p.lead, ...(p.members ?? []), ...p.tasks.map(([, owner]) => owner)]),
 ];
 
-/** Adds teams, projects and tasks to an organization that has none. `people` maps names to members. */
+/** Adds teams, projects, tasks, assessments and findings to an organization that has none. `people` maps names to members. */
 export async function seedWork(
   tenant: TenantDb,
   organizationId: string,
@@ -202,4 +213,5 @@ export async function seedWork(
       await add('task.created', 'task', task.id, title);
     }
   }
+  await seedAssessments(tenant, work.assessments, { organizationId, member, day, add });
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { Day, Id, Next, Paging, Slug } from './common';
 import { endpoint } from './endpoint';
-import { HistoryEvent } from './work';
+import { FindingNumber, HistoryEvent } from './work';
 
 /** What an event is about. Comments count as part of their task. */
 export const RecordKind = z.enum([
@@ -11,9 +11,13 @@ export const RecordKind = z.enum([
   'team',
   'project',
   'task',
+  'system',
+  'assessment',
+  'finding',
 ]);
 export type RecordKind = z.infer<typeof RecordKind>;
 
+/** `changes` and `reason` are empty when the reader cannot open the record. */
 export const AuditEvent = HistoryEvent.extend({
   record: z.strictObject({
     /** Not RecordKind: rows are kept for ever, so later or older kinds may appear. */
@@ -23,9 +27,9 @@ export const AuditEvent = HistoryEvent.extend({
     name: z.string().nullable(),
     /** For a project, and for a task the project it is in. Null when the reader cannot open it. */
     project: z.strictObject({ slug: Slug, name: z.string() }).nullable(),
+    /** For a finding: its number, which its page has in the address. */
+    number: FindingNumber.nullable(),
   }),
-  /** Both this and `changes` are empty when the reader cannot open the record. */
-  reason: z.string().nullable(),
 });
 export type AuditEvent = z.infer<typeof AuditEvent>;
 

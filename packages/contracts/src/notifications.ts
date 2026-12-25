@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Id, Next, Paging, Slug, Timestamp } from './common';
 import { endpoint } from './endpoint';
+import { Finding } from './findings';
 import { Task } from './work';
 
 const Org = z.strictObject({ org: Slug });
@@ -8,7 +9,18 @@ const Org = z.strictObject({ org: Slug });
 /** A task is due soon from this many days before its end date, until it is late. */
 export const dueSoonDays = 2;
 
-export const NotificationKind = z.enum(['assigned', 'comment', 'due_soon', 'late']);
+export const NotificationKind = z.enum([
+  'assigned',
+  'comment',
+  'due_soon',
+  'late',
+  // About findings:
+  'finding_assigned',
+  'retest_wanted',
+  'retest_failed',
+  'finding_closed',
+  'finding_reopened',
+]);
 export type NotificationKind = z.infer<typeof NotificationKind>;
 
 export const Notification = z.strictObject({
@@ -16,14 +28,15 @@ export const Notification = z.strictObject({
   kind: NotificationKind,
   at: Timestamp,
   read: z.boolean(),
-  /** Who assigned the task or wrote the comment. Null for reminders. */
+  /** Who caused it. Null for reminders. */
   actor: z.string().nullable(),
-  /** The task as it is now. */
-  task: Task,
+  /** What it is about, as it is now. One of these two is always there. */
+  task: Task.nullable(),
+  finding: Finding.nullable(),
 });
 export type Notification = z.infer<typeof Notification>;
 
-/** Always the caller's own. A notification about a task they can no longer see is left out. */
+/** Always the caller's own. One about a task or finding they can no longer see is left out. */
 export const notifications = {
   /** Newest first. */
   list: endpoint({

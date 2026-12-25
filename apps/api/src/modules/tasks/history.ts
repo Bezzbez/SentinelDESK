@@ -10,14 +10,15 @@ export async function listHistory(
   taskId: string,
   { cursor, limit }: QueryOf<typeof tasks.history>,
 ): Promise<ResponseOf<typeof tasks.history>> {
-  await openTask(c, taskId, { permission: 'task.read' });
+  const { caller } = await openTask(c, taskId, { permission: 'task.read' });
   const rows = await repo.listEvents(
     c.tenant,
     c.organization.id,
+    'task',
     taskId,
     toPlace(cursor),
     limit + 1,
   );
   const { page, next } = toPage(rows, limit, (row) => placeOf(row.at, row.id));
-  return { events: await presentEvents(c, page), next };
+  return { events: await presentEvents(c, caller, page), next };
 }

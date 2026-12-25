@@ -18,6 +18,12 @@ const matrix = {
   'task.read': ['admin', 'manager', 'member'],
   'task.manage': ['admin', 'manager'],
   'comment.write': ['admin', 'manager', 'member'],
+  // Seeing the finding or the assessment comes first, and R5 may still refuse: modules/links.
+  'finding.read': ['admin', 'manager', 'member'],
+  'finding.manage': ['admin', 'manager'],
+  'assessment.read': ['admin', 'manager', 'member'],
+  'assessment.manage': ['admin', 'manager'],
+  'system.manage': ['admin', 'manager'],
   // Everyone has these. What is in them depends on the person: modules/{audit,notifications,home}.
   'audit.read': ['admin', 'manager', 'member'],
   'notification.own': ['admin', 'manager', 'member'],

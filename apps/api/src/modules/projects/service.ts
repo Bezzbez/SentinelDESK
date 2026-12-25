@@ -12,6 +12,8 @@ import { fromDay, toDay, todayIn } from '../../core/dates';
 import { conflict, invalid, notAllowed, stale } from '../../core/errors';
 import { fromCursor, toPage } from '../../core/paging';
 import { can } from '../../core/permissions';
+import { findingsOfProjects, isAtRisk, isBlocked } from '../links/numbers';
+import { requireFinishable } from '../links/rules';
 import {
   type Changes,
   difference,
@@ -45,14 +47,22 @@ const auditProject = (c: Context, action: string, id: string, changes: Changes) 
 async function present(c: Context, rows: ProjectRow[]): Promise<Project[]> {
   const today = todayIn(await repo.findTimeZone(c.tenant, c.organization.id));
   const counts = await repo.countTasks(c.tenant, c.organization.id, ids(rows), today);
+  const allFindings = await findingsOfProjects(c.tenant, c.organization.id, ids(rows));
   return rows.map((row) => {
     const { total, done, late } = counts.find((count) => count.projectId === row.id) ?? {
       total: 0,
       done: 0,
       late: 0,
     };
+    const { open, critical, conflicts } = allFindings.find((of) => of.projectId === row.id) ?? {
+      open: 0,
+      critical: 0,
+      conflicts: 0,
+    };
     // Nothing is late in a project that has ended.
-    const lateNow = row.status === 'active' ? late : 0;
+    const active = row.status === 'active';
+    const lateNow = active ? late : 0;
+    const conflictsNow = active ? conflicts : 0;
     return {
       id: row.id,
       slug: row.slug,
@@ -61,8 +71,9 @@ async function present(c: Context, rows: ProjectRow[]): Promise<Project[]> {
       lead: toPerson(row.lead),
       status: row.status,
       endsOn: row.endsOn && toDay(row.endsOn),
-      atRisk: lateNow > 0,
+      health: critical ? 'blocked' : lateNow || conflictsNow ? 'at_risk' : null,
       tasks: { total, done, late: lateNow },
+      findings: { open, critical, conflicts: conflictsNow },
       version: row.version,
     };
   });
@@ -98,13 +109,18 @@ async function findPlace(c: Context, caller: Caller, cursor: string | undefined)
 
 export async function listProjects(
   c: Context,
-  { status, atRisk, cursor, limit }: QueryOf<typeof projects.list>,
+  { status, health, cursor, limit }: QueryOf<typeof projects.list>,
 ): Promise<ResponseOf<typeof projects.list>> {
   const caller = await currentCaller(c);
   const after = await findPlace(c, caller, cursor);
   const rows = await repo.listProjects(c.tenant, c.organization.id, visibleTo(caller), {
     status,
-    atRiskOn: atRisk ? todayIn(await repo.findTimeZone(c.tenant, c.organization.id)) : null,
+    health:
+      health === 'blocked'
+        ? isBlocked
+        : health === 'at_risk'
+          ? isAtRisk(c.tenant, todayIn(await repo.findTimeZone(c.tenant, c.organization.id)))
+          : {},
     after,
     take: limit + 1,
   });
@@ -247,6 +263,8 @@ export async function changeStatus(
       'WRONG_STATUS_STEP',
       `This project is ${project.status}. It can only become ${nextProjectStatuses[project.status].join(' or ')}.`,
     );
+
+  if (status !== 'active') await requireFinishable(c, project.id, status);
 
   await repo.updateProject(c.tenant, c.organization.id, project.id, { status });
   await auditProject(c, 'project.status_changed', project.id, {

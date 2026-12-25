@@ -30,6 +30,12 @@ const home = async (by: Person) => {
   expect(res.status, JSON.stringify(res.body)).toBe(200);
   return res.body as Home;
 };
+/** Without any findings, only late tasks need attention. */
+const lateTasks = ({ attention }: Home) =>
+  attention.items.map((item) => {
+    if (item.why !== 'late') throw new Error(`Not a late task: ${item.why}`);
+    return item.task;
+  });
 const number = async (sql: string, values: unknown[] = []) =>
   Number(
     (await raw.query(`select count(*) as n from ${sql}`, [scene.org.id, ...values])).rows[0].n,
@@ -118,6 +124,7 @@ it.each(['admin', 'manager', 'member'] as const)(
         ? null
         : {
             active: await number(project, as),
+            blocked: 0,
             atRisk: await number(
               `${project} and exists (select 1 from task t where t.project_id = p.id
                 and t.status <> 'done' and t.ends_on < ${today})`,
@@ -144,7 +151,7 @@ it.each(['admin', 'manager', 'member'] as const)(
     if (answer.projects) {
       const res = await who.client.call(
         'get',
-        `/orgs/${scene.org.slug}/projects?atRisk=true&limit=100`,
+        `/orgs/${scene.org.slug}/projects?health=at_risk&limit=100`,
       );
       expect(res.body.projects).toHaveLength(answer.projects.atRisk);
     }
@@ -166,13 +173,13 @@ it.each(['admin', 'manager', 'member'] as const)(
 it('leads with the oldest late tasks, and the next ones to finish', async () => {
   await fill();
   const forMember = await home(scene.member);
-  expect(forMember.attention.tasks.length).toBeLessThanOrEqual(10);
-  for (const task of forMember.attention.tasks)
+  expect(lateTasks(forMember).length).toBeLessThanOrEqual(10);
+  for (const task of lateTasks(forMember))
     expect(task).toMatchObject({ late: true, owner: { id: scene.member.membershipId } });
   const forManager = await home(scene.manager);
-  expect(forManager.attention.tasks).toHaveLength(10);
+  expect(lateTasks(forManager)).toHaveLength(10);
   expect(forManager.attention.total).toBeGreaterThan(10);
-  const days = forManager.attention.tasks.map((task) => task.endsOn);
+  const days = lateTasks(forManager).map((task) => task.endsOn);
   expect(days).toEqual([...days].sort());
 
   expect(forMember.next).toHaveLength(5);
@@ -187,7 +194,9 @@ it('is calm and complete when there is nothing to do', async () => {
     mine: none,
     projects: null,
     people: null,
-    attention: { total: 0, tasks: [] },
+    findings: { critical: 0, high: 0, medium: 0, low: 0 },
+    attention: { total: 0, items: [] },
+    conflicts: { total: 0, findings: [] },
     next: [],
   });
 });
@@ -204,7 +213,7 @@ it('asks for the date once, so that midnight cannot fall between a number and it
   const { mine, attention, next } = await home(scene.member).finally(() =>
     vi.mocked(todayIn).mockReset(),
   );
-  expect([mine.late, attention.total, attention.tasks.length]).toEqual([0, 0, 0]);
+  expect([mine.late, attention.total, attention.items.length]).toEqual([0, 0, 0]);
   expect(next).toHaveLength(1);
 });
 

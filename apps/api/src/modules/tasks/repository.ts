@@ -28,6 +28,8 @@ export interface TaskFilters {
   /** Unfinished and not late. */
   upcoming?: boolean | undefined;
   search?: string | undefined;
+  /** More conditions, for the home page. */
+  and?: Prisma.TaskWhereInput | undefined;
 }
 
 /** Every number and list of tasks goes through here, so that they always agree. */
@@ -60,6 +62,7 @@ const matching = (
       filters.search
         ? { title: { contains: filters.search.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } }
         : {},
+      filters.and ?? {},
     ],
   };
 };
@@ -178,15 +181,16 @@ export const updateComment = (
 export const listEvents = (
   db: TenantDb,
   organizationId: string,
-  taskId: string,
+  recordType: 'task' | 'finding',
+  recordId: string,
   after: Place | null,
   take: number,
 ) =>
   db.auditEvent.findMany({
     where: {
       organizationId,
-      recordType: 'task',
-      recordId: taskId,
+      recordType,
+      recordId,
       ...(after && { at: { lte: after.date }, NOT: { at: after.date, id: { gte: after.id } } }),
     },
     orderBy: [{ at: 'desc' }, { id: 'desc' }],

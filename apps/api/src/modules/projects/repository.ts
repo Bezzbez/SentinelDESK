@@ -1,4 +1,3 @@
-import { fromDay } from '../../core/dates';
 import type { ProjectStatus } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { byName, person } from '../teams/people';
@@ -7,23 +6,16 @@ import { firstFree } from './slug';
 
 const withLead = { lead: person } as const;
 
-/** An active project with a late task. `today` is a day such as 2026-12-24. */
-export const isAtRisk = (today: string) =>
-  ({
-    status: 'active',
-    tasks: { some: { status: { not: 'done' }, endsOn: { lt: fromDay(today) } } },
-  }) satisfies Prisma.ProjectWhereInput;
-
 export const listProjects = (
   db: TenantDb,
   organizationId: string,
   visible: Prisma.ProjectWhereInput,
   {
     status,
-    atRiskOn,
+    health,
     after,
     take,
-  }: { status: ProjectStatus; atRiskOn: string | null; after: Place | null; take: number },
+  }: { status: ProjectStatus; health: Prisma.ProjectWhereInput; after: Place | null; take: number },
 ) =>
   db.project.findMany({
     where: {
@@ -31,7 +23,7 @@ export const listProjects = (
       status,
       AND: [
         visible,
-        atRiskOn ? isAtRisk(atRiskOn) : {},
+        health,
         // The database compares names here exactly as it sorts them below.
         after
           ? { OR: [{ name: { gt: after.name } }, { name: after.name, id: { gt: after.id } }] }

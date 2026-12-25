@@ -1,9 +1,13 @@
 import type { AuditEvent } from '@sentineldesk/contracts';
 import { can } from '../../core/permissions';
 import { type Caller, type Context, visibleTo } from '../projects/access';
+import { assessmentsVisibleTo, findingsVisibleTo } from '../links/access';
 import type { EventRow } from './repository';
 
-type Named = Pick<AuditEvent['record'], 'name' | 'project'>;
+type Named = Pick<AuditEvent['record'], 'name' | 'project' | 'number'> & {
+  /** Its changes and reasons may be shown: they hold names of people and projects. */
+  open: boolean;
+};
 
 /** Today's names of the records these events are about, without those the caller cannot open. */
 export async function openRecords(
@@ -43,12 +47,30 @@ export async function openRecords(
       })
     : [];
 
+  const findings = await tenant.finding.findMany({
+    where: { ...those('finding'), ...findingsVisibleTo(caller) },
+    select: { id: true, title: true, number: true },
+  });
+  const assessments = await tenant.assessment.findMany({
+    where: { ...those('assessment'), ...assessmentsVisibleTo(caller) },
+    select: { id: true, name: true },
+  });
+  const systems = can(caller.role, 'system.manage')
+    ? await tenant.system.findMany({ where: those('system'), select: { id: true, name: true } })
+    : [];
+
+  const admin = caller.role === 'admin';
+  const entry = (id: string, name: string, more: Partial<Named> = {}) =>
+    [id, { name, project: null, number: null, open: admin, ...more }] as const;
   return new Map<string, Named>([
-    [organizationId, { name: c.organization.name, project: null }],
-    ...projects.map(({ id, ...of }) => [id, { name: of.name, project: of }] as const),
-    ...tasks.map((task) => [task.id, { name: task.title, project: task.project }] as const),
-    ...teams.map(({ id, name }) => [id, { name, project: null }] as const),
-    ...members.map(({ id, user }) => [id, { name: user.name, project: null }] as const),
-    ...invitations.map(({ id, email }) => [id, { name: email, project: null }] as const),
+    entry(organizationId, c.organization.name),
+    ...projects.map(({ id, ...of }) => entry(id, of.name, { project: of, open: true })),
+    ...tasks.map((task) => entry(task.id, task.title, { project: task.project, open: true })),
+    ...teams.map(({ id, name }) => entry(id, name)),
+    ...members.map(({ id, user }) => entry(id, user.name)),
+    ...invitations.map(({ id, email }) => entry(id, email)),
+    ...findings.map(({ id, title, number }) => entry(id, title, { number, open: true })),
+    ...assessments.map(({ id, name }) => entry(id, name, { open: true })),
+    ...systems.map(({ id, name }) => entry(id, name, { open: true })),
   ]);
 }

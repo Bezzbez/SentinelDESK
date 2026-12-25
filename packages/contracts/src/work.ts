@@ -13,6 +13,12 @@ const Ids = z.array(Id).max(100);
 export const Person = z.strictObject({ id: Id, name: z.string(), active: z.boolean() });
 export type Person = z.infer<typeof Person>;
 
+/** The most serious first. Here because projects and tasks say how serious their findings are. */
+export const Severity = z.enum(['critical', 'high', 'medium', 'low']);
+export type Severity = z.infer<typeof Severity>;
+/** Counts up in each organization and is shown as SD-106. */
+export const FindingNumber = z.coerce.number().int().min(1).max(2_147_483_647);
+
 // ---------- Teams ----------
 
 export const Team = z.strictObject({
@@ -68,6 +74,9 @@ export const nextProjectStatuses: Record<ProjectStatus, readonly ProjectStatus[]
   archived: ['active'],
 };
 
+export const ProjectHealth = z.enum(['blocked', 'at_risk']);
+export type ProjectHealth = z.infer<typeof ProjectHealth>;
+
 export const Project = z.strictObject({
   id: Id,
   slug: Slug,
@@ -76,9 +85,14 @@ export const Project = z.strictObject({
   lead: Person,
   status: ProjectStatus,
   endsOn: Day.nullable(),
-  /** Worked out by the API: an active project with a late task. */
-  atRisk: z.boolean(),
+  /**
+   * Worked out by the API. Blocked: an open critical finding. At risk: active, not blocked, and
+   * with a late task or a finding that is due before its task ends.
+   */
+  health: ProjectHealth.nullable(),
   tasks: z.strictObject({ total: z.int(), done: z.int(), late: z.int() }),
+  /** Those that its tasks fix. `conflicts` are due before their task ends. */
+  findings: z.strictObject({ open: z.int(), critical: z.int(), conflicts: z.int() }),
   version: Version,
 });
 export type Project = z.infer<typeof Project>;
@@ -100,8 +114,7 @@ export const projects = {
     params: Org,
     query: z.strictObject({
       status: ProjectStatus.default('active'),
-      /** Only those with a late task. */
-      atRisk: z.stringbool().optional(),
+      health: ProjectHealth.optional(),
       ...Paging,
     }),
     response: z.strictObject({ projects: z.array(Project), next: Next }),
@@ -188,6 +201,13 @@ export const Task = z.strictObject({
   endsOn: Day,
   /** Unfinished, in an active project, and past its end date in the organization's time zone. */
   late: z.boolean(),
+  /** The open findings it fixes. It cannot be done before they are closed (R3). */
+  findings: z.strictObject({
+    open: z.int(),
+    worst: Severity.nullable(),
+    /** The first due date among them that comes before the end of this unfinished task. */
+    conflictOn: Day.nullable(),
+  }),
   version: Version,
 });
 export type Task = z.infer<typeof Task>;
@@ -211,6 +231,7 @@ export const HistoryEvent = z.strictObject({
     z.string(),
     z.strictObject({ from: z.string().nullable(), to: z.string().nullable() }),
   ),
+  reason: z.string().nullable(),
 });
 export type HistoryEvent = z.infer<typeof HistoryEvent>;
 

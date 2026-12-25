@@ -47,6 +47,7 @@ describe('creating', () => {
       endsOn: '2026-05-08',
       late: expect.any(Boolean),
       doneAt: null,
+      findings: { open: 0, worst: null, conflictOn: null },
       version: 1,
     });
     const read = await scene.member.client.call('get', `${scene.base}/tasks/${res.body.id}`);

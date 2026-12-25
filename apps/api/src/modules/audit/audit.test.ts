@@ -242,7 +242,7 @@ describe('filters', () => {
   it.each<Record<string, string>>([
     { from: '2026-03-10', to: '2026-03-09' },
     { from: 'yesterday' },
-    { kind: 'finding' },
+    { kind: 'nothing' },
     { actor: 'you' },
     { record: 'x' },
     { organization: 'x' },

@@ -3,24 +3,43 @@ import { addDays, startOfDay } from '../../core/dates';
 import { toPage } from '../../core/paging';
 import { placeOf, toPlace } from '../../core/place';
 import { type Caller, type Context, currentCaller, visibleTo } from '../projects/access';
+import { assessmentsVisibleTo, findingsVisibleTo } from '../links/access';
 import { timeZoneOf } from '../tasks/repository';
 import { presentEvents } from './present';
 import { openRecords } from './records';
 import * as repo from './repository';
 import type { EventFilters } from './repository';
 
-const findProjects = async (c: Context, caller: Caller, slug?: string) => {
-  const rows = await c.tenant.project.findMany({
-    where: { organizationId: c.organization.id, ...(slug && { slug }), ...visibleTo(caller) },
-    select: { id: true },
+const ids = (rows: { id: string }[]) => rows.map(({ id }) => id);
+
+/** One project with its tasks and the findings they fix, or everything the caller sees. */
+async function findAbout(c: Context, caller: Caller, slug?: string) {
+  const organizationId = c.organization.id;
+  const select = { id: true } as const;
+  const projects = await c.tenant.project.findMany({
+    where: { organizationId, ...(slug && { slug }), ...visibleTo(caller) },
+    select,
   });
-  return rows.map(({ id }) => id);
-};
+  const findings = await c.tenant.finding.findMany({
+    where: {
+      organizationId,
+      ...(slug ? { task: { project: { slug, ...visibleTo(caller) } } } : findingsVisibleTo(caller)),
+    },
+    select,
+  });
+  const assessments = slug
+    ? []
+    : await c.tenant.assessment.findMany({
+        where: { organizationId, ...assessmentsVisibleTo(caller) },
+        select,
+      });
+  return { projectIds: ids(projects), findingIds: ids(findings), assessmentIds: ids(assessments) };
+}
 
 /** docs/permissions.md, "What each person can see". Every filter comes on top of this. */
 async function allowed(c: Context, caller: Caller): Promise<EventFilters> {
   if (caller.role === 'admin') return {};
-  if (caller.role === 'manager') return { projectIds: await findProjects(c, caller) };
+  if (caller.role === 'manager') return { about: await findAbout(c, caller) };
   return { actorId: caller.id };
 }
 
@@ -42,30 +61,35 @@ export async function listEvents(
   const caller = await currentCaller(c);
   const wanted: EventFilters = {
     actorId: actor === 'me' ? caller.id : actor,
-    projectIds: project ? await findProjects(c, caller, project) : undefined,
+    about: project ? await findAbout(c, caller, project) : undefined,
     kind,
     recordId: record,
     ...(await days(c, from, to)),
   };
   const allFilters = [await allowed(c, caller), wanted];
-  // Nothing can be found in no projects, and looking for it would read the whole trail.
-  if (allFilters.some(({ projectIds }) => projectIds?.length === 0))
+  // Nothing can be found about nothing, and looking for it would read the whole trail.
+  if (allFilters.some(({ about }) => about && Object.values(about).every((of) => !of.length)))
     return { events: [], next: null };
   const rows = await repo.listEvents(c.tenant, c.organization.id, allFilters, after, limit + 1);
   const { page, next } = toPage(rows, limit, (row) => placeOf(row.at, row.id));
   const records = await openRecords(c, caller, page);
-  const events = await presentEvents(c, page);
+  const events = await presentEvents(c, caller, page);
   return {
     events: events.map((event, index) => {
       const row = page[index]!;
-      const { name, project: of } = records.get(row.recordId) ?? { name: null, project: null };
-      // Names of people, projects and addresses are also in the changes.
-      const open = caller.role === 'admin' || of !== null;
+      const record = records.get(row.recordId);
+      const open = caller.role === 'admin' || record?.open;
       return {
         ...event,
-        record: { kind: row.recordType, id: row.recordId, name, project: of },
+        record: {
+          kind: row.recordType,
+          id: row.recordId,
+          name: record?.name ?? null,
+          project: record?.project ?? null,
+          number: record?.number ?? null,
+        },
         changes: open ? event.changes : {},
-        reason: open ? row.reason : null,
+        reason: open ? event.reason : null,
       };
     }),
     next,

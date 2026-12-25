@@ -46,13 +46,21 @@ it('tells what happened to the task and its comments, newest first', async () =>
   const { events, next } = await history();
   const common = { id: expect.any(String), at: expect.stringMatching(/Z$/) };
   expect(events).toEqual([
-    { ...common, actor: member.user.name, actorNow: null, action: 'comment.added', changes: {} },
+    {
+      ...common,
+      actor: member.user.name,
+      actorNow: null,
+      action: 'comment.added',
+      changes: {},
+      reason: null,
+    },
     {
       ...common,
       actor: member.user.name,
       actorNow: null,
       action: 'task.status_changed',
       changes: { status: { from: 'todo', to: 'in_progress' } },
+      reason: null,
     },
     {
       ...common,
@@ -60,6 +68,7 @@ it('tells what happened to the task and its comments, newest first', async () =>
       actorNow: null,
       action: 'task.updated',
       changes: { priority: { from: 'normal', to: 'high' }, description: { from: null, to: null } },
+      reason: null,
     },
   ]);
   expect(next).toBeNull();

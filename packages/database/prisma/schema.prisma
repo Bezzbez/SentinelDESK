@@ -149,35 +149,39 @@ model RateLimit {
 // ---------- Tenant tables: row-level security applies ----------
 
 model Organization {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  name        String
-  slug        String        @unique
-  timeZone    String        @default("UTC") @map("time_zone")
-  status      AccountStatus @default(active)
-  activatedAt DateTime?     @map("activated_at") @db.Timestamptz(3) // when the first person joined
-  version     Int           @default(1)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
-  memberships Membership[]
-  invitations Invitation[]
-  auditEvents AuditEvent[]
-  teams       Team[]
-  projects    Project[]
+  id           String        @id @default(uuid(7)) @db.Uuid
+  name         String
+  slug         String        @unique
+  timeZone     String        @default("UTC") @map("time_zone")
+  status       AccountStatus @default(active)
+  findingCount Int           @default(0) @map("finding_count") // the last finding number given out
+  activatedAt  DateTime?     @map("activated_at") @db.Timestamptz(3) // when the first person joined
+  version      Int           @default(1)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships  Membership[]
+  invitations  Invitation[]
+  auditEvents  AuditEvent[]
+  teams        Team[]
+  projects     Project[]
+  systems      System[]
+  assessments  Assessment[]
+  findings     Finding[]
 
   @@map("organization")
 }
 
 model Membership {
-  id             String          @id @default(uuid(7)) @db.Uuid
-  organizationId String          @map("organization_id") @db.Uuid
-  userId         String          @map("user_id") @db.Uuid
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  userId         String                  @map("user_id") @db.Uuid
   role           Role
-  status         AccountStatus   @default(active)
-  version        Int             @default(1)
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  organization   Organization    @relation(fields: [organizationId], references: [id])
-  user           User            @relation(fields: [userId], references: [id])
+  status         AccountStatus           @default(active)
+  version        Int                     @default(1)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization            @relation(fields: [organizationId], references: [id])
+  user           User                    @relation(fields: [userId], references: [id])
   sentInvites    Invitation[]
   auditEvents    AuditEvent[]
   teams          TeamMember[]
@@ -185,8 +189,14 @@ model Membership {
   ledProjects    Project[]
   tasks          Task[]
   comments       Comment[]
-  notifications  Notification[]  @relation("recipient")
-  causedNotices  Notification[]  @relation("actor")
+  notifications  Notification[]          @relation("recipient")
+  causedNotices  Notification[]          @relation("actor")
+  assessments    AssessmentParticipant[]
+  findings       Finding[]
+  involvements   FindingInvolvement[]
+  retests        Retest[]
+  closures       Closure[]
+  evidence       EvidenceLink[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, userId])
@@ -330,8 +340,10 @@ model Task {
   owner          Membership     @relation(fields: [organizationId, ownerId], references: [organizationId, id])
   comments       Comment[]
   notifications  Notification[]
+  findings       Finding[]
 
   @@unique([organizationId, id])
+  @@unique([organizationId, id, endsOn]) // for the copy that findings hold
   @@index([organizationId, projectId, status])
   @@index([organizationId, ownerId, status])
   @@index([organizationId, endsOn, id])
@@ -362,28 +374,295 @@ enum NotificationKind {
   comment
   due_soon
   late
+  finding_assigned
+  retest_wanted
+  retest_failed
+  finding_closed
+  finding_reopened
 
   @@map("notification_kind")
 }
 
-/// Tells one person about one task. It holds no text, so nothing in it can outlive someone's access.
+/// Tells one person about one task or one finding. It holds no text, so nothing in it can outlive someone's access.
 model Notification {
   id             String           @id @default(uuid(7)) @db.Uuid
   organizationId String           @map("organization_id") @db.Uuid
   recipientId    String           @map("recipient_id") @db.Uuid
   kind           NotificationKind
-  taskId         String           @map("task_id") @db.Uuid
+  taskId         String?          @map("task_id") @db.Uuid
+  findingId      String?          @map("finding_id") @db.Uuid
   actorId        String?          @map("actor_id") @db.Uuid // empty for reminders
   endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end date they are about
   readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   recipient      Membership       @relation("recipient", fields: [organizationId, recipientId], references: [organizationId, id])
   actor          Membership?      @relation("actor", fields: [organizationId, actorId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
-  task           Task             @relation(fields: [organizationId, taskId], references: [organizationId, id])
+  task           Task?            @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  finding        Finding?         @relation(fields: [organizationId, findingId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
 
   // One reminder of each kind for each person, task and end date, however often the job runs.
   // Rows without an end date never count as equal.
   @@unique([organizationId, taskId, recipientId, kind, endsOn], map: "notification_once")
   @@index([organizationId, recipientId, createdAt, id])
   @@map("notification")
+}
+
+// ---------- Security Lab ----------
+
+enum SystemKind {
+  web
+  api
+  service
+  mobile
+  infrastructure
+  other
+
+  @@map("system_kind")
+}
+
+enum Environment {
+  production
+  staging
+  test
+
+  @@map("environment")
+}
+
+enum AssessmentStatus {
+  draft
+  active
+  completed
+
+  @@map("assessment_status")
+}
+
+/// The order counts: lists sort by it.
+enum Severity {
+  critical
+  high
+  medium
+  low
+
+  @@map("severity")
+}
+
+enum FindingStatus {
+  open
+  in_progress
+  retest
+  closed
+
+  @@map("finding_status")
+}
+
+enum InvolvementRole {
+  owner
+  task_owner
+  sender
+
+  @@map("involvement_role")
+}
+
+enum RetestResult {
+  passed
+  failed
+
+  @@map("retest_result")
+}
+
+enum ClosureKind {
+  false_alarm
+  duplicate
+  accepted_risk
+
+  @@map("closure_kind")
+}
+
+model System {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  name           String
+  kind           SystemKind
+  environment    Environment
+  version        Int                @default(1)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  assessments    AssessmentSystem[]
+
+  @@unique([organizationId, id])
+  @@map("system")
+}
+
+model Assessment {
+  id                String                  @id @default(uuid(7)) @db.Uuid
+  organizationId    String                  @map("organization_id") @db.Uuid
+  name              String
+  scope             String                  @default("")
+  authorizedBy      String                  @default("") @map("authorized_by")
+  authorizationNote String                  @default("") @map("authorization_note")
+  startsOn          DateTime                @map("starts_on") @db.Date
+  endsOn            DateTime                @map("ends_on") @db.Date
+  status            AssessmentStatus        @default(draft)
+  version           Int                     @default(1)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization      Organization            @relation(fields: [organizationId], references: [id])
+  participants      AssessmentParticipant[]
+  systems           AssessmentSystem[]
+  findings          Finding[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, startsOn, id])
+  @@map("assessment")
+}
+
+model AssessmentParticipant {
+  organizationId String     @map("organization_id") @db.Uuid
+  assessmentId   String     @map("assessment_id") @db.Uuid
+  membershipId   String     @map("membership_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  assessment     Assessment @relation(fields: [organizationId, assessmentId], references: [organizationId, id])
+  membership     Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+
+  @@id([organizationId, assessmentId, membershipId])
+  @@index([organizationId, membershipId])
+  @@map("assessment_participant")
+}
+
+/// What an assessment may test. A finding can only be about one of these.
+model AssessmentSystem {
+  organizationId String     @map("organization_id") @db.Uuid
+  assessmentId   String     @map("assessment_id") @db.Uuid
+  systemId       String     @map("system_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  assessment     Assessment @relation(fields: [organizationId, assessmentId], references: [organizationId, id])
+  system         System     @relation(fields: [organizationId, systemId], references: [organizationId, id])
+  findings       Finding[]
+
+  @@id([organizationId, assessmentId, systemId])
+  @@index([organizationId, systemId])
+  @@map("assessment_system")
+}
+
+model Finding {
+  id               String               @id @default(uuid(7)) @db.Uuid
+  organizationId   String               @map("organization_id") @db.Uuid
+  number           Int
+  assessmentId     String               @map("assessment_id") @db.Uuid
+  systemId         String               @map("system_id") @db.Uuid
+  taskId           String?              @map("task_id") @db.Uuid
+  /// A copy of the task's end date. The foreign key below keeps it equal, so it cannot disagree.
+  taskEndsOn       DateTime?            @map("task_ends_on") @db.Date
+  title            String
+  description      String               @default("")
+  fix              String               @default("")
+  severity         Severity
+  status           FindingStatus        @default(open)
+  ownerId          String               @map("owner_id") @db.Uuid
+  dueOn            DateTime             @map("due_on") @db.Date
+  asvsRef          String               @default("") @map("asvs_ref")
+  cycle            Int                  @default(1)
+  closingRetestId  String?              @map("closing_retest_id") @db.Uuid
+  closingClosureId String?              @map("closing_closure_id") @db.Uuid
+  version          Int                  @default(1)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  assessment       Assessment           @relation(fields: [organizationId, assessmentId], references: [organizationId, id])
+  inScope          AssessmentSystem     @relation(fields: [organizationId, assessmentId, systemId], references: [organizationId, assessmentId, systemId], onDelete: NoAction, onUpdate: NoAction)
+  task             Task?                @relation(fields: [organizationId, taskId, taskEndsOn], references: [organizationId, id, endsOn], onDelete: NoAction, onUpdate: Cascade)
+  owner            Membership           @relation(fields: [organizationId, ownerId], references: [organizationId, id])
+  // Including the finding's own id: another finding's retest can never close this one.
+  closingRetest    Retest?              @relation("closing", fields: [organizationId, id, closingRetestId], references: [organizationId, findingId, id], onDelete: NoAction, onUpdate: NoAction)
+  closingClosure   Closure?             @relation("closing", fields: [organizationId, id, closingClosureId], references: [organizationId, findingId, id], onDelete: NoAction, onUpdate: NoAction)
+  involvements     FindingInvolvement[]
+  retests          Retest[]             @relation("of")
+  closures         Closure[]            @relation("of")
+  duplicates       Closure[]            @relation("duplicate")
+  evidence         EvidenceLink[]
+  notifications    Notification[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, number])
+  @@index([organizationId, status, severity])
+  @@index([organizationId, severity, dueOn, number])
+  @@index([organizationId, taskId])
+  @@index([organizationId, assessmentId])
+  @@index([organizationId, ownerId])
+  @@map("finding")
+}
+
+/// Who worked on the fix in each cycle. They may not retest it (R5).
+model FindingInvolvement {
+  organizationId String          @map("organization_id") @db.Uuid
+  findingId      String          @map("finding_id") @db.Uuid
+  cycle          Int
+  membershipId   String          @map("membership_id") @db.Uuid
+  role           InvolvementRole
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  finding        Finding         @relation(fields: [organizationId, findingId], references: [organizationId, id])
+  membership     Membership      @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+
+  @@id([organizationId, findingId, cycle, membershipId, role])
+  @@map("finding_involvement")
+}
+
+/// Never changed or deleted.
+model Retest {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  findingId      String       @map("finding_id") @db.Uuid
+  cycle          Int
+  testerId       String       @map("tester_id") @db.Uuid
+  result         RetestResult
+  notes          String
+  evidenceUrl    String?      @map("evidence_url")
+  severityAtTest Severity     @map("severity_at_test")
+  at             DateTime     @default(now()) @db.Timestamptz(3)
+  finding        Finding      @relation("of", fields: [organizationId, findingId], references: [organizationId, id])
+  tester         Membership   @relation(fields: [organizationId, testerId], references: [organizationId, id])
+  closes         Finding[]    @relation("closing")
+
+  @@unique([organizationId, findingId, id])
+  @@map("retest")
+}
+
+/// An ending without a fix (D37). Never changed or deleted.
+model Closure {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  organizationId  String      @map("organization_id") @db.Uuid
+  findingId       String      @map("finding_id") @db.Uuid
+  cycle           Int
+  kind            ClosureKind
+  reason          String
+  approverId      String      @map("approver_id") @db.Uuid
+  severityAtClose Severity    @map("severity_at_close")
+  duplicateOfId   String?     @map("duplicate_of_id") @db.Uuid
+  reviewOn        DateTime?   @map("review_on") @db.Date
+  at              DateTime    @default(now()) @db.Timestamptz(3)
+  finding         Finding     @relation("of", fields: [organizationId, findingId], references: [organizationId, id])
+  approver        Membership  @relation(fields: [organizationId, approverId], references: [organizationId, id])
+  duplicateOf     Finding?    @relation("duplicate", fields: [organizationId, duplicateOfId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  closes          Finding[]   @relation("closing")
+
+  @@unique([organizationId, findingId, id])
+  @@map("closure")
+}
+
+model EvidenceLink {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  findingId      String     @map("finding_id") @db.Uuid
+  label          String
+  url            String?
+  note           String     @default("")
+  addedById      String     @map("added_by") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  finding        Finding    @relation(fields: [organizationId, findingId], references: [organizationId, id])
+  addedBy        Membership @relation(fields: [organizationId, addedById], references: [organizationId, id])
+
+  @@unique([organizationId, id])
+  @@index([organizationId, findingId])
+  @@map("evidence_link")
 }

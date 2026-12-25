@@ -52,7 +52,7 @@ export async function addComment(
     body,
   });
   await auditComment(c, 'comment.added', comment);
-  await notify(c, task.ownerId, 'comment', taskId);
+  await notify(c, task.ownerId, 'comment', { taskId });
   return presentComment(c, comment);
 }
 

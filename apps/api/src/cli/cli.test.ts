@@ -129,4 +129,28 @@ describe('seed', () => {
     expect((await run('./seed.ts')).output).not.toContain('Added');
     expect(await counts()).toEqual([0, 6, 24, 2]);
   });
+
+  it('adds the findings of the prototype, with its three date conflicts', async () => {
+    const { id } = (await find('halden-systems'))!;
+    const rows = await h.db.forOrganization(id, (t) =>
+      t.finding.findMany({
+        orderBy: { number: 'asc' },
+        include: { task: true, retests: true, involvements: true },
+      }),
+    );
+    expect(rows.map(({ number }) => number)).toEqual(rows.map((_, index) => index + 1));
+    const shown = (which: (row: (typeof rows)[number]) => boolean) =>
+      rows.filter(which).map(({ number }) => number + 100);
+    expect(rows).toHaveLength(14);
+    // The numbers of the prototype are these plus 100.
+    expect(shown((row) => !row.task)).toEqual([103, 108, 114]);
+    expect(shown((row) => row.status === 'closed')).toEqual([102, 109, 113]);
+    expect(shown((row) => row.severity === 'critical')).toEqual([106]);
+    expect(
+      shown((row) => row.status !== 'closed' && !!row.task && row.task.endsOn > row.dueOn),
+    ).toEqual([107, 110, 112]);
+    for (const { retests, involvements } of rows)
+      for (const { testerId } of retests)
+        expect(involvements.map(({ membershipId }) => membershipId)).not.toContain(testerId);
+  });
 });

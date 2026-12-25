@@ -1,0 +1,155 @@
+import type { FindingStatus, Severity } from '@sentineldesk/contracts';
+import type { Prisma, TenantDb } from '@sentineldesk/database';
+import { type Caller, visibleTo } from '../projects/access';
+import { findingsVisibleTo, isOpen, withLinks } from '../links/access';
+import { inConflict } from '../links/numbers';
+import { person } from '../teams/people';
+
+export interface FindingFilters {
+  ownerId?: string | undefined;
+  severity?: Severity | undefined;
+  status?: FindingStatus | undefined;
+  open?: boolean | undefined;
+  assessment?: string | undefined;
+  system?: string | undefined;
+  project?: string | undefined;
+  task?: string | undefined;
+  unplanned?: boolean | undefined;
+  conflict?: boolean | undefined;
+  search?: string | undefined;
+  /** More conditions, for the home page. */
+  and?: Prisma.FindingWhereInput | undefined;
+}
+
+/** Every number and list of findings goes through here, so that they always agree. */
+export const matching = (
+  db: TenantDb,
+  organizationId: string,
+  caller: Caller,
+  filters: FindingFilters,
+): Prisma.FindingWhereInput => {
+  // Filters about the task or its project say nothing about those the caller cannot see.
+  const seenTask = { task: { project: visibleTo(caller) } };
+  const number = /^\s*(?:sd-?)?(\d{1,9})\s*$/i.exec(filters.search ?? '')?.[1];
+  return {
+    organizationId,
+    ownerId: filters.ownerId,
+    severity: filters.severity,
+    status: filters.status,
+    systemId: filters.system,
+    AND: [
+      findingsVisibleTo(caller),
+      filters.open ? isOpen : {},
+      filters.unplanned ? { ...isOpen, taskId: null } : {},
+      filters.conflict ? { AND: [seenTask, inConflict(db)] } : {},
+      filters.project ? { AND: [seenTask, { task: { project: { slug: filters.project } } }] } : {},
+      filters.task ? { AND: [seenTask, { taskId: filters.task }] } : {},
+      filters.assessment
+        ? {
+            assessmentId: filters.assessment,
+            ...(caller.role !== 'admin' && {
+              assessment: { participants: { some: { membershipId: caller.id } } },
+            }),
+          }
+        : {},
+      filters.search
+        ? {
+            OR: [
+              ...(number ? [{ number: Number(number) }] : []),
+              // Prisma leaves the wildcards of LIKE as they are.
+              {
+                title: {
+                  contains: filters.search.replace(/[\\%_]/g, '\\$&'),
+                  mode: 'insensitive' as const,
+                },
+              },
+            ],
+          }
+        : {},
+      filters.and ?? {},
+    ],
+  };
+};
+
+export const listFindings = (
+  db: TenantDb,
+  organizationId: string,
+  caller: Caller,
+  filters: FindingFilters,
+  take: number,
+  after: number | null = null,
+) =>
+  db.finding.findMany({
+    where: matching(db, organizationId, caller, filters),
+    include: withLinks,
+    orderBy: [{ severity: 'asc' }, { dueOn: 'asc' }, { number: 'asc' }],
+    ...(after !== null && {
+      cursor: { organizationId_number: { organizationId, number: after } },
+      skip: 1,
+    }),
+    take,
+  });
+
+export const countFindings = (
+  db: TenantDb,
+  organizationId: string,
+  caller: Caller,
+  filters: FindingFilters,
+) => db.finding.count({ where: matching(db, organizationId, caller, filters) });
+
+export const countBySeverity = async (
+  db: TenantDb,
+  organizationId: string,
+  caller: Caller,
+  filters: FindingFilters,
+): Promise<Record<Severity, number>> => {
+  const rows = await db.finding.groupBy({
+    by: ['severity'],
+    where: matching(db, organizationId, caller, filters),
+    _count: { _all: true },
+  });
+  const of = (severity: Severity) =>
+    rows.find((row) => row.severity === severity)?._count._all ?? 0;
+  return { critical: of('critical'), high: of('high'), medium: of('medium'), low: of('low') };
+};
+
+export const withEverything = {
+  ...withLinks,
+  retests: { include: { tester: person }, orderBy: [{ at: 'desc' }, { id: 'desc' }] },
+  closures: {
+    include: { approver: person, duplicateOf: { select: { number: true } } },
+    orderBy: [{ at: 'desc' }, { id: 'desc' }],
+  },
+  evidence: { include: { addedBy: person }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+} as const satisfies Prisma.FindingInclude;
+export type FullRow = Prisma.FindingGetPayload<{ include: typeof withEverything }>;
+
+export const findFull = (db: TenantDb, organizationId: string, id: string): Promise<FullRow> =>
+  db.finding.findUniqueOrThrow({
+    where: { organizationId_id: { organizationId, id } },
+    include: withEverything,
+  });
+
+/**
+ * Numbers count up without gaps in one organization. Two at once wait for each other here, and a
+ * request that fails gives its number back.
+ */
+export async function nextNumber(db: TenantDb, organizationId: string) {
+  const { findingCount } = await db.organization.update({
+    where: { id: organizationId },
+    data: { findingCount: { increment: 1 } },
+    select: { findingCount: true },
+  });
+  return findingCount;
+}
+
+export const updateFinding = (
+  db: TenantDb,
+  organizationId: string,
+  id: string,
+  data: Prisma.FindingUncheckedUpdateInput,
+) =>
+  db.finding.update({
+    where: { organizationId_id: { organizationId, id } },
+    data: { ...data, version: { increment: 1 } },
+  });
