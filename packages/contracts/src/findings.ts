@@ -198,8 +198,10 @@ export const FindingDetails = Finding.extend({
    */
   may: z.strictObject({
     edit: z.boolean(),
-    /** Lower the severity or extend the due date. Not for anyone who owned it in this cycle. */
+    /** Extend the due date. Not for anyone who owned it in this cycle. */
     relax: z.boolean(),
+    /** Lower the severity. Like `relax`, and from Critical only for an admin. */
+    lower: z.boolean(),
     plan: z.boolean(),
     /** The next step: start the fix, or send it to retest. */
     advance: z.boolean(),

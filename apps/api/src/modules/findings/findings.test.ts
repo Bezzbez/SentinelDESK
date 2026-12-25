@@ -63,6 +63,7 @@ describe('adding a finding', () => {
       may: {
         edit: false,
         relax: false,
+        lower: false,
         plan: false,
         advance: false,
         retest: false,

@@ -75,9 +75,9 @@ function EditFindingForm({
   const [severity, dueOn] = form.watch(['severity', 'dueOn']);
   // R10, as it is saved now: the newer one after someone else saved first.
   const saved = form.formState.defaultValues ?? {};
-  const relaxed =
-    rank(severity ?? 'low') > rank(saved.severity ?? 'low') ||
-    Boolean(dueOn && saved.dueOn && dueOn > saved.dueOn);
+  const lowered = rank(severity ?? 'low') > rank(saved.severity ?? 'low');
+  const extended = Boolean(dueOn && saved.dueOn && dueOn > saved.dueOn);
+  const { relax, lower } = finding.may;
 
   return (
     <FormDialog
@@ -94,8 +94,8 @@ function EditFindingForm({
         errors={errors}
         owners={withFormer(people, [finding.owner])}
       />
-      {(relaxed || errors.reason) &&
-        (finding.may.relax ? (
+      {(lowered || extended || errors.reason) &&
+        ((!lowered || lower) && (!extended || relax) ? (
           <Field
             label="Reason"
             hint="Needed to lower the severity or to move the due date back. It stays in the history."
@@ -110,8 +110,9 @@ function EditFindingForm({
           </Field>
         ) : (
           <p className="rounded-lg border border-field bg-navy px-3.5 py-3">
-            You owned this finding, so someone else has to lower its severity or move its due date
-            back.
+            {relax
+              ? 'Only an admin can lower a finding from Critical.'
+              : 'You owned this finding, so someone else has to lower its severity or move its due date back.'}
           </p>
         ))}
       <ChangedMeanwhile

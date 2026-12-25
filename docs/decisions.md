@@ -3,8 +3,6 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
-**Q5. May a manager alone lower a Critical finding?** R10 allows it with a reason, which gives one person a way round "only an admin closes a Critical without a fix" and round the evidence that R6 asks for. *Recommended:* only an admin can lower a finding from Critical.
-
 **Q4. License and hosting.**
 *Needed before:* Milestone 6.
 
@@ -124,3 +122,5 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D50. Limits of the Security Lab.** 500 findings in an assessment, 50 pieces of evidence on a finding and 2,000 in an assessment, 100 failed retests of a finding, 500 systems in an organization, and 100 open findings on the map. *Why:* a report, a finding and the list of systems each arrive in one answer.
 
 **D51. Two known limits of findings.** Numbers count up for the whole organization, so a gap tells a person that a finding exists which they cannot see, but nothing about it. There are no reminders about a finding's due date yet: an overdue one is marked, and the reminders of D31 cover the task that fixes it.
+
+**D52. Only an admin lowers a finding from Critical** (was Q5, approved 25 December 2026, changes R10). *Why:* a manager alone could lower a critical finding and then close it without a fix, or pass its retest without evidence. Managers still extend its due date with a reason.

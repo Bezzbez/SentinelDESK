@@ -32,6 +32,8 @@ export function whatMay({ finding, caller, is }: OpenFinding, taskAlsoFixes: num
   return {
     edit: manages && open,
     relax: manages && open && neverOwned,
+    lower:
+      manages && open && neverOwned && (finding.severity !== 'critical' || caller.role === 'admin'),
     // Someone who cannot see the project may not take its finding away either.
     // Nothing leaves a project that has ended.
     plan: manages && open && (task === null || (is.seesTask && task.project.status === 'active')),

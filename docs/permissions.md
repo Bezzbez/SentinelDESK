@@ -70,7 +70,8 @@ A finding connects an assessment and a project, and its reader may see only one 
 | Reopen a finding | yes | yes | participant |
 | Add evidence | yes | if they see the evidence | participant or own |
 | Remove evidence | yes | if they see the evidence | what they added |
-| Lower a severity, extend a due date | yes, not own | yes, not own | no |
+| Extend a due date, lower a severity below Critical | yes, not own | yes, not own | no |
+| Lower a severity from Critical | yes, not own | no | no |
 | Open or print a report | yes | participant | no |
 
 "Not own" also excludes anyone who owned the finding since it was last opened.

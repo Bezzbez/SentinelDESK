@@ -219,6 +219,9 @@ export async function updateFinding(
     throw notAllowed(
       'You owned this finding since it was last opened, so someone else has to lower its severity or extend its due date.',
     );
+  // Otherwise a manager could lower it first, and then close it as only an admin may (D37).
+  if (relaxed.includes('severity') && now.severity === 'critical' && opened.caller.role !== 'admin')
+    throw notAllowed('Only an admin can lower a finding from Critical.');
   requireVersion(opened, version);
   requireOpen(opened);
   if (relaxed.length && !reason)

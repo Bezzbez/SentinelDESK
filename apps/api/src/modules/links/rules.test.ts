@@ -586,6 +586,21 @@ describe('R10: no quiet shortcuts', () => {
     expect((await lab.act(lab.admin, finding, 'edit', lower)).status).toBe(200);
   });
 
+  it('lets only an admin lower a critical finding', async () => {
+    const finding = await lab.createFinding({ severity: 'critical' });
+    const lower = { severity: 'high', reason };
+    const res = await lab.act(lab.manager, finding, 'edit', lower);
+    expect(refusal(res)).toEqual([403, 'NOT_ALLOWED']);
+    // The due date stays the manager's to move, with a reason.
+    const later = await lab.act(lab.manager, finding, 'edit', { dueOn: day(60), reason });
+    expect(later.body).toMatchObject({ severity: 'critical', may: { relax: true, lower: false } });
+    expect((await lab.act(lab.admin, finding, 'edit', lower)).body.severity).toBe('high');
+    // From there it is a manager's decision again.
+    expect((await lab.act(lab.manager, finding, 'edit', { severity: 'low', reason })).status).toBe(
+      200,
+    );
+  });
+
   it('needs a reason to move a finding, and keeps a critical one planned', async () => {
     const finding = await lab.createFinding({ severity: 'critical' });
     const other = await h.createTask(lab.org, lab.project, lab.member);
@@ -598,7 +613,7 @@ describe('R10: no quiet shortcuts', () => {
       action: 'finding.moved',
       reason,
     });
-    await lab.act(lab.manager, finding, 'edit', { severity: 'high', reason });
+    await lab.act(lab.admin, finding, 'edit', { severity: 'high', reason });
     expect((await link(null)).status).toBe(400);
     expect((await link(null, { reason })).body).toMatchObject({ planned: false, task: null });
   });

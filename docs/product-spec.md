@@ -39,7 +39,7 @@ These are the product. The API enforces every one of them.
 
 **R9. Unplanned findings stay visible.** An open finding with no task appears under "Needs attention" if it is Critical or High, and is marked "No task yet" everywhere else.
 
-**R10. No quiet shortcuts.** Lowering a severity, extending a due date and moving a finding to another task each need a manager and a reason, and are audited. A finding's owner cannot lower its severity. An open critical finding can move to another task but cannot be unlinked. Findings are never deleted.
+**R10. No quiet shortcuts.** Lowering a severity, extending a due date and moving a finding to another task each need a manager and a reason, and are audited. A finding's owner cannot lower its severity, and only an admin can lower it from Critical. An open critical finding can move to another task but cannot be unlinked. Findings are never deleted.
 
 ## Status flows
 - **Task:** To do → In progress → In review → Done. One step back is allowed. Done can be reopened.

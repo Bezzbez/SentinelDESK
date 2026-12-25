@@ -218,7 +218,8 @@ it.each(people.filter((who) => who !== 'otherManager' && who !== 'outsider'))(
   async (who) => {
     const actions = {
       edit: ['patch', '', { title: 'Yet another title' }],
-      relax: ['patch', '', { severity: 'low', reason }],
+      relax: ['patch', '', { dueOn: day(200), reason }],
+      lower: ['patch', '', { severity: 'low', reason }],
       advance: ['post', '/status', { status: 'in_progress' }],
       closeWithoutFix: ['post', '/closure', { kind: 'false_alarm', reason }],
       reopen: ['post', '/reopen', { reason }],

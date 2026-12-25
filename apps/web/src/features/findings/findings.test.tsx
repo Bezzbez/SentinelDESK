@@ -287,9 +287,13 @@ test('a failed retest never finishes the task', async () => {
 });
 
 test('a later due date or a lower severity asks for a reason, and nothing else does', async () => {
-  const { requests } = renderFinding('manager', finding(6, { may: { edit: true, relax: true } }), {
-    [`PATCH ${address}`]: json(finding(6, { dueOn: '2027-01-20', version: 5 })),
-  });
+  const { requests } = renderFinding(
+    'manager',
+    finding(6, { may: { edit: true, relax: true, lower: true } }),
+    {
+      [`PATCH ${address}`]: json(finding(6, { dueOn: '2027-01-20', version: 5 })),
+    },
+  );
   await screen.findByRole('heading', { level: 1, name: 'Finding 6' });
   pick('Actions for SD-6', 'Edit the finding');
   await screen.findByLabelText('Due date');
@@ -317,6 +321,22 @@ test('someone who owned it is told that another person has to relax it', async (
   type('Severity', 'low');
   screen.getByText(/^You owned this finding, so someone else has to lower its severity/);
   expect(screen.queryByLabelText('Reason')).toBeNull();
+});
+
+test('a manager is told that only an admin lowers a critical finding', async () => {
+  renderFinding(
+    'manager',
+    finding(6, { severity: 'critical', may: { edit: true, relax: true, lower: false } }),
+  );
+  await screen.findByRole('heading', { level: 1, name: 'Finding 6' });
+  pick('Actions for SD-6', 'Edit the finding');
+  await screen.findByLabelText('Due date');
+  type('Severity', 'medium');
+  screen.getByText('Only an admin can lower a finding from Critical.');
+  expect(screen.queryByLabelText('Reason')).toBeNull();
+  type('Severity', 'critical');
+  type('Due date', '2099-01-20');
+  screen.getByLabelText('Reason');
 });
 
 const projects = {

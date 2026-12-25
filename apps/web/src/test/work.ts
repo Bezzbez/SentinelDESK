@@ -83,6 +83,7 @@ export const listedTask = (n: number, more: Partial<TaskDetails> = {}): Task =>
 const nothing = {
   edit: false,
   relax: false,
+  lower: false,
   plan: false,
   advance: false,
   retest: false,

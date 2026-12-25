@@ -36,7 +36,7 @@ M = milestone where the test must pass.
 | T10 | Script stored in a name, comment or finding | React escaping, no raw HTML, CSP | Script text shown as text; CSP header present. Findings: `findings.test.tsx`, "an evidence link opens outside" | V3.4.3 | 1, 2, 4 |
 | T11 | Faking a retest under another name | Tester taken from the session | `rules.test.ts`, "takes the tester from the session" | V8.3.1 | 4 |
 | T12 | Retesting your own fix, or reassigning first | Involvement history (R5) | `rules.test.ts`, "R5": owner, past owner, task owner, past task owner and sender all get 403 | V8.2.2 | 4 |
-| T13 | Lowering severity to avoid evidence | R10: manager, reason, audit, not own | `rules.test.ts`, "R10": an owner and a past owner get 403; the change is audited | V8.2.3 | 4 |
+| T13 | Lowering severity to avoid evidence | R10: manager, from Critical only an admin (D52), reason, audit, not own | `rules.test.ts`, "R10": an owner and a past owner get 403; the change is audited | V8.2.3 | 4 |
 | T14 | Two requests race to close, reopen or archive | Row locks and versions | Parallel requests leave a valid state. Findings: `rules.test.ts`, "cannot be outrun" and "at the same moment" | V2.3.3 | 2, 4 |
 | T15 | Harmful evidence link | `https` only, opens with no referrer, never fetched by the server | `rules.test.ts`, "accepts only https links"; `findings.test.tsx`, "opens outside" | none | 4 |
 | T16 | Editing the audit trail | Database rights, same transaction | Update and delete fail as the API's user; a failed audit write undoes the change | V16.4.2 | 1 |
@@ -67,7 +67,6 @@ M = milestone where the test must pass.
 - Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.
 - A database owner can still edit audit rows. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting, chosen in Milestone 6.
 - An organization with one person cannot close findings, because nobody else can retest or decide.
-- One manager alone can lower a Critical finding to High with a reason, and then close it without a fix, although only an admin may do that to a Critical one. In the same way they can pass a retest without evidence after lowering it to Medium. The history shows both steps (Q5).
 - Someone who owned a task and handed it over before the finding was linked to it is not remembered, and could retest the fix (D41).
 - Finding numbers count up for the whole organization, so a gap says that a hidden finding exists (D51).
 - The notes of a retest are shown to everyone who sees the finding. Someone who writes the attack or a password there shares it with the whole project.
