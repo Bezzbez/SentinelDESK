@@ -32,3 +32,5 @@ The project owner read the summary and asked to finish everything. Fixed after t
 | MIS-04 | Built: CSV files of tasks, findings and, for admins, the audit trail |
 
 The three reports still describe the state before these changes. Nobody has judged the new state again.
+
+Found and fixed later, not in the reports: with a browser font twice as large, several pages ran off the side of a phone. Now all of them fit at 390 px (`e2e/actions.spec.ts`), and the pages before signing in at 320 px too (`e2e/door.spec.ts`). At 320 px with that font, the command center, the map, the assessments and the account page still scroll by 13 to 61 px.

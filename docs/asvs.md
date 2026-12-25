@@ -305,7 +305,7 @@ Not applicable, the API calls no web address: V15.3.2.
 |---|---|---|---|
 | V16.1.1 | 2 | Passed | `security-records.md`, "Logs" |
 | V16.2.1 | 2 | Passed | Read: JSON with time, request id, person, organization, route and result (`core/app.ts`) |
-| V16.2.2 | 2 | Not checked | All times are in UTC. Whether the clock is synchronized depends on the server (`deployment.md`) |
+| V16.2.2 | 2 | Not checked | All times are in UTC. `deploy/init.sh` warns when the clock of the server is not synchronized. To be checked on the real server |
 | V16.2.3 | 2 | Passed | `security-records.md`, "Logs" |
 | V16.2.4 | 2 | Passed | Read: JSON with time, request id, person, organization, route and result (`core/app.ts`) |
 | V16.2.5 | 2 | Passed | Test: "keeps passwords and emails out of the logs" and others like it |
