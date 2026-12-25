@@ -31,6 +31,26 @@ The project owner read the summary and asked to finish everything. Fixed after t
 | MIS-03 | Built: one search on every page of an organization |
 | MIS-04 | Built: CSV files of tasks, findings and, for admins, the audit trail |
 
-The three reports still describe the state before these changes. Nobody has judged the new state again.
+The three reports in this folder still describe the state before these changes.
 
 Found and fixed later, not in the reports: with a browser font twice as large, several pages ran off the side of a phone. Now all of them fit at 390 px (`e2e/actions.spec.ts`), and the pages before signing in at 320 px too (`e2e/door.spec.ts`). At 320 px with that font, the command center, the map, the assessments and the account page still scroll by 13 to 61 px.
+
+## Second audit
+A new AI agent judged commit `8f924c2` with the same prompt, in its own copy of the app. It was not told the first score. Score: 8.2 of 10 (8.17; the first was 7.63). Its reports are in `second/`: 20 issues, none critical, 1 high, 6 medium, 13 low.
+
+| Category | First | Second |
+|---|---|---|
+| Visual Identity | 8.5 | 8.5 |
+| UI/UX Quality | 7.5 | 7.5 |
+| Design Consistency | 8 | 8.5 |
+| Functional Completeness | 7.5 | 7.5 |
+| Responsive Design | 7 | 8.5 |
+| React Architecture | 7.5 | 8 |
+| Code Quality | 8.5 | 8.5 |
+| Performance | 6 | 8 |
+| Accessibility | 8.5 | 8 |
+| Frontend Security | 9 | 9 |
+| Animation Quality | 7 | 8.5 |
+| Production Readiness | 6.5 | 7.5 |
+
+Measured again with a separate script: F-01 on a task (the finding case was only read in the code), F-02 with a Mac user agent, F-05 (71 px) and F-07 (908 px). The others were not repeated. Nothing in the second list is fixed yet: the project owner sees it first.
