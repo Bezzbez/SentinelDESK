@@ -1,16 +1,8 @@
 import type { Severity } from '@sentineldesk/contracts';
-import {
-  Check,
-  CircleSlash,
-  Folder,
-  ListChecks,
-  RotateCcw,
-  Server,
-  ShieldAlert,
-  type LucideIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Check, CircleSlash, RotateCcw, type LucideIcon } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Avatar } from '@/components/avatar';
+import { GlassIcon } from '@/components/glass-icon';
 import { SeverityName, severityStyle } from '@/components/severity';
 import { cn } from '@/lib/cn';
 import { SpotlightCard } from './bits/spotlight-card';
@@ -72,38 +64,39 @@ export function WorkPanel() {
   );
 }
 
-const chain: { Icon: LucideIcon; kind: string; name: string; color: string }[] = [
-  { Icon: Folder, kind: 'Project, blocked', name: 'Tenant isolation', color: 'text-blue' },
+const chain: {
+  shape: ComponentProps<typeof GlassIcon>['shape'];
+  kind: string;
+  name: string;
+  color: string;
+}[] = [
+  { shape: 'project', kind: 'Project, blocked', name: 'Tenant isolation', color: 'text-blue' },
   {
-    Icon: ListChecks,
+    shape: 'task',
     kind: 'Task that fixes it',
     name: 'Scope the Reports API',
     color: 'text-blue',
   },
   {
-    Icon: ShieldAlert,
+    shape: 'finding',
     kind: 'Critical finding',
     name: 'Reports readable across organizations',
     color: severityStyle.critical,
   },
-  { Icon: Server, kind: 'System it was found in', name: 'Reports API', color: 'text-violet' },
+  { shape: 'api', kind: 'System it was found in', name: 'Reports API', color: 'text-violet' },
 ];
 
 export function ChainPanel() {
   return (
     <Panel title="Where a finding belongs">
       <ol className="grid gap-3">
-        {chain.map(({ Icon, kind, name, color }) => (
+        {chain.map(({ shape, kind, name, color }) => (
           <li
             key={kind}
             data-step
-            className="relative flex items-start gap-3 rounded-lg border border-line bg-bg/70 px-3.5 py-2.5 leading-snug not-first:before:absolute not-first:before:-top-3 not-first:before:left-6 not-first:before:h-3 not-first:before:border-l not-first:before:border-field"
+            className="relative flex items-center gap-4 leading-snug not-first:before:absolute not-first:before:-top-2.5 not-first:before:left-7 not-first:before:h-2 not-first:before:border-l-2 not-first:before:border-blue/60"
           >
-            <Icon
-              aria-hidden="true"
-              strokeWidth={1.75}
-              className={cn('mt-0.5 size-5 shrink-0', color)}
-            />
+            <GlassIcon shape={shape} className={color} />
             <span>
               <span className="block text-sm text-soft">{kind}</span>
               <span className="block font-medium">{name}</span>

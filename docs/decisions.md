@@ -133,3 +133,5 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D54. The hexagon tells the story.** While someone scrolls it opens at the finding that blocks a project and closes at the retest. The examples are fixed, use no dates that could grow old, and are labelled as sample data. The list of refusals names only rules that the API enforces.
 
 **D55. React Bits code is adapted, not copied whole.** The originals set styles in the server's HTML, which our Content Security Policy blocks, and one hides its text until a script runs. Ours keep the look and the license notice. `@react-three/drei` and `@gsap/react` were not needed.
+
+**D56. Work pages show the glass icons of the prototype** (25 December 2026, changes D11 for how work pages look). The review of the prototype asked for a calmer background, and "no 3D on work pages" went further than that: it also took away the icons that made the command center and the map recognizable. They are back as drawings, without a 3D library and without the background image. *Why drawings:* they are sharp at every size, cost almost nothing to load, and work without a graphics chip.

@@ -12,7 +12,9 @@ import type { ReactNode } from 'react';
 import { Flag, NoAccess } from '@/components/flag';
 import { SeverityName } from '@/components/severity';
 import { dayText } from '@/lib/days';
-import { findingPath, taskPath } from '@/lib/paths';
+import { buttonStyle } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
+import { findingPath, mapPath, taskPath } from '@/lib/paths';
 import { count, sd } from '@/lib/words';
 import { Chain } from '../findings/chain';
 import { Due } from '../findings/finding-parts';
@@ -26,17 +28,17 @@ const why: Record<Attention['why'], { says: string; Icon: LucideIcon }> = {
   review: { says: 'Accepted risk, time to look at it again', Icon: CalendarX2 },
 };
 
-/** One thing that needs someone now. The first one also shows everything it belongs to. */
+/** One thing that needs someone now. */
 export function AttentionRow({ item, first }: { item: Attention; first: boolean }) {
   const { slug: org } = useOrganization();
   const { says, Icon } = why[item.why];
   const finding = item.finding;
-  const chain = first && finding && <Chain finding={finding} />;
+  if (first && finding) return <Lead item={item} finding={finding} />;
 
   if (item.why === 'late') {
     const { task } = item;
     return (
-      <Item why={<Flag Icon={Icon}>{says}</Flag>} chain={chain}>
+      <Item why={<Flag Icon={Icon}>{says}</Flag>}>
         <Title href={taskPath(org, task.id)}>{task.title}</Title>
         <p className="text-sm wrap-anywhere text-soft">
           {task.project.name}, owned by {task.owner.name}, ended {dayText(task.endsOn)}
@@ -46,7 +48,7 @@ export function AttentionRow({ item, first }: { item: Attention; first: boolean 
             <NoAccess />
           </p>
         )}
-        {finding && !chain && (
+        {finding && (
           <p className="flex flex-wrap items-center gap-x-3 text-sm">
             <SeverityName severity={finding.severity} />
             <Link
@@ -60,16 +62,15 @@ export function AttentionRow({ item, first }: { item: Attention; first: boolean 
       </Item>
     );
   }
-  return <FindingRow finding={item.finding} why={<Flag Icon={Icon}>{says}</Flag>} chain={chain} />;
+  return <FindingRow finding={item.finding} why={<Flag Icon={Icon}>{says}</Flag>} />;
 }
 
 interface RowProps {
   finding: Finding;
   why?: ReactNode;
-  chain?: ReactNode;
 }
 
-export function FindingRow({ finding, why, chain }: RowProps) {
+export function FindingRow({ finding, why }: RowProps) {
   const { slug: org } = useOrganization();
   const { number, title, severity, owner, task, daysShort } = finding;
   return (
@@ -80,13 +81,12 @@ export function FindingRow({ finding, why, chain }: RowProps) {
           {why}
         </>
       }
-      chain={chain}
     >
       <Title href={findingPath(org, number)}>{title}</Title>
       <p className="text-sm wrap-anywhere text-soft">
         {sd(number)}, owned by {owner.name}
       </p>
-      {task && daysShort !== null && !chain ? (
+      {task && daysShort !== null ? (
         <p className="text-sm wrap-anywhere">
           Due {dayText(finding.dueOn)}, but “{task.title}” ends {dayText(task.endsOn)}:{' '}
           {count(daysShort, 'day')} too late
@@ -102,23 +102,76 @@ export function FindingRow({ finding, why, chain }: RowProps) {
   );
 }
 
-function Item({ why, chain, children }: { why: ReactNode; chain: ReactNode; children: ReactNode }) {
+function Item({ why, children }: { why: ReactNode; children: ReactNode }) {
   return (
     <li className="grid grid-cols-1 gap-3 px-5 py-3.5 not-first:border-t not-first:border-line">
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm">{why}</div>
         {children}
       </div>
-      {chain}
     </li>
   );
 }
 
-const Title = ({ href, children }: { href: string; children: string }) => (
+const Title = ({ href, lead, children }: { href: string; lead?: boolean; children: string }) => (
   <Link
     href={href}
-    className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
+    className={cn(
+      'flex min-h-11 items-center wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline',
+      lead ? 'font-head text-2xl leading-tight font-semibold sm:text-3xl' : 'font-medium',
+    )}
   >
     {children}
   </Link>
 );
+
+/** The first thing to do, with everything it belongs to and the way there. */
+function Lead({ item, finding }: { item: Attention; finding: Finding }) {
+  const { slug: org } = useOrganization();
+  const { says, Icon } = why[item.why];
+  const { number, task, owner, daysShort } = finding;
+  const late = item.why === 'late' ? item.task : undefined;
+  const href = late ? taskPath(org, late.id) : findingPath(org, number);
+  return (
+    <li className="grid grid-cols-1 gap-5 p-5 sm:py-6">
+      <div className="grid gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
+          <SeverityName severity={finding.severity} />
+          <Flag Icon={Icon}>{says}</Flag>
+          <span className="flex flex-wrap gap-x-1.5 text-soft">
+            {sd(number)}, due <Due finding={finding} />
+          </span>
+        </div>
+        <Title href={href} lead>
+          {late ? late.title : finding.title}
+        </Title>
+        <p className="wrap-anywhere text-soft">
+          {late
+            ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
+            : `Owned by ${owner.name}`}
+          {!late && task && `. “${task.title}” ${ending(task)}`}
+          {!late && daysShort !== null && `, ${count(daysShort, 'day')} too late`}
+        </p>
+        {!(late?.owner ?? owner).active && (
+          <p className="text-sm">
+            <NoAccess />
+          </p>
+        )}
+      </div>
+      <Chain finding={finding} />
+      <div className="flex flex-wrap gap-3">
+        <Link href={href} className={buttonStyle({})}>
+          {late ? 'Open task' : 'Open finding'}
+        </Link>
+        {finding.status !== 'closed' && (
+          <Link href={mapPath(org, number)} className={buttonStyle({ look: 'quiet' })}>
+            See it on the map
+          </Link>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const ending = ({ status, late, endsOn }: NonNullable<Finding['task']>) =>
+  status === 'done' ? 'is done' : `${late ? 'is late: it ended' : 'ends'} ${dayText(endsOn)}`;

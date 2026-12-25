@@ -2,33 +2,28 @@
 
 import type { Finding } from '@sentineldesk/contracts';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import {
-  CalendarX2,
-  CircleDashed,
-  Folder,
-  ListChecks,
-  Server,
-  ShieldAlert,
-  type LucideIcon,
-} from 'lucide-react';
+import { CalendarX2, CircleDashed, Server } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Empty } from '@/components/empty';
 import { Flag } from '@/components/flag';
+import { GlassIcon } from '@/components/glass-icon';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
+import { PauseButton } from '@/components/pause-button';
 import { SeverityName, severityStyle } from '@/components/severity';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { dayText } from '@/lib/days';
 import { findingPath, findingsPath, projectPath, taskPath } from '@/lib/paths';
-import { count, sd, severityName } from '@/lib/words';
+import { count, findingStatusName, sd, severityName } from '@/lib/words';
 import { Chain } from '../findings/chain';
 import { Due, NoTask } from '../findings/finding-parts';
 import { FindingsHeader } from '../findings/findings-header';
 import { findingsQuery } from '../findings/queries';
 import { useOrganization } from '../shell/organization';
-import { mapOf, nodeIds, type MapNode } from './layout';
+import { mapOf, nodeIds, type MapLine, type MapNode } from './layout';
 
 /** More would be a wall of boxes. The list has all of them. */
 const most = 100;
@@ -155,12 +150,12 @@ function Chosen({ findings, chosen, onClear }: Chosen & { onClear: () => void })
 }
 
 /** In pixels. Every box has the same height, so that a line knows where to go. */
-const step = 64;
-const height = 52;
+const step = 82;
+const height = 70;
 const columns = ['Projects', 'Tasks', 'Findings', 'Systems'];
-/** In percent of the width: where a column starts, and how wide its boxes are. */
-const left = (column: number) => column * 26.2;
-const wide = 21.4;
+/** In percent of the width. The lines to the systems cross, so there is more room before them. */
+const left = [0, 25, 50.5, 80];
+const wide = [20, 20.5, 22.5, 20];
 
 function Drawing({ findings, chosen, onChoose }: Chosen & { onChoose: (id?: string) => void }) {
   const { nodes, lines, rows } = useMemo(() => mapOf(findings), [findings]);
@@ -180,6 +175,17 @@ function Drawing({ findings, chosen, onChoose }: Chosen & { onChoose: (id?: stri
     frame.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }, []);
 
+  // The lines are drawn in pixels, so that arrows and lights keep their shape.
+  const field = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
+    watch.observe(field.current!);
+    return () => watch.disconnect();
+  }, []);
+  const [paused, setPaused] = useState(false);
+  const moving = findings.some(isUnderWay);
+
   return (
     <div
       ref={frame}
@@ -187,39 +193,35 @@ function Drawing({ findings, chosen, onChoose }: Chosen & { onChoose: (id?: stri
       aria-label="Map"
       className="rounded-xl border border-line bg-panel p-5"
     >
+      {moving && (
+        <div className="-mt-2 mb-2 flex items-center justify-between gap-4 text-sm text-soft motion-reduce:hidden">
+          <p>A moving light means that someone is working on the fix or testing it.</p>
+          <PauseButton paused={paused} onChange={setPaused} className="-mr-3 shrink-0" />
+        </div>
+      )}
       <div className="relative h-8 text-sm text-soft">
         {columns.map((name, column) => (
-          <span key={name} className="absolute" style={{ left: `${left(column)}%` }}>
+          <span key={name} className="absolute" style={{ left: `${left[column]}%` }}>
             {name}
           </span>
         ))}
       </div>
-      <div className="relative" style={{ height: total }}>
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 100 ${total}`}
-          preserveAspectRatio="none"
-          className="absolute inset-0 size-full"
-        >
-          {lines.map(({ id, from, to, findings: through, conflict }) => {
-            const [x1, x2] = [left(from.column) + wide, left(to.column)];
-            const bend = (x1 + x2) / 2;
-            const on = isLit(through);
-            return (
-              <path
-                key={id}
-                d={`M${x1} ${y(from)}C${bend} ${y(from)} ${bend} ${y(to)} ${x2} ${y(to)}`}
-                vectorEffect="non-scaling-stroke"
-                strokeDasharray={conflict ? '5 5' : undefined}
-                className={cn(
-                  'fill-none transition-[stroke,opacity] duration-150',
-                  conflict ? 'stroke-ink' : on ? 'stroke-blue' : 'stroke-field',
-                  lit && !on && 'opacity-25',
-                )}
-                strokeWidth={on ? 2.5 : 1.5}
+      <div ref={field} className="relative" style={{ height: total }}>
+        <svg aria-hidden="true" className="absolute inset-0 size-full">
+          {width > 0 &&
+            lines.map((line) => (
+              <Line
+                key={line.id}
+                line={line}
+                from={[
+                  ((left[line.from.column]! + wide[line.from.column]!) / 100) * width,
+                  y(line.from),
+                ]}
+                to={[(left[line.to.column]! / 100) * width, y(line.to)]}
+                on={isLit(line.findings)}
+                moving={!paused && line.findings.some(isUnderWay)}
               />
-            );
-          })}
+            ))}
         </svg>
         {nodes.map((node) => (
           <Box
@@ -228,8 +230,8 @@ function Drawing({ findings, chosen, onChoose }: Chosen & { onChoose: (id?: stri
             chosen={node.id === chosen}
             faded={Boolean(lit) && !isLit(node.findings)}
             style={{
-              left: `${left(node.column)}%`,
-              width: `${wide}%`,
+              left: `${left[node.column]}%`,
+              width: `${wide[node.column]}%`,
               top: y(node) - height / 2,
               height,
             }}
@@ -238,6 +240,53 @@ function Drawing({ findings, chosen, onChoose }: Chosen & { onChoose: (id?: stri
         ))}
       </div>
     </div>
+  );
+}
+
+const isUnderWay = ({ status }: Finding) => status === 'in_progress' || status === 'retest';
+
+interface LineProps {
+  line: MapLine;
+  from: [x: number, y: number];
+  to: [x: number, y: number];
+  /** Undefined while nothing is chosen. */
+  on: boolean | undefined;
+  moving: boolean;
+}
+
+/** In the color of what it leads to, with an arrow. */
+function Line({ line, from: [x1, y1], to: [x2, y2], on, moving }: LineProps) {
+  const end = x2 - 8;
+  const bend = (x1 + end) / 2;
+  const way = `M${x1} ${y1}C${bend} ${y1} ${bend} ${y2} ${end} ${y2}`;
+  return (
+    <g
+      className={cn(
+        'transition-opacity duration-150',
+        line.to.column === 1
+          ? 'text-blue'
+          : line.to.column === 2
+            ? severityStyle[line.findings[0]!.severity]
+            : 'text-violet',
+        on === false ? 'opacity-15' : !on && 'opacity-75',
+      )}
+    >
+      <path
+        d={way}
+        strokeDasharray={line.conflict ? '5 5' : undefined}
+        strokeWidth={on ? 2.5 : 1.5}
+        className="fill-none stroke-current"
+      />
+      <path
+        d={`M${end - 1} ${y2 - 5}L${x2 - 1} ${y2}L${end - 1} ${y2 + 5}z`}
+        className="fill-current"
+      />
+      {moving && on !== false && (
+        <circle r="3" className="fill-ink motion-reduce:hidden">
+          <animateMotion dur="3.6s" repeatCount="indefinite" path={way} />
+        </circle>
+      )}
+    </g>
   );
 }
 
@@ -250,7 +299,7 @@ interface BoxProps {
 }
 
 function Box({ node, chosen, faded, style, onChoose }: BoxProps) {
-  const { name, Icon, color, says } = faceOf(node);
+  const { name, shape, color, says, note } = faceOf(node);
   return (
     <button
       type="button"
@@ -259,47 +308,86 @@ function Box({ node, chosen, faded, style, onChoose }: BoxProps) {
       onClick={onChoose}
       style={style}
       className={cn(
-        'absolute flex items-center gap-2 rounded-lg border bg-navy px-2.5 text-left text-sm leading-tight transition duration-150 hover:border-blue aria-pressed:border-blue aria-pressed:bg-line',
-        node.id.startsWith('none') || node.id.startsWith('hidden')
-          ? 'border-dashed border-field'
-          : 'border-line',
-        faded && 'opacity-40',
+        'absolute flex items-center gap-2 rounded-xl border border-transparent pr-2 pl-1 text-left text-sm leading-tight transition duration-150 hover:border-field hover:bg-navy aria-pressed:border-blue aria-pressed:bg-navy @5xl:gap-3',
+        faded && 'opacity-35',
       )}
     >
-      <Icon aria-hidden="true" strokeWidth={1.75} className={cn('size-4 shrink-0', color)} />
-      <span className="line-clamp-2 min-w-0 wrap-anywhere">
-        {says && <span className="sr-only">{says}: </span>}
-        {name}
+      <GlassIcon shape={shape} className={cn('size-9 @5xl:size-12', color)} />
+      <span className="min-w-0">
+        <span className="line-clamp-2 font-medium wrap-anywhere">
+          {says && <span className="sr-only">{says}: </span>}
+          {name}
+        </span>
+        {note && <span className="mt-0.5 block truncate text-xs text-soft">{note}</span>}
       </span>
-      {node.column === 2 && node.findings[0]!.daysShort !== null && (
-        <CalendarX2 aria-label="Due before its task ends" className="ml-auto size-4 shrink-0" />
-      )}
     </button>
   );
 }
 
-function faceOf(node: MapNode): { name: string; Icon: LucideIcon; color: string; says?: string } {
-  const { task, planned, system, title, severity, number } = node.findings[0]!;
-  switch (node.column) {
+interface Face {
+  name: string;
+  shape: ComponentProps<typeof GlassIcon>['shape'];
+  color: string;
+  says?: string;
+  note?: ReactNode;
+}
+
+function faceOf({ column, findings }: MapNode): Face {
+  const { task, planned, system, title, severity, number, status, daysShort } = findings[0]!;
+  // Not "open findings": the map has at most 100, and only those the reader can see.
+  const here = `${count(findings.length, 'finding')} here`;
+  switch (column) {
     case 0:
-      return { name: task!.project.name, Icon: Folder, color: 'text-blue', says: 'Project' };
+      return {
+        name: task!.project.name,
+        shape: 'project',
+        color: 'text-blue',
+        says: 'Project',
+        note: here,
+      };
     case 1:
       return task
-        ? { name: task.title, Icon: ListChecks, color: 'text-blue', says: 'Task' }
+        ? {
+            name: task.title,
+            shape: 'task',
+            color: 'text-blue',
+            says: 'Task',
+            note:
+              task.status === 'done'
+                ? 'Done'
+                : `${task.late ? 'Late, ended' : 'Ends'} ${dayText(task.endsOn)}`,
+          }
         : {
             name: planned ? 'A task that you can’t see' : 'No task yet',
-            Icon: CircleDashed,
-            color: 'text-soft',
+            shape: 'task',
+            color: 'text-soft opacity-60',
           };
     case 2:
       return {
         name: `${sd(number)} ${title}`,
-        Icon: ShieldAlert,
+        shape: 'finding',
         color: severityStyle[severity],
         says: `${severityName[severity]} finding`,
+        note: (
+          <>
+            {daysShort !== null && (
+              <CalendarX2
+                aria-label="Due before its task ends"
+                className="mr-1 inline size-3.5 align-[-2px] text-ink"
+              />
+            )}
+            {severityName[severity]}, {findingStatusName[status].toLowerCase()}
+          </>
+        ),
       };
     case 3:
-      return { name: system.name, Icon: Server, color: 'text-violet', says: 'System' };
+      return {
+        name: system.name,
+        shape: system.kind,
+        color: 'text-violet',
+        says: 'System',
+        note: here,
+      };
   }
 }
 
@@ -324,7 +412,7 @@ function Outline({ findings, wanted }: { findings: Finding[]; wanted?: number })
         return (
           <li key={slug} className="grid grid-cols-1 gap-2">
             {project ? (
-              <OutlineLink Icon={Folder} href={projectPath(org, project.slug)}>
+              <OutlineLink shape="project" href={projectPath(org, project.slug)}>
                 {project.name}
               </OutlineLink>
             ) : slug ? (
@@ -336,7 +424,7 @@ function Outline({ findings, wanted }: { findings: Finding[]; wanted?: number })
               {[...tasks].map(([id, ofTask]) => (
                 <li key={id ?? ''} className="grid grid-cols-1 gap-1">
                   {id && (
-                    <OutlineLink Icon={ListChecks} href={taskPath(org, id)}>
+                    <OutlineLink shape="task" href={taskPath(org, id)}>
                       {ofTask[0]!.task!.title}
                     </OutlineLink>
                   )}
@@ -345,23 +433,29 @@ function Outline({ findings, wanted }: { findings: Finding[]; wanted?: number })
                       <li
                         key={finding.number}
                         aria-current={finding.number === wanted || undefined}
-                        className="rounded-lg py-1.5 aria-[current]:bg-navy aria-[current]:px-3"
+                        className="flex items-start gap-2.5 rounded-lg py-1.5 aria-[current]:bg-navy aria-[current]:px-3"
                       >
-                        <SeverityName severity={finding.severity} className="text-sm" />
-                        <Link
-                          href={findingPath(org, finding.number)}
-                          className="flex min-h-11 items-center font-medium wrap-anywhere hover:text-blue hover:underline"
-                        >
-                          {sd(finding.number)} {finding.title}
-                        </Link>
-                        <div className="flex flex-wrap gap-x-4 text-sm">
-                          <span className="flex items-center gap-1.5 wrap-anywhere">
-                            <Server aria-hidden="true" className="size-4 shrink-0 text-violet" />
-                            {finding.system.name}
-                          </span>
-                          <span className="flex gap-1.5">
-                            <span className="text-soft">Due</span> <Due finding={finding} />
-                          </span>
+                        <GlassIcon
+                          shape="finding"
+                          className={cn('mt-1 size-10', severityStyle[finding.severity])}
+                        />
+                        <div className="min-w-0">
+                          <SeverityName severity={finding.severity} className="text-sm" />
+                          <Link
+                            href={findingPath(org, finding.number)}
+                            className="flex min-h-11 items-center font-medium wrap-anywhere hover:text-blue hover:underline"
+                          >
+                            {sd(finding.number)} {finding.title}
+                          </Link>
+                          <div className="flex flex-wrap gap-x-4 text-sm">
+                            <span className="flex items-center gap-1.5 wrap-anywhere">
+                              <Server aria-hidden="true" className="size-4 shrink-0 text-violet" />
+                              {finding.system.name}
+                            </span>
+                            <span className="flex gap-1.5">
+                              <span className="text-soft">Due</span> <Due finding={finding} />
+                            </span>
+                          </div>
                         </div>
                       </li>
                     ))}
@@ -377,17 +471,17 @@ function Outline({ findings, wanted }: { findings: Finding[]; wanted?: number })
 }
 
 interface OutlineLinkProps {
-  Icon: LucideIcon;
+  shape: Face['shape'];
   href: string;
   children: string;
 }
 
-const OutlineLink = ({ Icon, href, children }: OutlineLinkProps) => (
+const OutlineLink = ({ shape, href, children }: OutlineLinkProps) => (
   <Link
     href={href}
     className="flex min-h-11 items-center gap-2.5 font-medium wrap-anywhere hover:text-blue hover:underline"
   >
-    <Icon aria-hidden="true" strokeWidth={1.75} className="size-5 shrink-0 text-blue" />
+    <GlassIcon shape={shape} className="size-10 text-blue" />
     {children}
   </Link>
 );

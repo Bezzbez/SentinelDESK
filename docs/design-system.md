@@ -4,7 +4,7 @@ The visual target is `design/prototype`. This file wins where they differ.
 
 ## Direction
 - **Landing and sign-in:** cinematic. The glass corridor and the crystal.
-- **Work pages:** calm, dark and nearly flat. No 3D, no background image, normal scrolling.
+- **Work pages:** calm and dark, with no background image and normal scrolling. The glass icons of the prototype show projects, tasks, findings and systems wherever they are linked: in the command center, on a finding and on the map (D56). They are drawings, so no 3D code is loaded.
 - The hexagon crystal is the one symbol: app icon, loading mark, 3D centerpiece.
 
 ## Color
@@ -27,7 +27,7 @@ The visual target is `design/prototype`. This file wins where they differ.
 | Medium | `#f5d063` |
 | Low | `#9fb3d1` |
 
-All of these are in the theme of `apps/web/src/app/globals.css`. The severity ones are used only by `components/severity.tsx` and the finding boxes of the chain and the map.
+All of these are in the theme of `apps/web/src/app/globals.css`. The severity ones are used only by `components/severity.tsx` and the findings of the chain and the map.
 
 - Severity colors mean severity and nothing else. Late, Blocked, At risk and Suspended use an icon and a word.
 - Color never carries meaning alone. Severity always shows its name.
@@ -53,7 +53,7 @@ Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls
 1440, 1366, 1200, 860 and 390 px. No sideways page scrolling at any of them. Lists come before decoration. On phones, tables become labelled rows and the map becomes an outline.
 
 ## The map
-Four columns: projects, tasks, findings, systems. Every open finding has its own row, at most 100 of them. Choosing a box lights everything it belongs to and names it above the map, with the way to its page. A dashed line and a calendar icon mean that the finding is due before its task ends. A dashed box means that there is no task, or none the reader can see.
+Four columns: projects, tasks, findings, systems. Every open finding has its own row, at most 100 of them. Every entry has its glass icon, its name and one fact. Lines have the color of what they lead to. Choosing an entry lights everything it belongs to and names it above the map, with the way to its page. A dashed line and a calendar icon mean that the finding is due before its task ends. A grey task icon means that there is no task, or none the reader can see. A light moves along the lines of a finding that someone is fixing or testing. It has a pause button, and there is none with reduced motion.
 
 Where there is less than 768 px of room, the outline takes its place: projects, their tasks and their findings, in the same order. Wide screens have the same outline below the map, closed at first.
 
@@ -72,6 +72,7 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 | React Bits | Landing: rising titles and lit panels, both adapted (`THIRD-PARTY-NOTICES.md`) |
 | CSS | Sign-in pages: the living picture, with a pause button (D36) |
 | CSS | Work pages: arriving pages, the menu marker, progress steps and hover colors, up to 200 ms |
+| SVG | Map: the moving lights, with a pause button |
 | Motion | Work pages, only for what CSS cannot do: cards of the task board glide to their new column |
 
 Two tools never animate the same element. With reduced motion set, nothing moves by itself. Anything that keeps moving has a pause button. Without WebGL, on slow devices and with reduced motion, the landing page shows a picture of the same hall and downloads no 3D (D53).

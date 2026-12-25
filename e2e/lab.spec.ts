@@ -236,7 +236,7 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await expect(mara.getByRole('button', { name: /^Critical\s*0 open of 1/ })).toBeVisible();
     await expect(mara.getByRole('button', { name: /^High\s*1 open of 1/ })).toBeVisible();
     await mara.goto(assessment);
-    await mara.getByRole('link', { name: 'Report' }).click();
+    await mara.getByRole('link', { name: 'Report', exact: true }).click();
     const result = mara.getByRole('region', { name: 'Result' });
     await expect(result.getByRole('definition')).toHaveText(['2', '1', '1', '0']);
     await expect(result.getByRole('row', { name: 'Critical 0 1' })).toBeVisible();

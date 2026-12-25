@@ -14,6 +14,13 @@ beforeEach(() => {
   goTo('/');
   // jsdom has no layout, so it cannot scroll.
   Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
 afterEach(cleanup);
 
