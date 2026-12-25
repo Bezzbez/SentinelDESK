@@ -9,22 +9,22 @@ import { Field, Input } from '@/components/ui/field';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { DoorForm } from './door-form';
-import type { OpenedInvitation } from './invitation';
+import type { InvitationLink, OpenedInvitation } from './invitation';
 
 const schema = z.strictObject({ name: Name, password: NewPassword });
 
 interface Props {
-  token: string;
+  link: InvitationLink;
   invitation: OpenedInvitation;
 }
 
-export function JoinAsNewPerson({ token, invitation }: Props) {
+export function JoinAsNewPerson({ link, invitation }: Props) {
   const router = useRouter();
   const client = useQueryClient();
   const { form, errors, problem, pending, submit } = useApiForm({
     schema,
     defaultValues: { name: '', password: '' },
-    send: (person) => call(auth.acceptInvitation, { body: { token, ...person } }),
+    send: (person) => call(auth.acceptInvitation, { body: { ...link, ...person } }),
     onDone: () => router.replace('/sign-in?from=joined'),
     // They made an account since this page opened: ask again, and the page offers to sign in.
     onFailure: ({ code }) => {

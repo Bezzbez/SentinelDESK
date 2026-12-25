@@ -9,7 +9,7 @@ import { PageTitle } from '@/components/page-title';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { keptPlace } from '@/lib/kept-place';
-import { keptInvitation } from '@/lib/kept-invitation';
+import { notedInvitation } from '@/lib/kept-invitation';
 import { homeFor, useSignOut, useVisitor } from '@/lib/session';
 import { DoorLink } from './door-link';
 
@@ -17,7 +17,7 @@ import { DoorLink } from './door-link';
 export function Entrance() {
   const me = useVisitor();
   const [invited, setInvited] = useState<boolean>();
-  useEffect(() => setInvited(keptInvitation() !== null), []);
+  useEffect(() => setInvited(notedInvitation() !== null), []);
 
   if (me.isPending || invited === undefined) return <Loading what="Opening your workspace" />;
   if (me.isError) {

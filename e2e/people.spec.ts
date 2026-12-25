@@ -1,12 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { checkLayout, createPeople, invite, linkFor, password, setUp, signIn } from './helpers';
+import {
+  checkLayout,
+  createPeople,
+  enterCode,
+  invite,
+  linkFor,
+  password,
+  setUp,
+  signIn,
+} from './helpers';
 
 const tag = Date.now().toString(36);
 const mail = (who: string) => `${who}-people-${tag}@halden.example`;
 const home = `/o/people-${tag}`;
 
 test('joining, proving an email address, leaving and coming back', async ({ browser }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const { problems, open, join, createOrganization } = createPeople(browser, 'Halden People');
   await createOrganization(mail('pat'), `people-${tag}`, mail('mara'));
 
@@ -44,17 +53,20 @@ test('joining, proving an email address, leaving and coming back', async ({ brow
   expect(leo.url(), 'the token leaves the address bar').not.toContain('#');
   await checkLayout(leo, 'confirm', info);
   await leo.getByRole('button', { name: 'It was me, go on' }).click();
-  await setUp(leo);
+  const app = await setUp(leo);
   await expect(leo).toHaveURL(new RegExp(`${home}$`));
 
   // The only admin cannot leave. Leo can.
   await mara.goto(`${home}/settings`);
   await expect(mara.getByRole('link', { name: 'Make someone else an admin' })).toBeVisible();
-  await leo.goto(`${home}/settings`);
-  await leo.getByRole('button', { name: 'Leave the organization' }).click();
-  await expect(leo.getByRole('dialog', { name: 'Leave Halden People?' })).toBeVisible();
-  await leo.getByRole('button', { name: 'Leave', exact: true }).click();
-  await expect(leo.getByRole('dialog')).toHaveCount(0);
+  const leave = async () => {
+    await leo.goto(`${home}/settings`);
+    await leo.getByRole('button', { name: 'Leave the organization' }).click();
+    await expect(leo.getByRole('dialog', { name: 'Leave Halden People?' })).toBeVisible();
+    await leo.getByRole('button', { name: 'Leave', exact: true }).click();
+    await expect(leo.getByRole('dialog')).toHaveCount(0);
+  };
+  await leave();
   await leo.goto(home);
   await expect(leo.getByRole('heading', { name: "We couldn't find this page" })).toBeVisible();
 
@@ -65,6 +77,44 @@ test('joining, proving an email address, leaving and coming back', async ({ brow
   await leo.goto(await linkFor(mail('leo'), 'invitation'));
   await leo.getByRole('button', { name: 'Join Halden People' }).click();
   await expect(leo).toHaveURL(new RegExp(`${home}$`));
+
+  // In a browser where nobody is signed in, the invitation waits out of reach of scripts.
+  await leave();
+  await mara.reload();
+  await expect(mara.getByRole('button', { name: 'Actions for Leo Brandt' })).toHaveCount(0);
+  const before = await linkFor(mail('leo'), 'invitation');
+  await invite(mara, mail('leo'), /member/i);
+  await expect.poll(() => linkFor(mail('leo'), 'invitation')).not.toBe(before);
+  const link = await linkFor(mail('leo'), 'invitation');
+  const token = link.split('#')[1]!;
+  const back = await open(link);
+  await expect(back.getByRole('button', { name: 'Sign in to join' })).toBeVisible();
+  await checkLayout(back, 'sign-in-to-join', info);
+  const readable = () =>
+    back.evaluate(() =>
+      JSON.stringify([{ ...sessionStorage }, { ...localStorage }, document.cookie]),
+    );
+  const kept = async () =>
+    (await back.context().cookies()).find(({ name }) => name === '__Host-invitation');
+  expect(await kept()).toMatchObject({
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Lax',
+    value: token,
+  });
+  await back.getByRole('button', { name: 'Sign in to join' }).click();
+  await expect(back.getByLabel('Email')).toHaveValue(mail('leo'));
+  expect(await readable()).toContain(mail('leo'));
+  expect(await readable()).not.toContain(token);
+  await back.getByLabel('Password', { exact: true }).fill(password);
+  await back.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await enterCode(back, app);
+  await expect(back).toHaveURL(/\/invitation$/);
+  await expect(back.getByRole('button', { name: 'Join Halden People' })).toBeVisible();
+  await checkLayout(back, 'join-again', info);
+  await back.getByRole('button', { name: 'Join Halden People' }).click();
+  await expect(back).toHaveURL(new RegExp(`${home}$`));
+  expect(await kept()).toBeUndefined();
 
   // The API does the searching.
   await mara.reload();

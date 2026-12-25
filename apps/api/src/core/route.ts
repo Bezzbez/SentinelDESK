@@ -60,6 +60,10 @@ export interface Base<E> extends Deps {
   emailProof: string | null;
   setEmailProof: (token: string) => void;
   clearEmailProof: () => void;
+  /** The token of the invitation this browser keeps while its owner signs in. */
+  keptInvitation: string | null;
+  keepInvitation: (token: string) => void;
+  forgetInvitation: () => void;
 }
 export interface WithSession<E> extends Base<E> {
   session: CurrentSession;

@@ -8,7 +8,7 @@ import { PageTitle } from '@/components/page-title';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
-import { keptInvitation } from '@/lib/kept-invitation';
+import { notedInvitation } from '@/lib/kept-invitation';
 import { stagePath } from '@/lib/paths';
 import { requestSignIn } from '@/lib/sign-in-request';
 import { useApiForm } from '@/lib/use-api-form';
@@ -44,7 +44,7 @@ export function SignIn({ from }: { from?: CameFrom }) {
   });
 
   useEffect(() => {
-    const invited = keptInvitation();
+    const invited = notedInvitation();
     if (invited) form.setValue('email', invited.email);
     form.setFocus(invited ? 'password' : 'email');
   }, [form]);

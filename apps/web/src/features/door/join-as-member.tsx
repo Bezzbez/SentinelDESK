@@ -8,29 +8,28 @@ import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
-import { keepInvitation } from '@/lib/kept-invitation';
+import { noteInvitation } from '@/lib/kept-invitation';
 import { homePath, stagePath } from '@/lib/paths';
 import { meQuery, useSignOut, useVisitor } from '@/lib/session';
-import type { OpenedInvitation } from './invitation';
+import type { InvitationLink, OpenedInvitation } from './invitation';
 
 interface Props {
-  token: string;
+  link: InvitationLink;
   invitation: OpenedInvitation;
 }
 
 /** For someone who has an account: they sign in as the invited email first. */
-export function JoinAsMember({ token, invitation: { email, organization } }: Props) {
+export function JoinAsMember({ link, invitation: { email, organization } }: Props) {
   const router = useRouter();
   const me = useVisitor();
-  const keep = () => keepInvitation(token, email);
 
   if (me.isPending) return <Loading what="Checking who is signed in" />;
   if (me.isError && me.error.status !== 401)
     return <LoadProblem failure={me.error} retry={me.refetch} />;
 
   if (me.data && me.data.user.email !== email)
-    return <SwitchAccount signedInAs={me.data.user.email} email={email} onLeft={keep} />;
-  if (me.data?.stage === 'full') return <Accept token={token} organization={organization} />;
+    return <SwitchAccount signedInAs={me.data.user.email} email={email} />;
+  if (me.data?.stage === 'full') return <Accept link={link} organization={organization} />;
 
   const next = me.data ? stagePath[me.data.stage] : '/sign-in';
   return (
@@ -38,7 +37,7 @@ export function JoinAsMember({ token, invitation: { email, organization } }: Pro
       <p>You already have an account. Sign in, and you will come back here to join.</p>
       <Button
         onClick={() => {
-          keep();
+          noteInvitation(email);
           router.push(next);
         }}
       >
@@ -48,11 +47,11 @@ export function JoinAsMember({ token, invitation: { email, organization } }: Pro
   );
 }
 
-function Accept({ token, organization }: { token: string; organization: string }) {
+function Accept({ link, organization }: { link: InvitationLink; organization: string }) {
   const router = useRouter();
   const client = useQueryClient();
   const accept = useMutation({
-    mutationFn: () => call(auth.acceptInvitation, { body: { token } }),
+    mutationFn: () => call(auth.acceptInvitation, { body: link }),
     onSuccess: ({ slug }) => {
       client.removeQueries(meQuery);
       router.replace(homePath(slug));
@@ -75,11 +74,10 @@ function Accept({ token, organization }: { token: string; organization: string }
 interface SwitchProps {
   signedInAs: string;
   email: string;
-  onLeft: () => void;
 }
 
-function SwitchAccount({ signedInAs, email, onLeft }: SwitchProps) {
-  const signOut = useSignOut(onLeft);
+function SwitchAccount({ signedInAs, email }: SwitchProps) {
+  const signOut = useSignOut(email);
   return (
     <div className="grid gap-4">
       <p>

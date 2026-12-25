@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Slug } from '@sentineldesk/contracts';
+import { Slug, Token } from '@sentineldesk/contracts';
 import { Prisma, saveAuditEvent, saveSecurityEvent } from '@sentineldesk/database';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
@@ -12,6 +12,7 @@ import { findSession } from './sessions';
 
 export const cookieName = '__Host-session';
 const proofName = '__Host-email-proof';
+const invitationName = '__Host-invitation';
 const cookie = (name: string, value: string, maxAge: number) =>
   `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 
@@ -218,6 +219,9 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
     // The database decides how long it works. This only keeps the browser tidy.
     setEmailProof: (value) => res.append('Set-Cookie', cookie(proofName, value, 10 * 60)),
     clearEmailProof: () => res.append('Set-Cookie', cookie(proofName, '', 0)),
+    keptInvitation: Token.safeParse(readCookie(req, invitationName)).data ?? null,
+    keepInvitation: (value) => res.append('Set-Cookie', cookie(invitationName, value, 30 * 60)),
+    forgetInvitation: () => res.append('Set-Cookie', cookie(invitationName, '', 0)),
   });
 
   const result =

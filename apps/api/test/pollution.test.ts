@@ -58,7 +58,7 @@ describe('a body with the name of something every object has', () => {
 
   it('is refused by routes without a body, and in the address', async () => {
     const text = '{"__proto__":{"role":"admin"}}';
-    expect((await send(h.app, 'post', '/auth/sign-out', text)).status).toBe(400);
+    expect((await send(h.app, 'post', '/auth/setup/email', text)).status).toBe(400);
     for (const query of [
       '__proto__[role]=admin',
       '__proto__=x',

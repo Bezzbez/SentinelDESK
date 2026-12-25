@@ -81,7 +81,12 @@ export const auth = {
     body: z.strictObject({ code: AppCode }),
     response: z.strictObject({ recoveryCodes: z.array(z.string()) }),
   }),
-  signOut: endpoint({ method: 'POST', path: '/auth/sign-out' }),
+  /** keepInvitation: to sign in as the person that this browser's invitation is for. */
+  signOut: endpoint({
+    method: 'POST',
+    path: '/auth/sign-out',
+    body: z.strictObject({ keepInvitation: z.boolean().default(false) }),
+  }),
   /** Always answers 204, whether or not the email exists. */
   requestReset: endpoint({
     method: 'POST',
@@ -93,12 +98,16 @@ export const auth = {
     path: '/auth/password-reset/confirm',
     body: z.strictObject({ token: Token, password: NewPassword }),
   }),
-  /** POST so the token stays out of URLs and logs. */
+  /**
+   * POST so the token stays out of URLs and logs. For someone with an account the browser keeps the
+   * invitation in a cookie that no script can read. Without a token, that one is opened.
+   */
   openInvitation: endpoint({
     method: 'POST',
     path: '/auth/invitation',
-    body: z.strictObject({ token: Token }),
+    body: z.strictObject({ token: Token.optional() }),
     response: z.strictObject({
+      id: Id,
       organization: z.string(),
       email: z.string(),
       role: Role,
@@ -108,11 +117,21 @@ export const auth = {
       admins: z.array(z.strictObject({ name: z.string(), email: z.string() })),
     }),
   }),
-  /** Without an account: needs name and password. With one: needs a full session for that email. */
+  /**
+   * Without an account: needs name and password. With one: needs a full session for that email.
+   * With an id instead of a token: the invitation this browser keeps, if it is still that one.
+   */
   acceptInvitation: endpoint({
     method: 'POST',
     path: '/auth/invitation/accept',
-    body: z.strictObject({ token: Token, name: Name.optional(), password: NewPassword.optional() }),
+    body: z
+      .strictObject({
+        token: Token.optional(),
+        id: Id.optional(),
+        name: Name.optional(),
+        password: NewPassword.optional(),
+      })
+      .refine(({ token, id }) => !token !== !id, 'Send a token or an id.'),
     response: z.strictObject({ slug: Slug }),
   }),
 };
