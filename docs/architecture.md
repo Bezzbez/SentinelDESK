@@ -12,6 +12,7 @@ flowchart LR
 
 - The browser talks only to the web origin. The API port is not public.
 - The web app renders and forwards. It holds no database access and decides no permissions.
+- The first page someone loads brings its data with it: see "The first page".
 - The web app runs through `apps/web/server.mjs`, never `next start`: Next passes on a network address that a visitor made up, and the rate limits depend on that address. Behind a load balancer, set `TRUSTED_PROXIES` to the number of proxies.
 - Sessions, rate limits and notifications live in PostgreSQL. No Redis.
 
@@ -49,6 +50,17 @@ A change to another module's records goes through that module's service or throu
 8. Return the contract's response shape and nothing else.
 
 A route without a declared permission fails at startup.
+
+## The first page
+A page that waits for its code, then for "who am I", then for its data shows nothing for seconds on a slow connection. So when a browser loads a work page, the web server asks the API for the session and the page's main data and sends the page complete.
+
+- `apps/web/src/features/shell/first-view.ts` asks as the visitor: only with their `__Host-session` cookie and their real address in `X-Forwarded-For`. The API decides everything, as for any other request, and its limits count the visitor.
+- Every request has its own query client, and nothing is kept: neither by the web server nor by the browser, because pages are `no-store`.
+- When there is any doubt, the page comes empty and the browser asks by itself, as it does for every later page. That is so without a session, with one that ended or still needs its code, after 2 seconds without an answer, and for a single request that fails. Signing in again and the kept page therefore have one path.
+- `asks.ts` lists what each page asks for, for the server and for the browser.
+- The answers count only while the first page starts (`prepare.ts`). Next may draw the same frame again later, and then they are old.
+- The server cannot know the reader's time zone, so `Moment` keeps the place of a time and fills it in the browser. It must not send style attributes, because the Content Security Policy refuses them: use classes, or draw that part after `useHydrated()`. `e2e/speed.spec.ts` looks for them.
+- What someone types or presses before the code has arrived is remembered and done afterwards (`early.ts`).
 
 ## Tenant isolation: three layers
 1. **Scoped client.** Services receive a database client already bound to one organization. The raw client is importable only inside `packages/database`, by lint rule.
@@ -132,7 +144,7 @@ Sign-in limits combine account and IP so that a stranger cannot lock someone out
 - Unexpected errors return a generic message and the request id.
 
 ## Content Security Policy
-Scripts from the app's own origin with a per-request nonce, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. Fonts and libraries are self-hosted. The prototype loads them from public CDNs; the app must not.
+Scripts from the app's own origin with a per-request nonce, also for the one script inside work pages (`early.ts`), `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. Fonts and libraries are self-hosted. The prototype loads them from public CDNs; the app must not.
 
 ## Testing
 | Kind | Tool | Covers |
