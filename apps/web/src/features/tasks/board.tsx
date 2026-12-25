@@ -112,7 +112,7 @@ function Card({ task, busy, onMove }: CardProps) {
     <li className="grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3">
       <Link
         href={taskPath(organization.slug, task.id)}
-        className="flex min-h-11 items-center font-medium wrap-anywhere hover:text-blue hover:underline"
+        className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
       >
         {task.title}
       </Link>

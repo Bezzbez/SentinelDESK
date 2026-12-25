@@ -92,6 +92,43 @@ test('people see what needs them, are told about it, and find out who did what',
     await checkLayout(page, name, info);
   }
 
+  // Pages arrive gently and the marker follows, unless this person has turned motion off.
+  await mara.goto(home);
+  const menu = mara.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+  const moving = () => mara.evaluate(() => document.getAnimations().length);
+  const go = (name: string) =>
+    menu.getByRole('link', { name }).evaluate((link: HTMLElement) => {
+      link.click();
+      // Counted from the first frame on, because it is over in a fifth of a second.
+      return new Promise<number>((resolve) => {
+        let most = 0;
+        const until = performance.now() + 700;
+        const look = () => {
+          most = Math.max(most, document.getAnimations().length);
+          if (performance.now() < until) requestAnimationFrame(look);
+          else resolve(most);
+        };
+        look();
+      });
+    });
+  for (const [motion, names] of [
+    ['no-preference', ['Settings', 'Tasks', 'Home']],
+    ['reduce', ['Audit trail', 'Projects']],
+  ] as const) {
+    await mara.emulateMedia({ reducedMotion: motion });
+    for (const name of names) {
+      const most = await go(name);
+      if (motion === 'reduce') expect(most, `${name} without motion`).toBe(0);
+      else expect(most, `${name} with motion`).toBeGreaterThan(0);
+      await expect.poll(moving).toBe(0);
+      const link = menu.getByRole('link', { name });
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      const marker = await menu.locator('> span').boundingBox();
+      expect(marker, `the marker is on ${name}`).toEqual(await link.boundingBox());
+    }
+  }
+  await mara.emulateMedia({ reducedMotion: null });
+
   // The trail: everything for the admin, projects for the manager, their own for the member.
   const trail = (page: typeof mara) => page.getByRole('table', { name: 'Audit trail' });
   await mara.goto(`${home}/audit`);

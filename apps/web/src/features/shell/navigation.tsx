@@ -68,7 +68,7 @@ const isHere = (path: string, { href, exact }: Place) =>
   path === href || (!exact && path.startsWith(`${href}/`));
 
 const placeStyle =
-  'group flex min-h-11 items-center rounded-lg font-medium text-soft hover:text-ink aria-[current]:bg-line aria-[current]:text-ink';
+  'group flex min-h-11 items-center rounded-lg font-medium text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink';
 
 function PlaceLink({ place, className }: { place: Place; className: string }) {
   return (
@@ -80,7 +80,7 @@ function PlaceLink({ place, className }: { place: Place; className: string }) {
       <place.Icon
         aria-hidden="true"
         strokeWidth={1.75}
-        className="size-5 shrink-0 group-aria-[current]:text-blue"
+        className="size-5 shrink-0 transition-colors duration-150 group-aria-[current]:text-blue"
       />
       {place.name}
     </Link>
@@ -89,8 +89,24 @@ function PlaceLink({ place, className }: { place: Place; className: string }) {
 
 type WithUnread = Props & { unread: number | undefined };
 
+/** Slides to the current place. Every place is 2.75rem high with a gap of 0.25rem. */
+function Marker({ at }: { at: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ translate: `0 ${Math.max(at, 0) * 3}rem` }}
+      className={cn(
+        'absolute inset-x-0 top-0 h-11 rounded-lg bg-line transition-[translate,opacity] duration-200 ease-out',
+        at < 0 && 'opacity-0',
+      )}
+    />
+  );
+}
+
 export function Sidebar({ me, current, unread }: WithUnread) {
   const role = current && roleName[current.role];
+  const path = usePathname();
+  const places = placesFor({ me, current });
   return (
     <div className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex">
       <p className="flex items-center gap-2.5 px-2 font-head font-bold">
@@ -98,17 +114,22 @@ export function Sidebar({ me, current, unread }: WithUnread) {
         SentinelDesk
       </p>
       {current && <OrganizationSwitcher current={current} all={me.organizations} />}
-      <nav aria-label="Main" className="grid gap-1">
-        {placesFor({ me, current }).map((place) => (
-          <PlaceLink key={place.href} place={place} className="gap-3 px-3" />
+      <nav aria-label="Main" className="relative grid gap-1">
+        <Marker at={places.findIndex((place) => isHere(path, place))} />
+        {places.map((place) => (
+          <PlaceLink
+            key={place.href}
+            place={place}
+            className="relative h-11 gap-3 px-3 aria-[current]:bg-transparent"
+          />
         ))}
       </nav>
       <div className="mt-auto grid gap-1 border-t border-line pt-4">
         {current && <BellLink org={current.slug} unread={unread} spelledOut />}
         <Link
           href="/account"
-          className="flex min-h-13 items-center gap-2.5 rounded-lg px-2 hover:bg-line aria-[current]:bg-line"
-          aria-current={usePathname() === '/account' ? 'page' : undefined}
+          className="flex min-h-13 items-center gap-2.5 rounded-lg px-2 transition-colors duration-150 hover:bg-line aria-[current]:bg-line"
+          aria-current={path === '/account' ? 'page' : undefined}
         >
           <Avatar name={me.user.name} />
           <span className="min-w-0 leading-tight">
@@ -141,7 +162,7 @@ export function TopBar({ me, current, unread }: WithUnread) {
         href="/account"
         aria-label="Account"
         aria-current={usePathname() === '/account' ? 'page' : undefined}
-        className="grid size-11 shrink-0 place-items-center rounded-lg text-soft hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+        className="grid size-11 shrink-0 place-items-center rounded-lg text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
       >
         <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Link>

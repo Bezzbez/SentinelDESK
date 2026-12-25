@@ -47,10 +47,11 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       </a>
       <TopBar me={me} current={current} unread={unread} />
       <Sidebar me={me} current={current} unread={unread} />
+      {/* Each page arrives gently. The loading mark has its own, slower entrance. */}
       <main
         id="content"
         tabIndex={-1}
-        className="min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 md:px-9"
+        className="*:not-[.animate-late]:animate-rise min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 md:px-9"
       >
         {children}
       </main>

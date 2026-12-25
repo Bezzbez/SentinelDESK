@@ -110,8 +110,13 @@
 @utility animate-breathe {
   animation: breathe 1.6s ease-in-out infinite;
 }
+/* What has just arrived: a page, or its content once loaded. */
 @utility animate-rise {
-  animation: rise 0.16s ease-out;
+  animation: rise 0.18s ease-out backwards;
+}
+/* For the second and third part of a page, so that the eye follows them down. */
+@utility after-* {
+  animation-delay: calc(--value(integer) * 1ms);
 }
 @keyframes late {
   from {

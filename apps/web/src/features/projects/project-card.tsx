@@ -7,7 +7,7 @@ import { ProjectFacts, ProjectState } from './facts';
 export function ProjectCard({ project }: { project: Project }) {
   const { slug: org } = useOrganization();
   return (
-    <li className="relative flex flex-col gap-3 rounded-xl border border-line bg-linear-160 from-navy to-panel to-60% p-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue hover:border-field">
+    <li className="relative flex flex-col gap-3 rounded-xl border border-line bg-linear-160 from-navy to-panel to-60% p-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue transition-colors duration-150 hover:border-field">
       <h2 className="text-xl wrap-anywhere">
         {/* The link covers the card, and the card shows its focus. */}
         <Link

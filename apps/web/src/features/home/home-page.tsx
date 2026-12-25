@@ -79,7 +79,7 @@ function Attention({ attention: { total, tasks } }: Pick<Home, 'attention'>) {
   const { slug: org, role } = useOrganization();
   if (!total)
     return (
-      <div className="lit flex items-center gap-4 rounded-xl p-5">
+      <div className="lit animate-rise flex items-center gap-4 rounded-xl p-5">
         <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-8 shrink-0 text-blue" />
         <div>
           <h2 className="text-xl">Nothing is late</h2>
@@ -89,7 +89,7 @@ function Attention({ attention: { total, tasks } }: Pick<Home, 'attention'>) {
     );
   const owner = role === 'member' ? 'me' : 'everyone';
   return (
-    <div className="lit rounded-xl">
+    <div className="lit animate-rise rounded-xl">
       <TaskRows label="Late tasks" tasks={tasks} withOwner={role !== 'member'} />
       {total > tasks.length && (
         <Link
@@ -106,7 +106,7 @@ function Attention({ attention: { total, tasks } }: Pick<Home, 'attention'>) {
 function NextTasks({ home: { next, mine } }: { home: Home }) {
   const { slug: org } = useOrganization();
   return (
-    <section aria-labelledby="next" className="grid grid-cols-1 gap-4">
+    <section aria-labelledby="next" className="animate-rise after-40 grid grid-cols-1 gap-4">
       <h2 id="next" className="text-xl">
         Your next tasks
       </h2>

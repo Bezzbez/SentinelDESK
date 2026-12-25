@@ -70,7 +70,7 @@ export function Notifications() {
             <>
               <ul
                 aria-label="Notifications"
-                className="rounded-xl border border-line bg-panel *:first:rounded-t-xl *:last:rounded-b-xl"
+                className="animate-rise rounded-xl border border-line bg-panel *:first:rounded-t-xl *:last:rounded-b-xl"
               >
                 {shown.map((notification) => (
                   <NotificationRow key={notification.id} notification={notification} />
@@ -132,7 +132,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
   const { id, kind, at, read, task } = notification;
   const Icon = icons[kind];
   return (
-    <li className="relative flex gap-3.5 px-4 py-3.5 not-first:border-t not-first:border-line focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-blue hover:bg-navy sm:px-5">
+    <li className="relative flex gap-3.5 px-4 py-3.5 not-first:border-t not-first:border-line focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-blue transition-colors duration-150 hover:bg-navy sm:px-5">
       <span className="relative mt-0.5 h-fit text-soft">
         <Icon aria-hidden="true" strokeWidth={1.75} className="size-5" />
         {!read && (

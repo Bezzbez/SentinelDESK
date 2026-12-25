@@ -45,7 +45,8 @@ export function ProjectPage() {
   // Also when it was here a moment ago: the person may have lost access meanwhile.
   if (error?.status === 404) return <PageMissing />;
   return (
-    <div className="grid gap-6">
+    // The key makes the loaded page arrive as a new one.
+    <div key={project ? 'project' : 'loading'} className="grid gap-6">
       {project ? (
         <LoadedProject project={project} />
       ) : (

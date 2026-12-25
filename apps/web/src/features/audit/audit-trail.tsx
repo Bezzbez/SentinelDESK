@@ -88,7 +88,12 @@ export function AuditTrail() {
                 : events && (query.hasNextPage ? 'Newest ' : '') + count(events.length, 'change')}
             </p>
             {events && timeZone ? (
-              <div className={cn('grid gap-4', query.isPlaceholderData && 'opacity-60')}>
+              <div
+                className={cn(
+                  'animate-rise grid gap-4 transition-opacity duration-150',
+                  query.isPlaceholderData && 'opacity-60',
+                )}
+              >
                 {events.length ? (
                   <>
                     <Events events={events} timeZone={timeZone} />

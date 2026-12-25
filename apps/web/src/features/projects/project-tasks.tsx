@@ -73,12 +73,16 @@ export function ProjectTasks({ project }: { project: ProjectDetails }) {
                 ? 'A manager plans the work of this project here.'
                 : 'Use “New task” to plan the first piece of work, with an owner and an end date.'}
           </Empty>
-        ) : view === 'board' ? (
-          <Board tasks={tasks} />
-        ) : view === 'timeline' ? (
-          <Timeline tasks={tasks} />
         ) : (
-          <TaskTable tasks={tasks} />
+          <div key={view} className="animate-rise min-w-0">
+            {view === 'board' ? (
+              <Board tasks={tasks} />
+            ) : view === 'timeline' ? (
+              <Timeline tasks={tasks} />
+            ) : (
+              <TaskTable tasks={tasks} />
+            )}
+          </div>
         )
       ) : isError ? (
         <LoadProblem failure={error} retry={refetch} />

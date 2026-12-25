@@ -53,7 +53,7 @@ export function Projects() {
           <>
             <ul
               aria-label={`${projectStatusName[status]} projects`}
-              className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4"
+              className="animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4"
             >
               {projects.data.map((project) => (
                 <ProjectCard key={project.id} project={project} />

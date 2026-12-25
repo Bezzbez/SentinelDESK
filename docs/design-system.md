@@ -60,7 +60,8 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 | GSAP | Landing sequence |
 | Lenis | Landing scrolling |
 | React Bits | Two or three landing effects at most |
-| Motion | Small interactions on work pages, up to 200 ms |
+| CSS | Work pages: arriving pages, the menu marker and hover colors, up to 200 ms |
+| Motion | Work pages, only for what CSS cannot do. Not needed so far |
 
 Two tools never animate the same element. With reduced motion set, nothing moves by itself. Without WebGL, a still image is shown.
 

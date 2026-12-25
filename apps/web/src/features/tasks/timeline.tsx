@@ -114,7 +114,7 @@ export function Timeline({ tasks }: { tasks: Task[] }) {
                 <div className="px-4 pt-1 pb-3 leading-snug @2xl:sticky @2xl:left-0 @2xl:z-2 @2xl:w-60 @2xl:shrink-0 @2xl:border-r @2xl:border-line @2xl:bg-panel @2xl:pb-2">
                   <Link
                     href={taskPath(org, task.id)}
-                    className="flex min-h-11 items-center font-medium wrap-anywhere hover:text-blue hover:underline"
+                    className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
                   >
                     {task.title}
                   </Link>

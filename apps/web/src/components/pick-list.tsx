@@ -50,7 +50,7 @@ export function PickList({ legend, hint, none, choices, chosen, onChange }: Prop
         {shown.map(({ id, name, fixed }) => (
           <label
             key={id}
-            className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-navy"
+            className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-navy"
           >
             <input
               type="checkbox"

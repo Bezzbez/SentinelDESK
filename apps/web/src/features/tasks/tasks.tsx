@@ -42,7 +42,12 @@ export function Tasks() {
             : found && (tasks.hasNextPage ? 'First ' : '') + count(found.length, 'task')}
         </p>
         {found ? (
-          <div className={cn('grid gap-4', tasks.isPlaceholderData && 'opacity-60')}>
+          <div
+            className={cn(
+              'animate-rise grid gap-4 transition-opacity duration-150',
+              tasks.isPlaceholderData && 'opacity-60',
+            )}
+          >
             {found.length ? (
               <>
                 <TaskTable tasks={found} withProject />

@@ -21,7 +21,7 @@ export function BellLink({ org, unread, spelledOut }: Props) {
       aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
       aria-current={usePathname() === href ? 'page' : undefined}
       className={cn(
-        'group relative flex min-h-11 shrink-0 items-center rounded-lg font-medium text-soft hover:text-ink aria-[current]:bg-line aria-[current]:text-ink',
+        'group relative flex min-h-11 shrink-0 items-center rounded-lg font-medium text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink',
         spelledOut ? 'gap-3 px-3' : 'size-11 justify-center',
       )}
     >

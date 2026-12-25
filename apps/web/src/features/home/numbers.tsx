@@ -21,7 +21,7 @@ export function Numbers({ home: { mine, projects, people } }: { home: Home }) {
   const everyone = { owner: 'everyone' };
 
   return (
-    <div className="grid gap-4 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+    <div className="animate-rise after-80 grid gap-4 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
       <Group
         name="Your tasks"
         figures={[
@@ -90,12 +90,12 @@ function Group({ name, figures }: { name: string; figures: Figure[] }) {
               {href ? (
                 <Link
                   href={href}
-                  className="group flex min-h-11 items-center gap-2 rounded-lg px-3 hover:bg-line"
+                  className="group flex min-h-11 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-line"
                 >
                   {words}
                   <ChevronRight
                     aria-hidden="true"
-                    className="ml-auto size-4 shrink-0 text-soft group-hover:text-blue"
+                    className="ml-auto size-4 shrink-0 text-soft transition duration-150 group-hover:translate-x-0.5 group-hover:text-blue"
                   />
                 </Link>
               ) : (

@@ -43,7 +43,7 @@ export function Row({ children }: { children: ReactNode }) {
   return (
     <tr
       role="row"
-      className="not-first:border-t not-first:border-line hover:bg-navy max-sm:grid max-sm:gap-1 max-sm:px-4 max-sm:py-3"
+      className="not-first:border-t not-first:border-line transition-colors duration-150 hover:bg-navy max-sm:grid max-sm:gap-1 max-sm:px-4 max-sm:py-3"
     >
       {children}
     </tr>

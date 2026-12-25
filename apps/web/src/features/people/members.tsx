@@ -36,7 +36,7 @@ export function Members({ members }: { members: Member[] }) {
   const chosen = members.find(({ id }) => id === open?.id);
 
   return (
-    <section aria-label="Members" className="grid gap-4">
+    <section aria-label="Members" className="animate-rise grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Input
           type="search"
