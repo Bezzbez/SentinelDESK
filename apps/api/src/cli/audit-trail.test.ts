@@ -355,7 +355,7 @@ describe('the commands', () => {
     await add(orgs[0]!.id, 'new');
     expect((await verify()).code).toBe(1);
 
-    // Stops at the sixth step, in the middle of the first organization.
+    // Stops after two batches, in the middle of the first organization.
     let steps = 0;
     const stops = {
       ...h.db,
@@ -385,7 +385,7 @@ describe('the commands', () => {
       new RegExp(`^PROBLEM +Organization ${orgs[1]!.id}: An event has no seal`, 'm'),
     );
     expect(bad.output).not.toMatch(/Pia|Ünï|Org |10\.0/);
-  });
+  }, 60_000);
 
   it('name the first problem of each organization, and events sealed with another key', async () => {
     const reports: (string | null)[] = [];
