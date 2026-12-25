@@ -63,6 +63,17 @@ CREATE POLICY accounts ON audit_chain
   USING (organization_id IS NULL AND current_setting('app.accounts', true) = 'on')
   WITH CHECK (organization_id IS NULL AND current_setting('app.accounts', true) = 'on');
 
+-- Whoever adds to a chain waits here for the one before, first come, first served. The end is read
+-- only after that. Called with zeros, it opens the chain of account events for this transaction.
+CREATE FUNCTION lock_audit_chain(chain uuid) RETURNS SETOF audit_chain LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('audit_chain ' || chain, 0));
+  IF chain = '00000000-0000-0000-0000-000000000000' THEN
+    PERFORM set_config('app.accounts', 'on', true);
+  END IF;
+  RETURN QUERY SELECT * FROM audit_chain WHERE id = chain;
+END $$;
+
 -- The API cannot save an event without its seal. Checked when the transaction ends, because the
 -- seals are written last.
 CREATE FUNCTION require_seal() RETURNS trigger LANGUAGE plpgsql AS $$

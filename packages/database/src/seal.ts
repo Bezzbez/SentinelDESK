@@ -86,29 +86,21 @@ interface End {
   keyId: string;
   seal: Uint8Array;
 }
-const readEnd = async (db: Db, chain: ChainOf, lock = Prisma.empty) =>
+const endIs = Prisma.sql`number, last_seal as "lastSeal", key_id as "keyId", seal`;
+const readEnd = async (db: Db, chain: ChainOf): Promise<End | undefined> =>
   (
     await db.$queryRaw<End[]>`
-      select number, last_seal as "lastSeal", key_id as "keyId", seal
-      from audit_chain where id = ${chain ?? accountChain}::uuid ${lock}`
+      select ${endIs} from audit_chain where id = ${chain ?? accountChain}::uuid`
+  )[0];
+/** Makes other events of this chain wait until this transaction ends, in the order they came. */
+const lockEnd = async (db: Db, chain: ChainOf): Promise<End | undefined> =>
+  (
+    await db.$queryRaw<End[]>`
+      select ${endIs} from lock_audit_chain(${chain ?? accountChain}::uuid)`
   )[0];
 
 const isGenuine = (key: SealKey, chain: ChainOf, end: End) =>
   end.keyId === key.id && same(end.seal, sealOfEnd(key, chain, end.number, end.lastSeal));
-
-/** Makes other events of this chain wait until this transaction ends. */
-async function lockEnd(db: Db, chain: ChainOf): Promise<End | undefined> {
-  const lock = Prisma.sql`for update`;
-  const end = await readEnd(db, chain, lock);
-  if (end) return end;
-  // The first event of all. Another first one may be on its way, and then this waits for it.
-  const none = new Uint8Array();
-  const created = await db.$executeRaw`
-    insert into audit_chain (id, organization_id, number, last_seal, key_id, seal)
-    values (${chain ?? accountChain}::uuid, ${chain}::uuid, 0, ${none}, '', ${none})
-    on conflict do nothing`;
-  return created ? undefined : readEnd(db, chain, lock);
-}
 
 /**
  * Seals events of this transaction. Call it last: it locks the end of the chain, and nothing may be
@@ -158,9 +150,11 @@ export async function sealEvents(
       from unnest(${rows.map((row) => row.id)}::uuid[], ${rows.map((row) => row.number)}::int[],
         ${rows.map((row) => row.afterBreak)}::boolean[], ${rows.map((row) => row.seal)}::text[])
         as row (id, number, after_break, seal))
-    update audit_chain set number = ${number}, last_seal = ${seal}, key_id = ${key.id},
-      seal = ${sealOfEnd(key, chain, number, seal!)}
-    where id = ${chain ?? accountChain}::uuid`;
+    insert into audit_chain (id, organization_id, number, last_seal, key_id, seal)
+    values (${chain ?? accountChain}::uuid, ${chain}::uuid, ${number}, ${seal}, ${key.id},
+      ${sealOfEnd(key, chain, number, seal!)})
+    on conflict (id) do update set number = excluded.number, last_seal = excluded.last_seal,
+      key_id = excluded.key_id, seal = excluded.seal`;
   return { number, broken };
 }
 

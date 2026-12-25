@@ -91,7 +91,6 @@ export function createDatabase(url: string, { secretKey, onBrokenChain = () => {
       ];
       for (const [chain, ids] of chains) {
         if (!ids.length) continue;
-        if (chain === null) await setLocal(db, 'app.accounts', 'on');
         const atLeast = reached.get(chain);
         sealed.push({ chain, ...(await sealEvents(db, key, chain, ids, { atLeast })) });
       }
