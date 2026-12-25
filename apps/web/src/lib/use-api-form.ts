@@ -76,7 +76,9 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
       onDone(result, values);
     },
     onError: async (failure) => {
-      const known = Object.entries(failure.fields).filter(([name]) => name in defaultValues);
+      const known = Object.entries(failure.fields).filter(([name]) =>
+        Object.hasOwn(defaultValues, name),
+      );
       known.forEach(([name, message], index) =>
         form.setError(name as Path<Values>, { type: 'api', message }, { shouldFocus: index === 0 }),
       );

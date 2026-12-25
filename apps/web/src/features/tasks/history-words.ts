@@ -15,7 +15,9 @@ import { zoneName } from '../settings/time-zone-select';
 
 type Changes = HistoryEvent['changes'];
 
-const fieldName: Record<string, string> = {
+/** Maps, because the names come from saved events: `constructor` must not find anything. */
+const mapOf = <Value>(known: Record<string, Value>) => new Map(Object.entries(known));
+const fieldName = mapOf({
   startsOn: 'the start date',
   endsOn: 'the end date',
   timeZone: 'the time zone',
@@ -23,8 +25,8 @@ const fieldName: Record<string, string> = {
   asvsRef: 'the ASVS reference',
   authorizedBy: 'who authorized it',
   authorizationNote: 'the note about the authorization',
-};
-const valueName: Record<string, Record<string, string>> = {
+});
+const valueName = mapOf<Record<string, string>>({
   status: {
     ...assessmentStatusName,
     ...findingStatusName,
@@ -36,24 +38,24 @@ const valueName: Record<string, Record<string, string>> = {
   environment: environmentName,
   priority: priorityName,
   role: roleName,
-};
+});
 const quoted = ['title', 'name', 'summary', 'scope', 'authorizationNote', 'task'];
 const list = new Intl.ListFormat('en-GB');
 
 /** Sentences for lists of people and teams, which hold only who came and who went. */
-const lists: Record<string, { to: string; from: string }> = {
+const lists = mapOf({
   members: { to: 'added', from: 'removed' },
   teams: { to: 'added team access for', from: 'removed team access for' },
   participants: { to: 'added', from: 'removed' },
   systems: { to: 'added the system', from: 'removed the system' },
-};
+});
 
 function valueText(field: string, value: string | null): string {
   if (!value) return 'nothing';
   if (field === 'timeZone') return zoneName(value);
   if (field.endsWith('On') && Day.safeParse(value).success) return dayText(value);
   if (quoted.includes(field)) return `“${value}”`;
-  return new Map(Object.entries(valueName[field] ?? {})).get(value) ?? value;
+  return mapOf(valueName.get(field) ?? {}).get(value) ?? value;
 }
 
 /** What the changed fields say by themselves, or nothing when there are none to read. */
@@ -61,13 +63,13 @@ function changesText(changes: Changes): string {
   const fields: string[] = [];
   const others: string[] = [];
   for (const [field, { from, to }] of Object.entries(changes)) {
-    const words = lists[field];
+    const words = lists.get(field);
     if (words) {
       if (to) others.push(`${words.to} ${to}`);
       if (from) others.push(`${words.from} ${from}`);
       continue;
     }
-    const name = fieldName[field] ?? `the ${field}`;
+    const name = fieldName.get(field) ?? `the ${field}`;
     // Long texts are stored without their old and new value.
     if (from === null && to === null) fields.push(name);
     else fields.push(`${name} from ${valueText(field, from)} to ${valueText(field, to)}`);
@@ -89,7 +91,7 @@ const closureAs: Record<ClosureKind, string> = {
 const roleIn = ({ role }: Changes) => Role.safeParse(role?.to).data;
 
 /** Every action the API writes. */
-const actions: Record<string, (changes: Changes) => string> = {
+const actions = mapOf<(changes: Changes) => string>({
   'organization.created': always('created the organization'),
   'organization.updated': fieldsOr('changed the settings'),
   'organization.suspended': always('suspended the organization'),
@@ -157,11 +159,11 @@ const actions: Record<string, (changes: Changes) => string> = {
   'finding.reopened': always('reopened the finding'),
   'finding.evidence_added': always('added evidence'),
   'finding.evidence_removed': always('removed evidence'),
-};
+});
 
 /** What happened, as the rest of a sentence that starts with a name. */
 export function historyWords({ action, changes }: Pick<HistoryEvent, 'action' | 'changes'>) {
-  const known = new Map(Object.entries(actions)).get(action);
+  const known = actions.get(action);
   if (known) return known(changes);
   // Events are kept for ever, so older and newer kinds appear. The name of the action is honest.
   return `${changesText(changes) || "did something that this page can't describe"} (${action})`;

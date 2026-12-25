@@ -260,6 +260,21 @@ test.each<[action: string, changes: HistoryEvent['changes'], words: string, hidd
   expect(historyWords({ action, changes: {} })).toBe(hidden || words);
 });
 
+test('history: names that every object has are read as plain text', () => {
+  const both = { from: 'a', to: 'b' };
+  for (const name of ['constructor', '__proto__', 'toString', 'valueOf']) {
+    // Not as a literal, where __proto__ means something else.
+    const changes = Object.fromEntries([[name, both]]);
+    expect(historyWords({ action: name, changes })).toBe(
+      `changed the ${name} from a to b (${name})`,
+    );
+  }
+  const changes = { status: { from: 'constructor', to: 'todo' } };
+  expect(historyWords({ action: 'task.updated', changes })).toBe(
+    'changed the status from constructor to To do',
+  );
+});
+
 test('the timeline covers whole months, always with today, and never too many labels', () => {
   const scale = scaleFor([{ startsOn: '2026-12-01', endsOn: '2027-01-31' }], '2026-12-24');
   expect(scale.labels.map(({ name }) => name)).toEqual(['Dec 2026', 'Jan 2027']);
