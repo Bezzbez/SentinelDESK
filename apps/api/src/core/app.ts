@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Slug } from '@sentineldesk/contracts';
-import { Prisma, saveAuditEvent, saveSecurityEvent } from '@sentineldesk/database';
+import { fileHeaders, Slug } from '@sentineldesk/contracts';
+import { Prisma, saveAuditEvent, saveSecurityEvent, type TenantDb } from '@sentineldesk/database';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { ZodError, type ZodType } from 'zod';
 import { networkOf } from './address';
+import type { CsvFile } from './csv';
 import { AppError, invalid, notAllowed, notFound, signedOut, tooMany } from './errors';
 import { can } from './permissions';
 import type { Access, AuditEntry, Base, CurrentSession, Deps, Route } from './route';
@@ -68,13 +69,12 @@ function toAppError(error: unknown): AppError | null {
   return null;
 }
 
-/** Requests one person may have open at once, so that one cannot use up the database for all. */
-const mostAtOnce = 20;
-function createTurnstile() {
+/** Lets each person have only so many requests open, so that one cannot use up the API for all. */
+function createTurnstile(most: number, message?: string) {
   const open = new Map<string, number>();
   return (key: string, res: Response) => {
     const count = open.get(key) ?? 0;
-    if (count >= mostAtOnce) throw tooMany();
+    if (count >= most) throw tooMany(message);
     open.set(key, count + 1);
     res.once('close', () => {
       const left = open.get(key)! - 1;
@@ -83,10 +83,18 @@ function createTurnstile() {
     });
   };
 }
-type Turnstile = ReturnType<typeof createTurnstile>;
+const createTurnstiles = () => ({
+  enter: createTurnstile(20),
+  /** Each holds a finished file in memory until the browser has it. */
+  enterForFile: createTurnstile(
+    1,
+    'Another file is still on its way to you. Wait for it, then try again.',
+  ),
+});
+type Turnstiles = ReturnType<typeof createTurnstiles>;
 
 export function createApp(deps: Deps, routes: Route[]) {
-  const enter = createTurnstile();
+  const turnstiles = createTurnstiles();
   const app = express();
   app.disable('x-powered-by');
   // The API is only reachable through the web app's proxy on the same machine.
@@ -129,6 +137,8 @@ export function createApp(deps: Deps, routes: Route[]) {
     if (!access) throw new Error(`${endpoint.method} ${endpoint.path} has no access rule.`);
     if (typeof access === 'object' && !endpoint.path.startsWith('/orgs/:org'))
       throw new Error(`${endpoint.path} needs :org to use an organization permission.`);
+    if (endpoint.file && (endpoint.method !== 'POST' || typeof access !== 'object'))
+      throw new Error(`${endpoint.path} gives a file, so it must be a POST in an organization.`);
     const method = endpoint.method.toLowerCase() as 'get' | 'post' | 'patch' | 'delete';
     app[method](
       `/api/v1${endpoint.path}`,
@@ -137,7 +147,7 @@ export function createApp(deps: Deps, routes: Route[]) {
         next();
       },
       json,
-      (req, res) => handle(deps, enter, { endpoint, access, run }, req, res),
+      (req, res) => handle(deps, turnstiles, { endpoint, access, run }, req, res),
     );
   }
 
@@ -161,7 +171,13 @@ export function createApp(deps: Deps, routes: Route[]) {
   return app;
 }
 
-async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, res: Response) {
+async function handle(
+  deps: Deps,
+  { enter, enterForFile }: Turnstiles,
+  route: Route,
+  req: Request,
+  res: Response,
+) {
   const { endpoint, access } = route;
   const { db, limits, log } = deps;
   const requestId: string = res.locals.requestId;
@@ -185,6 +201,10 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
   if (session) enter(who, res);
   await limits.use(writes ? 'write' : 'read', who);
   if (access !== 'public') requireSession(session, access);
+  if (endpoint.file) {
+    enterForFile(who, res);
+    await limits.use('file', who);
+  }
 
   const attempt = (task: () => Promise<void>) =>
     task().catch((error: unknown) =>
@@ -222,10 +242,24 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
       : await route.run(base() as never);
 
   // Parsing the answer drops nothing silently: an unexpected field is an error, not a leak.
-  if (endpoint.response) res.status(200).json(endpoint.response.parse(result));
+  if (endpoint.file) sendFile(res, result as CsvFile);
+  else if (endpoint.response) res.status(200).json(endpoint.response.parse(result));
   else res.status(204).end();
 
   for (const task of afterwards) await attempt(task);
+}
+
+function sendFile(res: Response, { name, body, rows, cut }: CsvFile) {
+  res
+    .status(200)
+    .set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${name}"`,
+      'Content-Length': String(body.length),
+      [fileHeaders.rows]: String(rows),
+      ...(cut && { [fileHeaders.cut]: 'yes' }),
+    })
+    .end(body);
 }
 
 function requireSession(session: CurrentSession | null, access: Access) {
@@ -267,26 +301,39 @@ async function inOrganization(
   if (!can(membership.role, access.organization)) throw notAllowed();
   const shared = base();
 
-  return db.forOrganization(organization.id, (tenant) =>
+  const save = (tenant: TenantDb, entry: AuditEntry) =>
+    saveAuditEvent(tenant, {
+      organizationId: organization.id,
+      actorId: membership.id,
+      actorName: session.user.name,
+      action: entry.action,
+      recordType: entry.recordType,
+      recordId: entry.recordId,
+      changes: (entry.changes ?? {}) as Prisma.InputJsonObject,
+      reason: entry.reason ?? null,
+      requestId: shared.requestId,
+    });
+  const run = (tenant: TenantDb, audit: (entry: AuditEntry) => Promise<unknown>) =>
     route.run({
       ...shared,
       session,
       tenant,
       organization: { id: organization.id, slug: organization.slug, name: organization.name },
       membership: { id: membership.id, role: membership.role },
-      audit: async (entry: AuditEntry) => {
-        await saveAuditEvent(tenant, {
-          organizationId: organization.id,
-          actorId: membership.id,
-          actorName: session.user.name,
-          action: entry.action,
-          recordType: entry.recordType,
-          recordId: entry.recordId,
-          changes: (entry.changes ?? {}) as Prisma.InputJsonObject,
-          reason: entry.reason ?? null,
-          requestId: shared.requestId,
-        });
-      },
-    } as never),
+      audit,
+    } as never);
+  if (!route.endpoint.file)
+    return db.forOrganization(organization.id, (tenant) =>
+      run(tenant, (entry) => save(tenant, entry)),
+    );
+
+  const entries: AuditEntry[] = [];
+  const file = await db.snapshotOf(organization.id, (tenant) =>
+    run(tenant, async (entry) => entries.push(entry)),
   );
+  if (entries.length)
+    await db.forOrganization(organization.id, async (tenant) => {
+      for (const entry of entries) await save(tenant, entry);
+    });
+  return file;
 }

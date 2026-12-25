@@ -1,6 +1,17 @@
 import { randomInt } from 'node:crypto';
-import { type FindingStatus, Severity } from '@sentineldesk/contracts';
+import { type FindingSort, type FindingStatus, Severity } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
+import {
+  byDate,
+  byNumber,
+  byRank,
+  byText,
+  type Column,
+  type Direction,
+  directionOf,
+  orderOf,
+  reversed,
+} from '../../core/order';
 import { type Caller, visibleTo } from '../projects/access';
 import { findingsVisibleTo, isOpen, withLinks } from '../links/access';
 import { inConflict } from '../links/numbers';
@@ -72,20 +83,60 @@ export const matching = (
   };
 };
 
-/** What the list is sorted by, as one finding has it now. */
-export type Place = Pick<Prisma.FindingGetPayload<object>, 'severity' | 'dueOn' | 'number'>;
+type InOrder = Pick<Prisma.FindingGetPayload<object>, 'number' | 'title' | 'severity' | 'dueOn'> & {
+  owner: { user: { name: string } };
+};
+type FindingColumn = Column<
+  InOrder,
+  Prisma.FindingWhereInput,
+  Prisma.FindingOrderByWithRelationInput
+>;
+const columns: Record<'severity' | 'dueOn' | 'owner' | 'title' | 'number', FindingColumn> = {
+  // The database starts with the most serious one. Upwards here means from Low to Critical.
+  severity: byRank(
+    Severity.options.toReversed(),
+    (finding) => finding.severity,
+    (is) => ({ severity: is }),
+    (direction) => ({ severity: reversed(direction) }),
+  ),
+  dueOn: byDate(
+    (finding) => finding.dueOn,
+    (is) => ({ dueOn: is }),
+    (dueOn) => ({ dueOn }),
+  ),
+  // The name that is shown next to the finding, so its place says nothing that the row does not.
+  owner: byText(
+    ({ owner }) => owner.user.name,
+    (is) => ({ owner: { user: { name: is } } }),
+    (name) => ({ owner: { user: { name } } }),
+  ),
+  title: byText(
+    (finding) => finding.title,
+    (is) => ({ title: is }),
+    (title) => ({ title }),
+  ),
+  number: byNumber(
+    (finding) => finding.number,
+    (is) => ({ number: is }),
+    (number) => ({ number }),
+  ),
+};
 
-/**
- * Compared by value, so that the list also goes on when the last finding of a page has left it
- * meanwhile, such as by being closed.
- */
-const after = ({ severity, dueOn, number }: Place): Prisma.FindingWhereInput => ({
-  OR: [
-    { severity: { in: Severity.options.slice(Severity.options.indexOf(severity) + 1) } },
-    { severity, dueOn: { gt: dueOn } },
-    { severity, dueOn, number: { gt: number } },
-  ],
-});
+/** Of equal ones, the most serious come first, then the first to be due. */
+export function findingOrder(sort: FindingSort) {
+  const [key, direction] = directionOf(sort);
+  const others = [
+    { name: 'severity', way: 'desc' },
+    { name: 'dueOn', way: 'asc' },
+    { name: 'number', way: 'asc' },
+  ] as const;
+  return orderOf<InOrder, Prisma.FindingWhereInput, Prisma.FindingOrderByWithRelationInput>([
+    [columns[key], direction],
+    ...others
+      .filter(({ name }) => name !== key)
+      .map(({ name, way }): [FindingColumn, Direction] => [columns[name], way]),
+  ]);
+}
 
 export const listFindings = (
   db: TenantDb,
@@ -93,12 +144,13 @@ export const listFindings = (
   caller: Caller,
   filters: FindingFilters,
   take: number,
-  last: Place | null = null,
+  order = findingOrder('-severity'),
+  place: string[] | null = null,
 ) =>
   db.finding.findMany({
-    where: { AND: [matching(db, organizationId, caller, filters), last ? after(last) : {}] },
+    where: { AND: [matching(db, organizationId, caller, filters), order.after(place)] },
     include: withLinks,
-    orderBy: [{ severity: 'asc' }, { dueOn: 'asc' }, { number: 'asc' }],
+    orderBy: order.orderBy,
     take,
   });
 

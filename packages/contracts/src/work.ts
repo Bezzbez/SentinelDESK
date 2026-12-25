@@ -1,5 +1,18 @@
 import { z } from 'zod';
-import { Day, Id, longText, Name, Next, Paging, Slug, Timestamp, Title, Version } from './common';
+import {
+  Day,
+  Id,
+  longText,
+  Name,
+  Next,
+  Paging,
+  PagingByName,
+  Slug,
+  sortedBy,
+  Timestamp,
+  Title,
+  Version,
+} from './common';
 import { endpoint } from './endpoint';
 
 const Org = z.strictObject({ org: Slug });
@@ -239,28 +252,42 @@ const inOrder = (task: { startsOn?: string | undefined; endsOn?: string | undefi
   !task.startsOn || !task.endsOn || task.startsOn <= task.endsOn;
 export const wrongOrder = 'The end date must not be before the start date.';
 
+/** Equal ones follow by end date. Upwards, a priority starts at the lowest. */
+export const TaskSort = sortedBy('endsOn', 'priority', 'owner', 'title');
+export type TaskSort = z.infer<typeof TaskSort>;
+
+const taskFilters = {
+  project: Slug.optional(),
+  /** A member's id, or "me". */
+  owner: z.union([z.literal('me'), Id]).optional(),
+  status: TaskStatus.optional(),
+  /** true leaves out tasks that are done, and those of projects that have ended. */
+  unfinished: z.stringbool().optional(),
+  priority: Priority.optional(),
+  late: z.stringbool().optional(),
+  /** Unfinished and not late, but ending within `dueSoonDays`. */
+  dueSoon: z.stringbool().optional(),
+  /** Part of the title. */
+  search: longText(120).optional(),
+  sort: TaskSort.default('endsOn'),
+};
+
 export const tasks = {
-  /** Ordered by end date. Only tasks of projects the person can see. */
+  /** Only tasks of projects the person can see. */
   list: endpoint({
     method: 'GET',
     path: '/orgs/:org/tasks',
     params: Org,
-    query: z.strictObject({
-      project: Slug.optional(),
-      /** A member's id, or "me". */
-      owner: z.union([z.literal('me'), Id]).optional(),
-      status: TaskStatus.optional(),
-      /** true leaves out tasks that are done, and those of projects that have ended. */
-      unfinished: z.stringbool().optional(),
-      priority: Priority.optional(),
-      late: z.stringbool().optional(),
-      /** Unfinished and not late, but ending within `dueSoonDays`. */
-      dueSoon: z.stringbool().optional(),
-      /** Part of the title. */
-      search: longText(120).optional(),
-      ...Paging,
-    }),
+    query: z.strictObject({ ...taskFilters, ...PagingByName }),
     response: z.strictObject({ tasks: z.array(Task), next: Next }),
+  }),
+  /** The same tasks as a file. */
+  export: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/tasks/export',
+    params: Org,
+    query: z.strictObject(taskFilters),
+    file: 'csv',
   }),
   create: endpoint({
     method: 'POST',

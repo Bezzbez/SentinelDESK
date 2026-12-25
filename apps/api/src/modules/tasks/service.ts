@@ -14,7 +14,6 @@ import { fromDay, toDay, todayIn } from '../../core/dates';
 import { conflict, invalid, notAllowed, stale } from '../../core/errors';
 import { toPage } from '../../core/paging';
 import { can } from '../../core/permissions';
-import { placeOf, toPlace } from '../../core/place';
 import {
   type Caller,
   type Context,
@@ -89,9 +88,10 @@ async function presentDetails(c: Context, row: TaskRow): Promise<TaskDetails> {
 /** `unfinished`, `late` and `dueSoon` only narrow the list when they are true. */
 export async function listTasks(
   c: Context,
-  { cursor, limit, owner, ...filters }: QueryOf<typeof tasks.list>,
+  { cursor, limit, sort, owner, ...filters }: QueryOf<typeof tasks.list>,
 ): Promise<ResponseOf<typeof tasks.list>> {
-  const after = toPlace(cursor);
+  const order = repo.taskOrder(sort);
+  const place = order.toPlace(cursor);
   const caller = await currentCaller(c);
   const now = await today(c);
   const rows = await repo.listTasks(
@@ -103,10 +103,11 @@ export async function listTasks(
       ownerId: owner === 'me' ? caller.id : owner,
     },
     now,
-    after,
     limit + 1,
+    order,
+    place,
   );
-  const { page, next } = toPage(rows, limit, (task) => placeOf(task.endsOn, task.id));
+  const { page, next } = toPage(rows, limit, order.placeOf);
   return { tasks: await presentTasks(c, page, now), next };
 }
 
@@ -221,7 +222,7 @@ export async function updateTask(
   return presentDetails(c, after);
 }
 
-const statusNames: Record<TaskStatus, string> = {
+export const statusNames: Record<TaskStatus, string> = {
   todo: 'To do',
   in_progress: 'In progress',
   in_review: 'In review',

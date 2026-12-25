@@ -19,6 +19,12 @@ export type TenantDb = Transaction;
 export type AccountTrailDb = Pick<Transaction, 'securityEvent' | '$queryRaw' | '$executeRaw'>;
 
 const options = { maxWait: 5_000, timeout: 10_000 };
+/** Less than the 30 seconds that the web app waits for an answer. */
+const snapshot = {
+  ...options,
+  timeout: 25_000,
+  isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+};
 
 /** The events that each open transaction still has to seal. */
 const unsealed = new WeakMap<object, { audit: string[]; security: string[] }>();
@@ -76,6 +82,7 @@ export function createDatabase(url: string, { secretKey, onBrokenChain = () => {
   async function transaction<T>(
     setting: [name: string, value: string] | null,
     run: (db: Transaction) => Promise<T>,
+    how: typeof options = options,
   ): Promise<T> {
     const organizationId = setting?.[0] === 'app.org_id' ? setting[1] : null;
     const sealed: { chain: ChainOf; number: number; broken: boolean }[] = [];
@@ -96,7 +103,7 @@ export function createDatabase(url: string, { secretKey, onBrokenChain = () => {
       }
       unsealed.delete(db);
       return answer;
-    }, options);
+    }, how);
     // Only what was really saved counts.
     for (const { chain, number, broken } of sealed) {
       reached.set(chain, broken ? number : Math.max(number, reached.get(chain) ?? 0));
@@ -111,6 +118,16 @@ export function createDatabase(url: string, { secretKey, onBrokenChain = () => {
     /** Sees and changes rows of this organization only. */
     forOrganization: <T>(organizationId: string, run: (db: TenantDb) => Promise<T>) =>
       transaction(['app.org_id', organizationId], run),
+    /** For many pages of one list: all of it is from the same moment, and nothing can change. */
+    snapshotOf: <T>(organizationId: string, run: (db: TenantDb) => Promise<T>) =>
+      transaction(
+        ['app.org_id', organizationId],
+        async (db) => {
+          await db.$executeRaw`set transaction read only`;
+          return run(db);
+        },
+        snapshot,
+      ),
     /** Reads this person's own memberships and organizations. */
     forUser: <T>(
       userId: string,

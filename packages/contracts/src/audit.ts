@@ -33,6 +33,22 @@ export const AuditEvent = HistoryEvent.extend({
 });
 export type AuditEvent = z.infer<typeof AuditEvent>;
 
+const filters = {
+  /** A member's id, or "me". */
+  actor: z.union([z.literal('me'), Id]).optional(),
+  kind: RecordKind.optional(),
+  /** The project and the tasks in it. */
+  project: Slug.optional(),
+  /** One record. */
+  record: Id.optional(),
+  /** Whole days in the organization's time zone. Both are included. */
+  from: Day.optional(),
+  to: Day.optional(),
+};
+const inOrder = ({ from, to }: { from?: string | undefined; to?: string | undefined }) =>
+  !from || !to || from <= to;
+const wrongOrder = { path: ['to'], message: 'The last day must not be before the first day.' };
+
 export const audit = {
   /**
    * Newest first. Admins see everything, managers the events of the projects they can see, and
@@ -42,24 +58,15 @@ export const audit = {
     method: 'GET',
     path: '/orgs/:org/audit',
     params: z.strictObject({ org: Slug }),
-    query: z
-      .strictObject({
-        /** A member's id, or "me". */
-        actor: z.union([z.literal('me'), Id]).optional(),
-        kind: RecordKind.optional(),
-        /** The project and the tasks in it. */
-        project: Slug.optional(),
-        /** One record. */
-        record: Id.optional(),
-        /** Whole days in the organization's time zone. Both are included. */
-        from: Day.optional(),
-        to: Day.optional(),
-        ...Paging,
-      })
-      .refine(({ from, to }) => !from || !to || from <= to, {
-        path: ['to'],
-        message: 'The last day must not be before the first day.',
-      }),
+    query: z.strictObject({ ...filters, ...Paging }).refine(inOrder, wrongOrder),
     response: z.strictObject({ events: z.array(AuditEvent), next: Next }),
+  }),
+  /** The same events as a file, for admins. That it was made is an event too. */
+  export: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/audit/export',
+    params: z.strictObject({ org: Slug }),
+    query: z.strictObject(filters).refine(inOrder, wrongOrder),
+    file: 'csv',
   }),
 };

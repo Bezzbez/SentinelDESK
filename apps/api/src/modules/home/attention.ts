@@ -73,7 +73,7 @@ export async function findAttention(
     total += await findings.countFindings(c.tenant, organizationId, caller, filters);
     found.set(why, await findings.listFindings(c.tenant, organizationId, caller, filters, most));
   }
-  const tasks = await listTasks(c.tenant, organizationId, visible, lateFilters, now, null, most);
+  const tasks = await listTasks(c.tenant, organizationId, visible, lateFilters, now, most);
   const worst = await c.tenant.finding.findMany({
     where: {
       organizationId,

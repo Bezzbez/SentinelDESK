@@ -19,5 +19,5 @@ export const notFound = () => new AppError(404, 'NOT_FOUND', "We couldn't find t
 export const conflict = (code: string, message: string) => new AppError(409, code, message);
 export const stale = () =>
   conflict('CHANGED_MEANWHILE', 'Someone changed this meanwhile. Reload and try again.');
-export const tooMany = () =>
-  new AppError(429, 'TOO_MANY', 'Too many attempts. Wait a while and try again.');
+export const tooMany = (message = 'Too many attempts. Wait a while and try again.') =>
+  new AppError(429, 'TOO_MANY', message);

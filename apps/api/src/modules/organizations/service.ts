@@ -8,9 +8,10 @@ import type {
   Role,
 } from '@sentineldesk/contracts';
 import { conflict, notAllowed, notFound, stale } from '../../core/errors';
-import { toPage } from '../../core/paging';
+import { directionOf } from '../../core/order';
+import { fromCursor, toPage } from '../../core/paging';
 import { can, type Permission } from '../../core/permissions';
-import { namePlaceOf, toNamePlace } from '../../core/place';
+import { readDate, readId } from '../../core/place';
 import type { InOrganization } from '../../core/route';
 import { endSessions } from '../../core/sessions';
 import * as repo from './repository';
@@ -88,26 +89,62 @@ const presentMember = (member: MemberRow, lastSeenAt: Date | null | undefined): 
 
 export async function listMembers(
   c: OrganizationContext,
-  { cursor, limit, ...filters }: QueryOf<typeof organizations.members>,
+  { sort, ...query }: QueryOf<typeof organizations.members>,
 ): Promise<ResponseOf<typeof organizations.members>> {
   const details = can(c.membership.role, 'member.details');
+  if (sort === 'lastSeen' || sort === '-lastSeen') {
+    if (!details) throw notAllowed("Your role doesn't show when people last signed in.");
+    return listBySeen(c, sort, query);
+  }
+  const { cursor, limit, ...filters } = query;
+  const order = repo.memberOrder(sort);
   const rows = await repo.listMembers(
     c.tenant,
     c.organization.id,
     { ...filters, details },
     limit + 1,
-    toNamePlace(cursor),
+    order,
+    order.toPlace(cursor),
   );
-  const { page, next } = toPage(rows, limit, ({ id, user }) =>
-    namePlaceOf({ name: user.name, id }),
-  );
+  const { page, next } = toPage(rows, limit, order.placeOf);
   if (!details)
     return { members: page.map(({ id, user, role }) => ({ id, name: user.name, role })), next };
+  return { members: await presentMembers(c, page), next };
+}
+
+async function presentMembers(c: OrganizationContext, rows: MemberRow[]): Promise<Member[]> {
   const seen = await repo.lastSeen(
     c.tenant,
-    page.map((row) => row.userId),
+    rows.map((row) => row.userId),
   );
-  return { members: page.map((row) => presentMember(row, seen.get(row.userId))), next };
+  return rows.map((row) => presentMember(row, seen.get(row.userId)));
+}
+
+async function listBySeen(
+  c: OrganizationContext,
+  sort: 'lastSeen' | '-lastSeen',
+  { cursor, limit, ...filters }: Omit<QueryOf<typeof organizations.members>, 'sort'>,
+): Promise<ResponseOf<typeof organizations.members>> {
+  const place = fromCursor(cursor, 3);
+  const rows = await repo.listMembersBySeen(
+    c.tenant,
+    c.organization.id,
+    { ...filters, details: true },
+    limit + 1,
+    directionOf(sort)[1],
+    place && {
+      seen: place[0] ? readDate(place[0]) : null,
+      name: place[1]!,
+      id: readId(place[2]!),
+    },
+  );
+  const members = await presentMembers(c, rows);
+  const { page, next } = toPage(members, limit, ({ id, name, lastSeenAt }) => [
+    lastSeenAt ?? '',
+    name,
+    id,
+  ]);
+  return { members: page, next };
 }
 
 async function withLastSeen(c: OrganizationContext, member: MemberRow): Promise<Member> {

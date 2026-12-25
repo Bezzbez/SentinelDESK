@@ -1,6 +1,7 @@
 import {
   type Assessment,
   type AssessmentDetails,
+  type AssessmentSort,
   type assessments,
   type BodyOf,
   nextAssessmentStatuses,
@@ -11,9 +12,9 @@ import {
 import type { Prisma } from '@sentineldesk/database';
 import { fromDay, toDay } from '../../core/dates';
 import { conflict, invalid, notAllowed, notFound, stale } from '../../core/errors';
+import { byDate, byId, byText, type Column, directionOf, orderOf } from '../../core/order';
 import { toPage } from '../../core/paging';
 import { can, type Permission } from '../../core/permissions';
-import { placeOf, toPlace } from '../../core/place';
 import { type Caller, type Context, currentCaller, holdAccess } from '../projects/access';
 import { withEverything } from '../findings/repository';
 import { presentRecords } from '../findings/present';
@@ -126,28 +127,57 @@ const reread = async (c: Context, caller: Caller, id: string) =>
     }),
   );
 
+type InOrder = Pick<Row, 'id' | 'name' | 'startsOn'>;
+type AssessmentColumn = Column<
+  InOrder,
+  Prisma.AssessmentWhereInput,
+  Prisma.AssessmentOrderByWithRelationInput
+>;
+const columns: Record<'startsOn' | 'name' | 'id', AssessmentColumn> = {
+  startsOn: byDate(
+    (row) => row.startsOn,
+    (is) => ({ startsOn: is }),
+    (startsOn) => ({ startsOn }),
+  ),
+  name: byText(
+    (row) => row.name,
+    (is) => ({ name: is }),
+    (name) => ({ name }),
+  ),
+  id: byId(
+    (row) => row.id,
+    (is) => ({ id: is }),
+    (id) => ({ id }),
+  ),
+};
+/** Of equal ones, the latest come first. */
+function orderBy(sort: AssessmentSort) {
+  const [key, direction] = directionOf(sort);
+  return orderOf<InOrder, Prisma.AssessmentWhereInput, Prisma.AssessmentOrderByWithRelationInput>([
+    [columns[key], direction],
+    ...(key === 'startsOn' ? [] : ([[columns.startsOn, 'desc']] as [AssessmentColumn, 'desc'][])),
+    [columns.id, 'desc'],
+  ]);
+}
+
 export async function listAssessments(
   c: Context,
-  { status, cursor, limit }: QueryOf<typeof assessments.list>,
+  { status, sort, cursor, limit }: QueryOf<typeof assessments.list>,
 ): Promise<ResponseOf<typeof assessments.list>> {
-  const after = toPlace(cursor);
+  const order = orderBy(sort);
+  const place = order.toPlace(cursor);
   const caller = await currentCaller(c);
   const rows = await c.tenant.assessment.findMany({
     where: {
       organizationId: c.organization.id,
       status,
-      AND: [
-        assessmentsVisibleTo(caller),
-        after
-          ? { startsOn: { lte: after.date }, NOT: { startsOn: after.date, id: { gte: after.id } } }
-          : {},
-      ],
+      AND: [assessmentsVisibleTo(caller), order.after(place)],
     },
     include: withSystems,
-    orderBy: [{ startsOn: 'desc' }, { id: 'desc' }],
+    orderBy: order.orderBy,
     take: limit + 1,
   });
-  const { page, next } = toPage(rows, limit, (row) => placeOf(row.startsOn, row.id));
+  const { page, next } = toPage(rows, limit, order.placeOf);
   return { assessments: await present(c, page), next };
 }
 

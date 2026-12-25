@@ -1,6 +1,7 @@
-import { dueSoonDays, type Priority, type TaskStatus } from '@sentineldesk/contracts';
+import { dueSoonDays, Priority, type TaskSort, type TaskStatus } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { addDays, fromDay } from '../../core/dates';
+import { byDate, byId, byRank, byText, type Column, directionOf, orderOf } from '../../core/order';
 import type { Place } from '../../core/place';
 import { canSeeProject } from '../projects/access';
 import { person } from '../teams/people';
@@ -67,26 +68,64 @@ const matching = (
   };
 };
 
+type InOrder = Pick<Prisma.TaskGetPayload<object>, 'id' | 'title' | 'priority' | 'endsOn'> & {
+  owner: { user: { name: string } };
+};
+type TaskColumn = Column<InOrder, Prisma.TaskWhereInput, Prisma.TaskOrderByWithRelationInput>;
+const columns: Record<'endsOn' | 'priority' | 'owner' | 'title' | 'id', TaskColumn> = {
+  endsOn: byDate(
+    (task) => task.endsOn,
+    (is) => ({ endsOn: is }),
+    (endsOn) => ({ endsOn }),
+  ),
+  priority: byRank(
+    Priority.options,
+    (task) => task.priority,
+    (is) => ({ priority: is }),
+    (priority) => ({ priority }),
+  ),
+  // The name that is shown next to the task, so its place says nothing that the row does not.
+  owner: byText(
+    ({ owner }) => owner.user.name,
+    (is) => ({ owner: { user: { name: is } } }),
+    (name) => ({ owner: { user: { name } } }),
+  ),
+  title: byText(
+    (task) => task.title,
+    (is) => ({ title: is }),
+    (title) => ({ title }),
+  ),
+  id: byId(
+    (task) => task.id,
+    (is) => ({ id: is }),
+    (id) => ({ id }),
+  ),
+};
+
+/** Of equal ones, those that end first come first. */
+export function taskOrder(sort: TaskSort) {
+  const [key, direction] = directionOf(sort);
+  return orderOf<InOrder, Prisma.TaskWhereInput, Prisma.TaskOrderByWithRelationInput>([
+    [columns[key], direction],
+    ...(key === 'endsOn' ? [] : ([[columns.endsOn, 'asc']] as [TaskColumn, 'asc'][])),
+    [columns.id, 'asc'],
+  ]);
+}
+
 export const listTasks = (
   db: TenantDb,
   organizationId: string,
   visible: Prisma.ProjectWhereInput,
   filters: TaskFilters,
   today: string,
-  after: Place | null,
   take: number,
+  order = taskOrder('endsOn'),
+  place: string[] | null = null,
 ) =>
   db.task.findMany({
-    where: {
-      AND: [
-        matching(organizationId, visible, filters, today),
-        after
-          ? { endsOn: { gte: after.date }, NOT: { endsOn: after.date, id: { lte: after.id } } }
-          : {},
-      ],
-    },
+    where: { AND: [matching(organizationId, visible, filters, today), order.after(place)] },
     include: withPeople,
-    orderBy: [{ endsOn: 'asc' }, { id: 'asc' }],
+    orderBy: order.orderBy,
     take,
   });
 
