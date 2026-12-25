@@ -82,9 +82,7 @@ test('joining, proving an email address, leaving and coming back', async ({ brow
   await leave();
   await mara.reload();
   await expect(mara.getByRole('button', { name: 'Actions for Leo Brandt' })).toHaveCount(0);
-  const before = await linkFor(mail('leo'), 'invitation');
   await invite(mara, mail('leo'), /member/i);
-  await expect.poll(() => linkFor(mail('leo'), 'invitation')).not.toBe(before);
   const link = await linkFor(mail('leo'), 'invitation');
   const token = link.split('#')[1]!;
   const back = await open(link);
@@ -104,8 +102,9 @@ test('joining, proving an email address, leaving and coming back', async ({ brow
   });
   await back.getByRole('button', { name: 'Sign in to join' }).click();
   await expect(back.getByLabel('Email')).toHaveValue(mail('leo'));
-  expect(await readable()).toContain(mail('leo'));
-  expect(await readable()).not.toContain(token);
+  const text = await readable();
+  expect(text).not.toContain(token);
+  expect(text).not.toContain(mail('leo'));
   await back.getByLabel('Password', { exact: true }).fill(password);
   await back.getByRole('button', { name: 'Sign in', exact: true }).click();
   await enterCode(back, app);

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { forgetInvitation, noteInvitation } from '@/lib/kept-invitation';
 import { failure, empty, json, renderPage } from '@/test/render';
 import { ConfirmEmail } from './confirm-email';
 import { InvitationPage } from './invitation';
@@ -220,8 +221,14 @@ test('invitation: someone signed out keeps it only for the sign-in, then joins',
   fireEvent.click(await screen.findByRole('button', { name: 'Sign in to join' }));
   // Only a note stays where a script could read it. The invitation is in the API's cookie.
   expect(window.sessionStorage.length).toBe(1);
-  expect(JSON.stringify(window.sessionStorage)).toContain('leo@halden.example');
-  expect(JSON.stringify(window.sessionStorage)).not.toContain(token);
+  expect(JSON.stringify(window.sessionStorage)).toMatch(/^\{"sentineldesk.invitation":"\d+"\}$/);
+  cleanup();
+
+  const signIn = renderPage(<SignIn />, { 'POST /auth/invitation': invitation(true) });
+  const email = await screen.findByDisplayValue('leo@halden.example');
+  expect(email).toBe(screen.getByLabelText('Email'));
+  expect(document.activeElement).toBe(screen.getByLabelText('Password'));
+  expect(signIn.requests).toEqual([{ route: 'POST /auth/invitation', body: {} }]);
   cleanup();
 
   const { requests } = renderPage(<InvitationPage />, {
@@ -247,6 +254,22 @@ test('invitation: someone signed in as the invited person joins with the link it
   fireEvent.click(await screen.findByRole('button', { name: 'Join Halden Systems' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/o/halden'));
   expect(requests.at(-1)?.body).toEqual({ token });
+});
+
+test('sign in: an invitation never replaces what someone typed, and its loss is no problem', async () => {
+  noteInvitation();
+  renderPage(<SignIn />, { 'POST /auth/invitation': invitation(true) });
+  type('Email', 'priya@halden.example');
+  await new Promise((done) => setTimeout(done, 50));
+  expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('priya@halden.example');
+  cleanup();
+
+  const gone = failure(404, 'INVITATION_NOT_KEPT', 'Open the link again.');
+  const { leave } = renderPage(<SignIn />, { 'POST /auth/invitation': gone });
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Email')));
+  expect(screen.queryByText('Open the link again.')).toBeNull();
+  expect(leave).not.toHaveBeenCalled();
+  forgetInvitation();
 });
 
 test('invitation: switching accounts keeps it, and only then', async () => {

@@ -66,6 +66,7 @@ services:
       DATABASE_URL: postgresql://sentinel_app:${DB_APP_PASSWORD}@127.0.0.1:${DB_PORT:-5432}/sentineldesk
       WEB_ORIGIN: ${WEB_ORIGIN:?Run deploy/init.sh first}
       SECRET_KEY: ${SECRET_KEY:?Run deploy/init.sh first}
+      OLD_SECRET_KEYS: ${OLD_SECRET_KEYS:-}
       SMTP_URL: ${SMTP_URL:?Fill in SMTP_URL in deploy/.env}
       MAIL_FROM: ${MAIL_FROM:?Fill in MAIL_FROM in deploy/.env}
     tmpfs: [/tmp]

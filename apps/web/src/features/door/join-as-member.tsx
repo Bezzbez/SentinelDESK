@@ -37,7 +37,7 @@ export function JoinAsMember({ link, invitation: { email, organization } }: Prop
       <p>You already have an account. Sign in, and you will come back here to join.</p>
       <Button
         onClick={() => {
-          noteInvitation(email);
+          noteInvitation();
           router.push(next);
         }}
       >
@@ -77,7 +77,7 @@ interface SwitchProps {
 }
 
 function SwitchAccount({ signedInAs, email }: SwitchProps) {
-  const signOut = useSignOut(email);
+  const signOut = useSignOut({ switching: true });
   return (
     <div className="grid gap-4">
       <p>

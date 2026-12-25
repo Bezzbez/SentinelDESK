@@ -8,7 +8,8 @@ import { PageTitle } from '@/components/page-title';
 import { Field, Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
-import { notedInvitation } from '@/lib/kept-invitation';
+import { invitationWaits } from '@/lib/kept-invitation';
+import { call } from '@/lib/api';
 import { stagePath } from '@/lib/paths';
 import { requestSignIn } from '@/lib/sign-in-request';
 import { useApiForm } from '@/lib/use-api-form';
@@ -44,9 +45,21 @@ export function SignIn({ from }: { from?: CameFrom }) {
   });
 
   useEffect(() => {
-    const invited = notedInvitation();
-    if (invited) form.setValue('email', invited.email);
-    form.setFocus(invited ? 'password' : 'email');
+    if (!invitationWaits()) return form.setFocus('email');
+    let left = false;
+    // The API tells whom the invitation in the cookie is for.
+    const fill = (email?: string) => {
+      if (left || form.formState.isSubmitting || form.getValues('email')) return;
+      if (email) form.setValue('email', email);
+      // Nobody who is typing already is moved.
+      const free = document.activeElement === document.body;
+      if (free) form.setFocus(email ? 'password' : 'email');
+    };
+    call(auth.openInvitation, { body: {} }).then(
+      ({ email }) => fill(email),
+      () => fill(),
+    );
+    return () => void (left = true);
   }, [form]);
 
   return (

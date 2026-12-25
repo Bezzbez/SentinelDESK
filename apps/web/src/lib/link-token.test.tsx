@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   forgetInvitation,
   inCookie,
-  notedInvitation,
+  invitationWaits,
   noteInvitation,
   takeNote,
 } from './kept-invitation';
@@ -53,8 +53,8 @@ test('no token gives null', () => {
 });
 
 test('a noted invitation is given back once and then gone', () => {
-  noteInvitation('leo@halden.example');
-  expect(notedInvitation()).toMatchObject({ email: 'leo@halden.example' });
+  noteInvitation();
+  expect(invitationWaits()).toBe(true);
   expect(takeNote()).toBe(inCookie);
   expect(takeNote()).toBeNull();
   expect(window.sessionStorage.length).toBe(0);
@@ -62,15 +62,15 @@ test('a noted invitation is given back once and then gone', () => {
 
 test('a noted invitation is forgotten after 15 minutes', () => {
   vi.useFakeTimers();
-  noteInvitation('leo@halden.example');
+  noteInvitation();
   vi.advanceTimersByTime(15 * 60_000 + 1);
-  expect(notedInvitation()).toBeNull();
+  expect(invitationWaits()).toBe(false);
   expect(window.sessionStorage.length).toBe(0);
 });
 
 test('a note from an older version, with a token in it, is removed', () => {
   const old = { token, email: 'leo@halden.example', until: Date.now() + 60_000 };
   window.sessionStorage.setItem('sentineldesk.invitation', JSON.stringify(old));
-  expect(notedInvitation()).toBeNull();
+  expect(invitationWaits()).toBe(false);
   expect(window.sessionStorage.length).toBe(0);
 });

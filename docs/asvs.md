@@ -6,10 +6,10 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 
 | Result | Requirements |
 |---|---|
-| Passed | 149 |
-| Partly | 9 |
-| Not passed | 6 |
-| Not checked | 3 |
+| Passed | 153 |
+| Partly | 8 |
+| Not passed | 4 |
+| Not checked | 2 |
 | Not applicable | 86 |
 
 "Partly" and "Not passed" both mean that the requirement is not met.
@@ -20,19 +20,15 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 |---|---|---|
 | V4.2.1 | Not checked | Request smuggling was not tried. For the Burp Suite test |
 | V6.5.5 | Not passed | A code from an authenticator app is accepted one step early or late, so up to 90 seconds instead of 30 (D22). Each code still works once. Links from emails last 10 minutes |
-| V11.1.1 | Partly | `security-records.md`, "Keys", says who has each key and what to do after a leak. It follows no standard, and `SECRET_KEY` cannot be replaced smoothly |
-| V11.2.2 | Not passed | `SECRET_KEY` cannot be replaced without setting up every authenticator app again |
+| V11.2.2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. Another algorithm for secrets or password hashes needs a new release, and older password hashes are not renewed by themselves |
 | V12.2.2 | Not passed | The trial used a certificate of its own. A public one needs a domain name. Caddy then gets it by itself |
 | V12.3.3 | Partly | Caddy, the web app and the API talk without TLS, but only inside one server on 127.0.0.1 |
 | V13.2.1 | Partly | The API has its own database user, but with a password that does not change by itself. The web app does not identify itself to the API, which trusts only the person's session |
 | V13.2.4 | Partly | The app itself connects only to the addresses in its settings. The firewall of the server must enforce it, which depends on the hosting (`deployment.md`) |
 | V13.2.5 | Partly | The app itself connects only to the addresses in its settings. The firewall of the server must enforce it, which depends on the hosting (`deployment.md`) |
 | V13.3.1 | Not passed | Secrets are in a file on the server. A vault depends on the hosting |
-| V14.2.4 | Partly | Encryption, access and logging are as documented. How long security events are kept is not decided yet |
 | V14.3.1 | Partly | Signing out clears the data in every tab. When a session ends while someone is typing, the page stays behind a dialog so that the text is not lost (D71) |
-| V14.3.3 | Not passed | The token of an invitation stays in `sessionStorage` for up to 15 minutes, until it is used, so that someone can sign in first |
 | V15.2.1 | Partly | `pnpm audit` found no known hole on 25 December 2026. The system files inside the images were not scanned |
-| V15.3.6 | Not checked | The code was not searched for this systematically |
 | V16.2.2 | Not checked | All times are in UTC. Whether the clock is synchronized depends on the server (`deployment.md`) |
 | V16.4.2 | Partly | Audit and security events are sealed, and the API cannot change them. The output of the containers is an ordinary file on the server |
 | V16.4.3 | Not passed | Logs stay on the server until a logging driver sends them away, which depends on the hosting |
@@ -211,10 +207,10 @@ Not applicable, no OAuth or OpenID Connect: V10.1.1, V10.1.2, V10.2.1, V10.2.2, 
 
 | Requirement | Level | Result | Evidence |
 |---|---|---|---|
-| V11.1.1 | 2 | Partly | `security-records.md`, "Keys", says who has each key and what to do after a leak. It follows no standard, and `SECRET_KEY` cannot be replaced smoothly |
+| V11.1.1 | 2 | Passed | `security-records.md`, "Keys": who has each key, and its life from making to destruction after NIST SP 800-57 |
 | V11.1.2 | 2 | Passed | `security-records.md`, "Keys" |
 | V11.2.1 | 2 | Passed | Read: `node:crypto`, `@node-rs/argon2` and `otpauth`; nothing home-made |
-| V11.2.2 | 2 | Not passed | `SECRET_KEY` cannot be replaced without setting up every authenticator app again |
+| V11.2.2 | 2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. Another algorithm for secrets or password hashes needs a new release, and older password hashes are not renewed by themselves |
 | V11.2.3 | 2 | Passed | Read: AES-256-GCM with a random nonce, tied to one person (`core/crypto.ts`) |
 | V11.3.1 | 1 | Passed | Read: AES-256-GCM with a random nonce, tied to one person (`core/crypto.ts`) |
 | V11.3.2 | 1 | Passed | Read: AES-256-GCM with a random nonce, tied to one person (`core/crypto.ts`) |
@@ -273,10 +269,10 @@ Not applicable, no TLS between internal services: V12.3.4.
 | V14.2.1 | 1 | Passed | Test: `password-reset.test.ts`, "emails a link with the token after the #"; `link-token.test.tsx` |
 | V14.2.2 | 2 | Passed | Seen in the server setup on 25 December 2026: `no-store` on pages and the API |
 | V14.2.3 | 2 | Passed | Read: nothing is loaded from or sent to another site |
-| V14.2.4 | 2 | Partly | Encryption, access and logging are as documented. How long security events are kept is not decided yet |
+| V14.2.4 | 2 | Passed | Encryption, access, logging and how long each kind is kept are as documented (`security-records.md`). Test: `remove-old.test.ts` |
 | V14.3.1 | 1 | Partly | Signing out clears the data in every tab. When a session ends while someone is typing, the page stays behind a dialog so that the text is not lost (D71) |
 | V14.3.2 | 2 | Passed | Seen in the server setup on 25 December 2026: `no-store` on pages and the API |
-| V14.3.3 | 2 | Not passed | The token of an invitation stays in `sessionStorage` for up to 15 minutes, until it is used, so that someone can sign in first |
+| V14.3.3 | 2 | Passed | Test: `door.test.tsx` and `e2e/people.spec.ts`: a waiting invitation is in an `HttpOnly` cookie for 30 minutes, which works only together with a session of the invited person. The tab keeps the wanted page and a note with a time |
 
 
 ## V15 Secure coding and architecture
@@ -293,7 +289,7 @@ Not applicable, no TLS between internal services: V12.3.4.
 | V15.3.3 | 2 | Passed | Test: "refuses fields it does not know" |
 | V15.3.4 | 2 | Passed | Seen in the server setup on 25 December 2026: made-up `X-Forwarded-For` and `X-Real-IP` were ignored, and the real address was saved. Test: `web/src/server.test.ts`; `e2e/journey.spec.ts` |
 | V15.3.5 | 2 | Passed | Read: TypeScript strict and Zod at the border |
-| V15.3.6 | 2 | Not checked | The code was not searched for this systematically |
+| V15.3.6 | 2 | Passed | Read: every object with names from outside in the API, the contracts, the database package and the web app. Test: `pollution.test.ts`, `use-api-form.test.tsx`, `tasks.test.tsx`, "names that every object has" |
 | V15.3.7 | 2 | Passed | Read: a repeated parameter becomes a list, which the contracts refuse |
 
 Not applicable, the API calls no web address: V15.3.2.

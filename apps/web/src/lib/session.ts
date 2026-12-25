@@ -29,15 +29,15 @@ export function homeFor({ stage, user, organizations }: Me): string | null {
 
 const channelName = 'sentineldesk.session';
 
-/** `invited`: they switch to the account that the invitation in this browser is for. */
-export function useSignOut(invited?: string) {
+/** `switching`: to the account that the invitation in this browser is for. */
+export function useSignOut({ switching = false } = {}) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => call(auth.signOut, { body: { keepInvitation: invited !== undefined } }),
+    mutationFn: () => call(auth.signOut, { body: { keepInvitation: switching } }),
     onSuccess: () => {
       client.clear();
       forgetInvitation();
-      if (invited !== undefined) noteInvitation(invited);
+      if (switching) noteInvitation();
       forgetPlace();
       const channel = new BroadcastChannel(channelName);
       channel.postMessage('signed-out');
