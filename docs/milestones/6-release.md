@@ -47,7 +47,7 @@ Q4 is answered.
 | Done when | State |
 |---|---|
 | Gaps of part A have tests and left the lists | Yes. What remains is in `threat-model.md`, "Known limits" |
-| No critical or high security finding is open | None known. The security review of part A was done by the assistant that also built it; the owner's Burp Suite test is still to come |
+| No critical or high security finding is open | None known. A ZAP scan found nothing real (`threat-model.md`). The security review of part A was done by the assistant that also built it; the owner's Burp Suite test is still to come |
 | Tests pass, and a clean clone builds | Yes, also as images (`deployment.md`) |
 | A backup was restored | Yes, next to the database in use and in its place. A damaged backup is refused |
 | No secrets or inspiration images in Git | Yes, checked with gitleaks over the whole history |

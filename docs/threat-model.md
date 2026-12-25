@@ -88,3 +88,13 @@ M = milestone where the test must pass.
 
 ## Testing boundaries
 Security tests run only against local SentinelDesk. Automated scans use OWASP ZAP. Burp Suite testing is done by the project owner.
+
+### OWASP ZAP, 25 December 2026
+ZAP 2.17.1 against the server setup of `deployment.md` on a developer's computer, signed in as the admin of the sample organization. For the scan alone the request limits were switched off, because they had stopped most of a first try.
+
+- About 4,200 requests reached 17 routes of the API, 5 of them routes that change data, besides the pages. No answer was a server error, and the audit trail was whole afterwards.
+- **"Path Traversal" (high, low confidence):** false. It created a team with the name "teams". The API opens no file for a request.
+- **"Absence of Anti-CSRF Tokens" (medium, low confidence):** false. Changes need the app's own origin, its own header and JSON (`architecture.md`, "CSRF").
+- The other four were remarks without a risk.
+
+Not covered: routes with an id in the address, and mistakes in the rules about who may do what. The tests cover those, and Burp Suite should too.
