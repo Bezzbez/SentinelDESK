@@ -84,6 +84,7 @@ erDiagram
 - A task has a `done_at` exactly when its status is done.
 - A deleted comment has no text.
 - A closed finding has either a `closing_retest_id` or a `closing_closure_id` (D37 in `decisions.md`), never both. One that is not closed has neither. Both must belong to the same finding and its present cycle, and the retest must have passed.
+- When a finding was opened and closed is not stored a second time. Opened: `finding.created_at`, and for a later cycle the first `finding_involvement.created_at` of that cycle, which is written in the step that reopens it. Closed: `at` of the closure, of the passed retest, or of the confirmation if a second person had to confirm.
 - A closure has a `duplicate_of_id` exactly when it is a duplicate, never its own finding, and a `review_on` exactly when it is an accepted risk.
 - A passed retest with `severity_at_test` of critical or high must have an `evidence_url`.
 - A retest of a critical finding closes it only with a `retest_confirmation` that says yes. Its author is neither in `finding_involvement` nor a tester of that finding in the same cycle. A finding with a `confirming_retest_id` has the status retest.

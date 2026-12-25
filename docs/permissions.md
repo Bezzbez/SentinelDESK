@@ -32,10 +32,14 @@ A person has one role in each organization and may differ between organizations.
 | Evidence, also the link of a retest | all | participant, owner, or linked to their project | participant or finding owner |
 | Report of an assessment | all | where they are a participant | none |
 | List of systems | all | all | none |
+| Search of every page | everything that the rows above allow | the same | the same, so no systems and no suspended people |
+| Findings opened and closed by week, open now, days to close | of all findings | of the findings they can see | of the findings they can see |
 | Audit trail | all | events of the projects, tasks, findings and assessments they can see | their own events |
 | Notifications | their own | their own | their own |
 
 Membership in a project comes from being added directly or through a team. Whoever becomes the lead is added directly in the same step.
+
+Searching for something hidden, also by its number, gives the same answer as for something that does not exist. People are found by name, never by email address.
 
 A finding connects an assessment and a project, and its reader may see only one of them. The name of the other is left out, on every page and in the history (D38). A project with a finding shows its number, title, severity, status, description and retest notes to all of its people.
 

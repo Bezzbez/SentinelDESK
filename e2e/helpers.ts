@@ -61,12 +61,15 @@ const onTestDatabase = (url: string) =>
  * All people of all tests share one network address, and together they open more invitations than
  * one address may. So each test starts its own count. The limit itself stays on.
  */
-async function forgetOpenedLinks() {
+const forgetOpenedLinks = () => changeDatabase("delete from rate_limit where key like 'tokenIp:%'");
+
+/** For what no page can do, such as moving something into the past. Runs as the tables' owner. */
+export async function changeDatabase(sql: string, values: unknown[] = []) {
   if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env');
   const { Client } = createRequire(resolve('apps/api/package.json'))('pg') as typeof import('pg');
-  const db = new Client({ connectionString: onTestDatabase(process.env.DATABASE_URL!) });
+  const db = new Client({ connectionString: onTestDatabase(process.env.DATABASE_OWNER_URL!) });
   await db.connect();
-  await db.query("delete from rate_limit where key like 'tokenIp:%'");
+  await db.query(sql, values);
   await db.end();
 }
 

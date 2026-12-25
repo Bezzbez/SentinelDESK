@@ -37,6 +37,12 @@ export const numbersQuery = (org: string) =>
     queryFn: () => call(findings.numbers, { params: { org } }),
   });
 
+export const trendQuery = (org: string) =>
+  queryOptions({
+    queryKey: [...inFindings(org), 'trend'],
+    queryFn: () => call(findings.trend, { params: { org } }),
+  });
+
 export const findingQuery = (org: string, number: number) =>
   queryOptions({
     queryKey: [...inFindings(org), 'one', number, 'details'],

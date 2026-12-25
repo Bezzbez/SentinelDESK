@@ -17,7 +17,7 @@ The project owner read the summary and asked to finish everything. Fixed after t
 |---|---|
 | BUG-01 to BUG-09 | Fixed. BUG-08: a second team with the same name is refused (D72). BUG-09: the tab shows the right title; the answer is still 200, because the API and not the web server knows whether a record exists |
 | DES-01 to DES-04, DES-06, DES-08 | Fixed |
-| DES-05 | Not done: a trend over time is a new feature |
+| DES-05 | Built: findings opened and closed by week in the command center |
 | DES-07 | Not done: which of the two wordmarks stays is the owner's choice |
 | ARC-01 to ARC-03 | Fixed. The accessibility lint rules wait until their package supports ESLint 10 |
 | ARC-04, ARC-05 | Not done: inner order and small duplicates, no effect for users |
@@ -27,6 +27,7 @@ The project owner read the summary and asked to finish everything. Fixed after t
 | SEC-01 | Kept as it was. The page after signing in is never taken from an address |
 | A11Y-01 to A11Y-04 | Fixed |
 | MIS-01 | Built: new email address and new authenticator app (D69) |
-| MIS-02 to MIS-04 | Not done: sorting, search everywhere and CSV are new features |
+| MIS-02, MIS-04 | Not done: sorting and CSV are new features |
+| MIS-03 | Built: one search on every page of an organization |
 
 The three reports still describe the state before these changes. Nobody has judged the new state again.

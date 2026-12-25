@@ -14,7 +14,7 @@ The visual target is `design/prototype`. This file wins where they differ.
 | `panel` | `#0d1626` | Panels and rows |
 | `navy` | `#111d32` | Raised areas |
 | `line` | `#22314d` | Dividers, decoration only |
-| `field` | `#5b7199` | Borders of inputs and checkboxes |
+| `field` | `#5b7199` | Borders of inputs and checkboxes, and the quiet bars of a chart |
 | `ink` | `#e8effa` | Main text |
 | `soft` | `#9db0cd` | Secondary text |
 | `blue` | `#38bdf8` | Actions, links, focus |
@@ -56,6 +56,12 @@ Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls
 Four columns: projects, tasks, findings, systems. Every open finding has its own row, at most 100 of them. Every entry has its glass icon, its name and one fact. Lines have the color of what they lead to. Choosing an entry lights everything it belongs to and names it above the map, with the way to its page. A dashed line and a calendar icon mean that the finding is due before its task ends. A grey task icon means that there is no task, or none the reader can see. A light moves along the lines of a finding that someone is fixing or testing. It has a pause button, and there is none with reduced motion.
 
 Where there is less than 768 px of room, the outline takes its place: projects, their tasks and their findings, in the same order. Wide screens have the same outline below the map, closed at first.
+
+## Search
+"Search" in the menu, Ctrl+K or Cmd+K, and "/" outside of fields open one dialog on every page of an organization. A finding's number comes first, then a few of each kind in groups, with severity and status in words. The field keeps the focus, the arrow keys choose, and Enter opens the first one if nothing else was chosen. Whoever writes by voice can switch the "/" key off in the dialog (WCAG 2.1.4). It hangs from the top, so it does not jump while its list grows and shrinks.
+
+## The weeks
+The command center has one small chart below the open findings: opened above the line in `field`, closed below it in `blue`, both on one scale. The two were checked for color blindness and for 3 to 1 against `panel`; blue and violet failed. Position and words say the same as the color. Pointing at a week names its numbers, and a table holds all of them. Below 4 weeks there is a sentence instead of a chart, and below 3 closed findings no number of days.
 
 ## On paper
 Reports are printed on white. `globals.css` gives the same color names darker values for print, and the menus and buttons disappear. Severity still shows its name.

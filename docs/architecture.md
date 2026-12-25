@@ -38,6 +38,10 @@ The API also says what the reader may do with a finding or an assessment (`may`)
 
 A change to another module's records goes through that module's service or through `src/modules/links`. Reading may use another module's repository or its access filter, so that every page counts and hides the same way. The parts of R1 to R10 that both tasks and findings need live in `src/modules/links`. The rules about one finding alone, such as asking for a reason, are in `src/modules/findings/service.ts`.
 
+`src/modules/search` answers `GET /orgs/:org/search?text=` for the search of every page. It has no filter of its own: each kind is read through the access filter and the search of its list. It returns a few of each kind and whether there are more, but never how many. Its number of queries does not grow with what is found: at most two more when there are tasks or people among it.
+
+`GET /orgs/:org/findings/trend` counts the findings opened and closed in each of the last 12 weeks, from Monday to Sunday in the organization's time zone. Weeks before the organization existed are left out. `data-model.md` says where the dates come from.
+
 ## Request path
 1. Assign a request id, set security headers, limit body size to 100 KB.
 2. Check rate limits.
@@ -121,13 +125,14 @@ State-changing requests must pass all of these: `Content-Type: application/json`
 | Problem reports of the pages | 20 per network per hour |
 | Requests open at once | 20 per signed-in person |
 | Invitations | 50 per organization per day |
+| Searches | 240 per person per minute, one for each pause in the typing |
 | Other changes | 120 per person per minute |
 | Reads | 600 per person per minute |
 
 Sign-in limits combine account and IP so that a stranger cannot lock someone out. An IPv6 address counts as its /64 network, because one home connection owns all of it. Someone who knows the password can pause the code step, but the owner gets an email and a new password ends the pause.
 
 ## Logging and errors
-- JSON logs with request id, person id, organization id, route, status and duration.
+- JSON logs with request id, person id, organization id, route, status and duration. The route is its pattern, so what someone searched for is never in them.
 - An allowlist decides what is logged. Bodies, cookies, tokens and evidence links are never on it. The history and the audit trail do not hold evidence either (D39).
 - Unexpected errors return a generic message and the request id.
 

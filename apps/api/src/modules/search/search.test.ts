@@ -229,7 +229,7 @@ describe('looking', () => {
     expect(lines).not.toContain('quiet-lantern');
   });
 
-  it('takes the same number of queries, whatever is typed and found', async () => {
+  it('takes a small number of queries that does not grow with what is found', async () => {
     const query = vi.spyOn(pg.Client.prototype, 'query');
     const count = async (text: string) => {
       query.mockClear();

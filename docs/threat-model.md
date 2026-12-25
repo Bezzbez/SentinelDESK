@@ -72,6 +72,7 @@ M = milestone where the test must pass.
 | T46 | The form for a new address tells who has an account, or sends mail to strangers | The same answer and no mail for a taken address; five requests an hour | `change-account.test.ts`, "is taken" and "five addresses" | V6.3.8, V2.4.1 | 6 |
 | T47 | Error reports of the pages carry private text, or flood the log | Only kind, page pattern and script place pass the contract; 20 an hour for each network | `problems.test.ts`; `e2e/care.spec.ts` | V16.2.5, V2.4.1 | 6 |
 | T48 | A link to sign in sends someone to another site afterwards | The wanted page is kept in the tab, not in the address, and only pages of the person's own organizations are opened | `kept-place.test.ts`; `e2e/care.spec.ts` | none | 6 |
+| T49 | The search or the weekly counts tell that something hidden exists, or the log keeps what someone looked for | The access filters of the lists, also for "there are more"; a hidden number answers like a missing one; the log holds the pattern of the route only | `search.test.ts`, "who finds what" and "never writes the text"; `trend.test.ts`, "who counts what"; `e2e/search.spec.ts` | V8.2.2, V16.2.5 | 6 |
 
 ## Known limits
 - An organization with one person cannot close findings, because nobody else can retest or decide.
