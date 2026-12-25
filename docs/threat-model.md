@@ -83,6 +83,8 @@ M = milestone where the test must pass.
 - The length of a finding's number shows roughly how many findings an organization has: five digits come after about a thousand.
 - A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The invitation and the People page show that address.
 - Whoever gets a forwarded invitation link sees the names and email addresses of the organization's admins.
+- Someone can move their account to a private address. Their organization sees the new one on the People page, but nobody is told.
+- Two teams that had the same name before D72 keep it.
 
 ## Testing boundaries
 Security tests run only against local SentinelDesk. Automated scans use OWASP ZAP. Burp Suite testing is done by the project owner.

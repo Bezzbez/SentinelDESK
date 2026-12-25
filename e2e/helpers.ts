@@ -163,7 +163,7 @@ export function createPeople(browser: Browser, organization: string) {
     await expect(page.getByRole('heading', { name: 'Organizations', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'New organization' }).first().click();
     await page.getByLabel('Name', { exact: true }).fill(organization);
-    await page.getByLabel('Address').fill(slug);
+    await page.getByRole('dialog').getByLabel('Address').fill(slug);
     await page.getByLabel("First admin's email").fill(firstAdmin);
     await page.getByRole('button', { name: 'Create and invite' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
