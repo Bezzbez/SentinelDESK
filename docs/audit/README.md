@@ -23,7 +23,7 @@ The project owner read the summary and asked to finish everything. Fixed after t
 | ARC-04, ARC-05 | Not done: inner order and small duplicates, no effect for users |
 | PER-01, PER-03 | Fixed. Pages ask for their data before the animation |
 | PER-02 | Partly: data comes earlier, but the first download is not smaller |
-| PER-04 | Fixed: the 3D scene is prepared while its picture is still shown. Measured six times in Edge, three of them with the processor slowed to a quarter: no pause above 50 ms during the first scroll. Not measured on a real slow device |
+| PER-04 | Mostly: the 3D scene is prepared while its picture is still shown. Measured six times in Edge, three of them with the processor slowed to a quarter: no pause above 50 ms at the first scroll once the scene is there (the audit saw 736 ms). Loading still blocks for 0.1 to 1.1 s at a time, and someone who scrolls during that notices it |
 | SEC-01 | Kept as it was. The page after signing in is never taken from an address |
 | A11Y-01 to A11Y-04 | Fixed |
 | MIS-01 | Built: new email address and new authenticator app (D69) |

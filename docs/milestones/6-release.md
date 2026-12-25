@@ -42,3 +42,15 @@ Q4 is answered.
 - A backup has been restored successfully.
 - Git history contains no secrets and no inspiration images.
 - The project owner approves publication. Nothing becomes public before that.
+
+## State on 25 December 2026
+| Done when | State |
+|---|---|
+| Gaps of part A have tests and left the lists | Yes. What remains is in `threat-model.md`, "Known limits" |
+| No critical or high security finding is open | None known. The security review of part A was done by the assistant that also built it; the owner's Burp Suite test is still to come |
+| Tests pass, and a clean clone builds | Yes, also as images (`deployment.md`) |
+| A backup was restored | Yes, next to the database in use and in its place. A damaged backup is refused |
+| No secrets or inspiration images in Git | Yes, checked with gitleaks over the whole history |
+| The owner approves publication | Open. Q4 (license and hosting) comes first |
+
+Still to do with the owner: real phones, Safari and a screen reader.
