@@ -81,7 +81,7 @@ export function Sky() {
         >
           <div
             className={cn(
-              'absolute inset-x-0 top-0 h-[62svh] bg-[url(/brand/crystal-hall-phone.webp)] bg-cover bg-center transition-opacity duration-700 wide:h-full wide:bg-[url(/brand/crystal-hall.webp)] wide:bg-[72%_50%]',
+              'absolute inset-x-0 top-0 h-[62svh] bg-[url(/brand/crystal-hall-phone.webp)] bg-cover bg-center transition-opacity duration-700 beside:h-full beside:bg-[url(/brand/crystal-hall.webp)] beside:bg-[72%_50%]',
               live && 'opacity-0',
             )}
           />
@@ -98,7 +98,7 @@ export function Sky() {
             </Safely>
           )}
           {/* Keeps the text readable, wherever the light happens to be. */}
-          <div className="absolute inset-0 bg-[linear-gradient(transparent_12%,rgb(8_13_24/0.9)_52%,var(--color-bg))] wide:bg-[linear-gradient(90deg,rgb(8_13_24/0.94)_6%,rgb(8_13_24/0.8)_34%,transparent_60%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(transparent_12%,rgb(8_13_24/0.9)_52%,var(--color-bg))] beside:bg-[linear-gradient(90deg,rgb(8_13_24/0.94)_6%,rgb(8_13_24/0.8)_34%,transparent_60%)]" />
         </div>
       </div>
       {/* In front of the text, which would cover it otherwise. */}

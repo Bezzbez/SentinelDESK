@@ -8,6 +8,9 @@ import { Sky } from './sky';
 import { Story } from './story';
 
 const side = 'px-[max(5vw,1rem)]';
+/** Below the crystal, the text can come in front of it, so it brings its own dark ground. */
+const ground =
+  'relative before:absolute before:-inset-x-4 before:-top-20 before:-bottom-20 before:-z-10 before:bg-[linear-gradient(transparent,rgb(8_13_24/0.88)_7rem)] beside:before:hidden';
 
 /** What visitors see at "/". Every rule it names is one that the API enforces: docs/product-spec.md. */
 export function Landing() {
@@ -25,8 +28,8 @@ export function Landing() {
             <Wordmark className="w-44 shrink-0 sm:w-60" />
             <SignIn look="quiet" />
           </header>
-          <section className={cn('flex min-h-svh items-end pt-28 pb-20 wide:items-center', side)}>
-            <div className="animate-rise grid max-w-130 gap-5">
+          <section className={cn('flex min-h-svh items-end pt-28 pb-20 beside:items-center', side)}>
+            <div className={cn('animate-rise grid max-w-130 gap-5', ground)}>
               <h1 className="text-[clamp(2.125rem,4.3vw,3.375rem)] leading-[1.06]">
                 Projects and security findings in one workspace
               </h1>
@@ -144,10 +147,9 @@ function Chapter({
   return (
     <section
       id={id}
-      className={cn('flex min-h-svh items-end pt-24 pb-20 wide:items-center wide:pb-24', side)}
+      className={cn('flex min-h-svh items-end pt-24 pb-20 beside:items-center beside:pb-24', side)}
     >
-      {/* On phones the text comes in front of the crystal, so it brings its own dark ground. */}
-      <div className="relative grid w-full max-w-125 gap-5 before:absolute before:-inset-x-4 before:-top-20 before:-bottom-20 before:-z-10 before:bg-[linear-gradient(transparent,rgb(8_13_24/0.88)_7rem)] wide:before:hidden">
+      <div className={cn('grid w-full max-w-125 gap-5', ground)}>
         <h2 className="text-[clamp(1.875rem,3.4vw,2.625rem)] leading-[1.1]">{title}</h2>
         <p className="max-w-[44ch] text-lg text-ink/85">{children}</p>
         {panel}

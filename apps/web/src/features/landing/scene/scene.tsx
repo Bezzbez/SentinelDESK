@@ -58,7 +58,8 @@ function Hall({ moving }: { moving: boolean }) {
   // The text stands on the left, or on phones below, so the crystal moves out of its way.
   useEffect(() => {
     const { width, height } = size;
-    const phone = width < 761;
+    // The same rule as "beside" in globals.css.
+    const phone = width < 761 || width < height;
     const lens = camera as PerspectiveCamera;
     lens.fov = phone ? 58 : 45;
     lens.setViewOffset(

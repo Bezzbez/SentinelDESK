@@ -36,6 +36,9 @@
   --breakpoint-wide: 761px;
 }
 
+/* The landing page has room for its text beside the crystal. Upright tablets do not. */
+@custom-variant beside (@media (width > 760px) and (orientation: landscape));
+
 @layer base {
   html {
     color-scheme: dark;
