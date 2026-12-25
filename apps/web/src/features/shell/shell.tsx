@@ -1,7 +1,7 @@
 'use client';
 
 import type { Me } from '@sentineldesk/contracts';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Go } from '@/components/go';
 import { LoadProblem } from '@/components/load-problem';
@@ -46,6 +46,14 @@ function FinishSignIn() {
   return <Go to="/" />;
 }
 
+/** The light on the paper behind the page: globals.css. */
+const areaOf = (path: string) =>
+  /^\/o\/[^/]+\/findings/.test(path)
+    ? 'security'
+    : /^\/o\/[^/]+(\/(projects|tasks).*)?$/.test(path)
+      ? 'work'
+      : undefined;
+
 function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const { org } = useParams<{ org?: string }>();
   // Some pages have no organization in the address: stay in the one you came from.
@@ -66,7 +74,10 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   useEffect(forgetPlace, []);
 
   return (
-    <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0">
+    <div
+      data-area={areaOf(usePathname())}
+      className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0"
+    >
       <a
         href="#content"
         className="sr-only z-30 rounded-lg bg-ink px-4 py-3 font-semibold text-bg focus:not-sr-only focus:fixed focus:inset-x-3 focus:top-3 focus:w-fit"

@@ -53,8 +53,35 @@
     color-scheme: dark;
     background: var(--color-bg);
   }
+  /* Paper behind every page: its grain, light from above in the color of the area, darker edges.
+     A layer of its own that stays in place, so scrolling never draws it again. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(
+        max(60rem, 85vw) 34rem at 50% -6rem,
+        rgb(var(--paper-light, 157 176 205) / 0.13),
+        transparent
+      ),
+      radial-gradient(140vmax 100vmax at 50% 35%, transparent 45%, rgb(0 0 0 / 0.5)),
+      url('/brand/paper.webp') 0 0 / 24rem;
+  }
+  body:has([data-area='work'])::before {
+    --paper-light: 56 189 248;
+  }
+  body:has([data-area='security'])::before {
+    --paper-light: 167 139 250;
+  }
+  @media print, (forced-colors: active) {
+    body::before {
+      display: none;
+    }
+  }
   body {
-    @apply bg-bg font-sans text-base text-ink antialiased;
+    @apply font-sans text-base text-ink antialiased;
   }
   /* A word that is longer than its place, such as with a very large browser font, goes on below. */
   main {

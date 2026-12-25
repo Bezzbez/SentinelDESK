@@ -90,7 +90,7 @@ export function Sky() {
             </Safely>
           )}
           {/* Keeps the text readable, wherever the light happens to be. */}
-          <div className="absolute inset-0 bg-[linear-gradient(transparent_12%,rgb(8_13_24/0.9)_52%,var(--color-bg))] beside:bg-[linear-gradient(90deg,rgb(8_13_24/0.94)_6%,rgb(8_13_24/0.8)_34%,transparent_60%)]" />
+          <div className="absolute inset-0 bg-[url(/brand/paper.webp)] bg-size-[24rem] mask-[linear-gradient(transparent_12%,rgb(0_0_0/0.9)_52%,#000)] beside:mask-[linear-gradient(90deg,rgb(0_0_0/0.94)_6%,rgb(0_0_0/0.8)_34%,transparent_60%)]" />
         </div>
       </div>
       {/* In front of the text, which would cover it otherwise. */}

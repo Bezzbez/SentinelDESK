@@ -12,12 +12,13 @@
   animation: appear 0.9s ease-out backwards;
 }
 
-/* Keeps the text readable. It lies above everything that moves. */
+/* The paper of the other pages, which keeps the text readable. It lies above everything that moves. */
 .hall::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgb(8 13 24 / 0.35), var(--color-bg) 21rem);
+  background: url('/brand/paper.webp') 0 0 / 24rem;
+  mask: linear-gradient(rgb(0 0 0 / 0.35), #000 21rem);
 }
 
 .picture {
@@ -39,12 +40,7 @@
 
 @media (width > 760px) {
   .hall::after {
-    background: linear-gradient(
-      90deg,
-      var(--color-bg) 18rem,
-      rgb(8 13 24 / 0.82) 32rem,
-      transparent 56rem
-    );
+    mask: linear-gradient(90deg, #000 18rem, rgb(0 0 0 / 0.82) 32rem, transparent 56rem);
   }
   .picture {
     top: 50%;
