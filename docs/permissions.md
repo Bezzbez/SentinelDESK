@@ -29,11 +29,15 @@ A person has one role in each organization and may differ between organizations.
 | Project and its tasks | all | where they are a member | where they are a member |
 | Assessment | all | where they are a participant | where they are a participant |
 | Finding | all | participant, owner, or linked to their project | participant, owner, or linked to their project |
-| Evidence links | all | participant, owner, or managing the linked project | participant or finding owner |
-| Audit trail | all | events of their projects | their own events |
+| Evidence, also the link of a retest | all | participant, owner, or linked to their project | participant or finding owner |
+| Report of an assessment | all | where they are a participant | none |
+| List of systems | all | all | none |
+| Audit trail | all | events of the projects, tasks, findings and assessments they can see | their own events |
 | Notifications | their own | their own | their own |
 
 Membership in a project comes from being added directly or through a team.
+
+A finding connects an assessment and a project, and its reader may see only one of them. The name of the other is left out, on every page and in the history (D38). A project with a finding shows its number, title, severity, status, description and retest notes to all of its people.
 
 ## What each person can do
 "Own" means they are the owner of that task or finding. Every manager permission applies only to records they can see.
@@ -52,14 +56,24 @@ Membership in a project comes from being added directly or through a team.
 | Change a task's status | yes | yes | own |
 | Comment | yes | yes | yes |
 | Edit or delete a comment | own | own | own |
-| Create an assessment, set scope and participants | yes | yes | no |
+| Create an assessment | yes | yes | no |
+| Edit, start or complete an assessment, change who takes part | yes | participant | no |
+| Add or edit a system | yes | yes | no |
 | Add a finding | yes | participant | participant |
+| Edit a finding, give it to someone else | yes | yes | no |
 | Plan the fix, link to a task | yes | yes | no |
+| Move a finding to another task, or out of its task | yes | if they see its project | no |
 | Start a fix, send it to retest | yes | yes | own |
 | Record a retest | yes, if R5 allows | yes, if R5 allows | participant, if R5 allows |
+| Mark the task as done with a passed retest | yes | if they see its project | no |
+| Close a finding without a fix | yes, not own | not Critical, not own | no |
 | Reopen a finding | yes | yes | participant |
+| Add evidence | yes | if they see the evidence | participant or own |
+| Remove evidence | yes | if they see the evidence | what they added |
 | Lower a severity, extend a due date | yes, not own | yes, not own | no |
-| Export a report | yes | participant | no |
+| Open or print a report | yes | participant | no |
+
+"Not own" also excludes anyone who owned the finding since it was last opened.
 
 ## Safeguards
 - The last admin of an organization cannot be suspended, demoted or leave.

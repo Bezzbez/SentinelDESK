@@ -318,7 +318,7 @@ function OtherTask({
       {finding.planned && (
         <Field
           label="Reason"
-          hint="Why the plan changes. It stays in the history."
+          hint="Why the plan changes. Everyone who sees the finding can read this."
           error={errors.reason?.message}
         >
           {(control) => (

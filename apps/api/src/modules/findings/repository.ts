@@ -1,4 +1,4 @@
-import type { FindingStatus, Severity } from '@sentineldesk/contracts';
+import { type FindingStatus, Severity } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { type Caller, visibleTo } from '../projects/access';
 import { findingsVisibleTo, isOpen, withLinks } from '../links/access';
@@ -71,22 +71,33 @@ export const matching = (
   };
 };
 
+/** What the list is sorted by, as one finding has it now. */
+export type Place = Pick<Prisma.FindingGetPayload<object>, 'severity' | 'dueOn' | 'number'>;
+
+/**
+ * Compared by value, so that the list also goes on when the last finding of a page has left it
+ * meanwhile, such as by being closed.
+ */
+const after = ({ severity, dueOn, number }: Place): Prisma.FindingWhereInput => ({
+  OR: [
+    { severity: { in: Severity.options.slice(Severity.options.indexOf(severity) + 1) } },
+    { severity, dueOn: { gt: dueOn } },
+    { severity, dueOn, number: { gt: number } },
+  ],
+});
+
 export const listFindings = (
   db: TenantDb,
   organizationId: string,
   caller: Caller,
   filters: FindingFilters,
   take: number,
-  after: number | null = null,
+  last: Place | null = null,
 ) =>
   db.finding.findMany({
-    where: matching(db, organizationId, caller, filters),
+    where: { AND: [matching(db, organizationId, caller, filters), last ? after(last) : {}] },
     include: withLinks,
     orderBy: [{ severity: 'asc' }, { dueOn: 'asc' }, { number: 'asc' }],
-    ...(after !== null && {
-      cursor: { organizationId_number: { organizationId, number: after } },
-      skip: 1,
-    }),
     take,
   });
 

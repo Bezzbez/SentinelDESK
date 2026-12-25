@@ -19,8 +19,9 @@ const list = (numbers: number[]) => numbers.map(sd).join(', ');
 type May = FindingDetails['may'];
 
 /**
- * The answers for one person and one finding. The pages show buttons by it, and every change asks
- * it again after locking, so the two can never disagree.
+ * The answers for one person and one finding. The pages show buttons by it. Every change checks its
+ * own conditions after locking, so that it can say which one failed, and
+ * findings/permissions.test.ts compares the two.
  */
 export function whatMay({ finding, caller, is }: OpenFinding, taskAlsoFixes: number): May {
   const manages = can(caller.role, 'finding.manage');
@@ -32,7 +33,8 @@ export function whatMay({ finding, caller, is }: OpenFinding, taskAlsoFixes: num
     edit: manages && open,
     relax: manages && open && neverOwned,
     // Someone who cannot see the project may not take its finding away either.
-    plan: manages && open && (task === null || is.seesTask),
+    // Nothing leaves a project that has ended.
+    plan: manages && open && (task === null || (is.seesTask && task.project.status === 'active')),
     advance:
       (manages || is.owner) && (finding.status === 'open' || finding.status === 'in_progress'),
     retest,
@@ -198,14 +200,21 @@ export const othersOf = async (c: Context, finding: { id: string; taskId: string
         })
       ).map(({ number }) => number);
 
-/** R3: a finding that comes back takes its task with it. */
-export async function reopenTask(c: Context, task: LinkedTask, number: number) {
-  // Said without the project's name: whoever reopens the finding may not see that project.
-  if (task.project.status !== 'active')
+/**
+ * R2: a project that has ended never gets a critical finding or work to do again behind its back.
+ * Said without the project's name: the caller may not see that project.
+ */
+export function requireProjectGoesOn(task: LinkedTask | null) {
+  if (task && task.project.status !== 'active')
     throw conflict(
       'PROJECT_NOT_ACTIVE',
-      'The project that fixed this has ended. A manager has to reopen that project first.',
+      'The project that fixes this has ended. A manager has to reopen that project first.',
     );
+}
+
+/** R3: a finding that comes back takes its task with it. */
+export async function reopenTask(c: Context, task: LinkedTask, number: number) {
+  requireProjectGoesOn(task);
   if (task.status === 'done')
     await setTaskStatus(c, task, 'in_progress', `${sd(number)} was reopened.`);
 }

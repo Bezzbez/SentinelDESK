@@ -55,10 +55,11 @@ A finding can also close without a fix: as a false alarm, a duplicate or an acce
 | Blocked | The project has an open critical finding. |
 | At risk | Not blocked, and it has a late task or a date conflict. |
 | Late | An unfinished task whose end date has passed in the organization's time zone. |
-| Days short | Task end date minus finding due date. |
+| Overdue | An open finding whose due date has passed in the organization's time zone. |
+| Days short | Task end date minus finding due date, while there is a date conflict (R8). |
 
 ## Needs attention today
-Shown in this order, each item once: critical findings; late tasks, with their most severe open finding; High findings with no task; findings waiting for a retest. Date conflicts have their own panel. A person sees only items they have access to.
+Shown in this order, each item once: critical findings; late tasks, with their most severe open finding; High findings with no task; findings waiting for a retest; accepted risks whose review date has come. Date conflicts have their own panel. A person sees only items they have access to.
 
 ## Modules
 | Module | Milestone |

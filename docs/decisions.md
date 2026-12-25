@@ -3,6 +3,8 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
+**Q5. May a manager alone lower a Critical finding?** R10 allows it with a reason, which gives one person a way round "only an admin closes a Critical without a fix" and round the evidence that R6 asks for. *Recommended:* only an admin can lower a finding from Critical.
+
 **Q4. License and hosting.**
 *Needed before:* Milestone 6.
 
@@ -94,3 +96,31 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D36. The sign-in pages move, with CSS only.** The picture drifts, its core glows and light runs along its lines. There is a pause button, and nothing moves with reduced motion. *Why CSS:* the form works before any of it starts, and it needs no new library. The 3D landing page stays in Milestone 5.
 
 **D37. Closed without a fix.** Answers Q3. A false alarm, a duplicate or an accepted risk closes a finding with a reason, recorded by a manager or admin who has not owned it since it was last opened. For Critical, only an admin can. A duplicate names the other finding, and an accepted risk has a review date. *Why:* otherwise teams would record a retest that never happened.
+
+**D38. A finding is where two groups meet, and each sees its own side.** Admins see every finding. Others see one if they take part in its assessment, own it, or can see the project of the task that fixes it. The assessment's name is left out for people who do not take part, and the task is left out for people who cannot see its project: they read that the fix is planned, but not where. The history leaves out the same names. Any active member can be made the owner, which lets them see the finding. *Why:* testers and developers need the same finding, but not each other's work.
+
+**D39. Who sees evidence.** Admins, participants, the owner, and managers who see the linked project. Other project members see that a retest passed or failed and its notes, but not its link. Labels and links are never written to the logs, the history or the audit trail, which only say that evidence was added or removed. *Why:* evidence often shows how to repeat an attack, and more people read the history than the evidence.
+
+**D40. A finding keeps a copy of its task's end date.** `finding.task_ends_on` is part of the foreign key to the task, so PostgreSQL changes it whenever the task's date changes and refuses any other value. A date conflict exists while the finding is open, its task is unfinished, the project is active, and the task ends after the finding is due. *Why:* conflicts are counted, filtered and listed on many pages, and this keeps it one simple comparison that cannot go stale.
+
+**D41. R5 in detail.** Whoever owned the finding, owned a task linked to it or sent it to retest since it was last opened is written down, and those rows can never be changed or removed. Reopening after a passed retest starts again with the present owners, so an earlier owner may test the next fix. Reopening after closing without a fix keeps everyone who was involved, because nobody has tested anything yet. *Known limit:* someone who handed the task over before the finding was linked to it is not remembered. The tester must also be a participant, or a manager or admin who can see the finding. Sending to retest tells the participants who had no part in the fix, or the admins when there are none.
+
+**D42. Finishing the task together with the retest.** Only a manager or admin who sees the project can do it, and only when the task has no other open finding. It marks the task as done from any status, because the retest proves more than the steps in between. If the finding returns, the task goes back to In progress. When the project has ended, reopening the finding is refused until a manager reopens the project, and the message does not name it.
+
+**D43. What cannot be linked.** A finding cannot move to a task that is done, to a project that has ended, or to one the person cannot see. It also cannot leave a project that has ended, or become Critical in one, until a manager reopens that project. Everything else about the finding still goes on there, retests included, as an exception to D25: a problem does not wait for a project. Someone who cannot see the project that plans a fix cannot take the finding out of it. Taking a finding out of its task, like moving it, needs a reason. A finding may be sent to retest without any task: small fixes do not need one.
+
+**D44. Assessments go one way.** Draft → Active → Completed, never back. Starting needs a written scope, the name of whoever authorized it and at least one system, and an active one keeps all three. Findings are added only while it is active and only for its systems, and a system with findings stays in it. After completion only the participants can change; its findings can still be fixed and retested. The creator takes part. The audit trail keeps the old and the new text of the scope and the authorization. *Why:* the scope says what may be attacked, so nobody should be able to change it unseen.
+
+**D45. Systems belong to the organization.** Admins and managers add and edit them. Members read a system's name only on assessments and findings they can see. There is no delete, because findings point to them. An address is not asked for, since the app never contacts a system.
+
+**D46. Closing without a fix, in detail** (adds to D37). A duplicate must point to another finding that the person can see and that is not closed as a duplicate itself. The review date of an accepted risk must be after today and within a year. Two findings cannot close each other, also not at the same moment. From that day the finding appears last under "Needs attention today". It stays closed until someone reopens it.
+
+**D47. The home page with findings** (adds to D34). "Needs attention today" follows the order in `product-spec.md` and shows at most 10 things, each once. Members see their own late tasks and the findings they can see. Date conflicts have a panel of their own.
+
+**D48. Managers' audit trail includes the findings and assessments they can see** (adds to D33). Changes to systems are shown to admins only.
+
+**D49. The report is made when it is opened.** It counts the recorded findings of one assessment and stores nothing. Admins and managers who take part can open it, evidence included. A project its reader cannot see is left out. Printing it, or saving a PDF, is the browser's own print function. *Why:* a stored report could disagree with the records, and a PDF library would be one more package to trust.
+
+**D50. Limits of the Security Lab.** 500 findings in an assessment, 50 pieces of evidence on a finding and 2,000 in an assessment, 100 failed retests of a finding, 500 systems in an organization, and 100 open findings on the map. *Why:* a report, a finding and the list of systems each arrive in one answer.
+
+**D51. Two known limits of findings.** Numbers count up for the whole organization, so a gap tells a person that a finding exists which they cannot see, but nothing about it. There are no reminders about a finding's due date yet: an overdue one is marked, and the reminders of D31 cover the task that fixes it.

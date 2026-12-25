@@ -146,6 +146,28 @@ describe('R2: a project waits for its findings', () => {
   });
 });
 
+it('R2: a finding cannot become critical inside a project that is completed', async () => {
+  const finding = await lab.createFinding({ severity: 'high' });
+  const status = `${lab.base}/projects/${lab.project.slug}/status`;
+  const { client } = lab.manager;
+  expect((await client.call('post', status, { status: 'completed', version: 1 })).status).toBe(200);
+  const raised = await lab.act(lab.manager, finding, 'edit', { severity: 'critical' });
+  expect(raised).toMatchObject({ status: 409, body: { error: { code: 'PROJECT_NOT_ACTIVE' } } });
+  expect((await lab.act(lab.manager, finding, 'edit', { title: 'Clearer title' })).status).toBe(
+    200,
+  );
+  await client.call('post', status, { status: 'active', version: 2 });
+  expect((await lab.act(lab.manager, finding, 'edit', { severity: 'critical' })).status).toBe(200);
+});
+
+it('a finding stays in a project that has ended, until someone reopens that project', async () => {
+  const finding = await lab.createFinding({ severity: 'high' });
+  const project = `${lab.base}/projects/${lab.project.slug}/status`;
+  await lab.manager.client.call('post', project, { status: 'completed', version: 1 });
+  const taken = await lab.act(lab.manager, finding, 'task', { taskId: null, reason });
+  expect(refusal(taken)).toEqual([409, 'PROJECT_NOT_ACTIVE']);
+});
+
 describe('R3: a task waits for its findings', () => {
   it('is not done while one is open', async () => {
     const [one, two] = [await lab.createFinding(), await lab.createFinding({ severity: 'low' })];
@@ -389,6 +411,18 @@ describe('R5: nobody retests their own fix', () => {
     expect((await retest(lab.auditor, finding)).status).toBe(200);
   });
 
+  it('does not start again after closing without a fix, because nobody tested anything', async () => {
+    const finding = await lab.createFinding({ status: 'in_progress' });
+    await lab.act(lab.manager, finding, 'status', { status: 'retest' });
+    await refused(lab.manager, finding, 'You sent this fix');
+    await lab.act(lab.manager, finding, 'closure', { kind: 'false_alarm', reason });
+    expect((await lab.act(lab.manager, finding, 'reopen', { reason })).status).toBe(200);
+    await lab.act(lab.owner, finding, 'status', { status: 'in_progress' });
+    await lab.act(lab.owner, finding, 'status', { status: 'retest' });
+    await refused(lab.manager, finding, 'You sent this fix');
+    expect((await retest(lab.auditor, finding)).status).toBe(200);
+  });
+
   it('knows a new task owner at the very moment of the retest', async () => {
     const finding = await lab.createFinding({ status: 'retest' });
     const [given, tested] = await lab.allAtOnce([
@@ -430,6 +464,8 @@ describe('R6: critical and high need evidence', () => {
       'https://ada:secret@evidence.example/7',
       'https://evidence.example/a b',
       `https://evidence.example/${'a'.repeat(2_000)}`,
+      // Longer than that once a browser has spelled it out.
+      `https://evidence.example/${'\u6f0f'.repeat(1_000)}`,
     ])
       expect((await retest(lab.tester, finding, { evidenceUrl: url })).status, url).toBe(400);
     const res = await retest(lab.tester, finding, { evidenceUrl: ' HTTPS://Evidence.example/7 ' });
@@ -500,6 +536,21 @@ describe('R8: date conflicts', () => {
     await lab.setProject('active');
     await lab.close(finding);
     expect(await conflictsOf(lab.manager)).toEqual([]);
+  });
+});
+
+it('R8: a project that has ended has no conflicts, on any page', async () => {
+  await lab.createFinding({ dueIn: 4 });
+  const { client } = lab.manager;
+  const project = `${lab.base}/projects/${lab.project.slug}`;
+  await client.call('post', `${project}/status`, { status: 'completed', version: 1 });
+  expect((await client.call('get', lab.url)).body.findings).toMatchObject({
+    open: 1,
+    conflictOn: null,
+  });
+  expect((await client.call('get', project)).body.findings).toMatchObject({
+    open: 1,
+    conflicts: 0,
   });
 });
 
@@ -600,7 +651,7 @@ describe('closing without a fix (D37)', () => {
 
   it('accepts a risk until a day that is still to come', async () => {
     const finding = await lab.createFinding();
-    for (const reviewOn of [day(-1), day(0)])
+    for (const reviewOn of [day(-1), day(0), day(400), '9999-12-31'])
       expect((await close(lab.manager, finding, { kind: 'accepted_risk', reviewOn })).status).toBe(
         400,
       );
@@ -637,6 +688,26 @@ describe('closing without a fix (D37)', () => {
     expect((await as(one, two.number)).body.closures[0].duplicateOf).toBe(two.number);
     expect((await as(two, one.number)).status).toBe(400);
   });
+});
+
+it('two findings cannot close each other as duplicates at the same time', async () => {
+  const closed = [];
+  for (let round = 0; round < 5; round++) {
+    // Without a task: a shared one would already make them wait for each other.
+    const [one, other] = [
+      await lab.createFinding({ task: null }),
+      await lab.createFinding({ task: null }),
+    ];
+    const close = (which: typeof one, repeats: typeof one) =>
+      lab.act(lab.auditor, which, 'closure', {
+        kind: 'duplicate',
+        duplicateOf: repeats.number,
+        reason,
+      });
+    const both = await Promise.all([close(one, other), close(other, one)]);
+    closed.push(both.map(({ status }) => status).sort());
+  }
+  expect(closed).toEqual(Array.from({ length: 5 }, () => [200, 400]));
 });
 
 describe('statuses', () => {

@@ -40,9 +40,9 @@ export type FindingRow = Prisma.FindingGetPayload<{ include: typeof withLinks }>
 /**
  * Locks everything a rule about a finding depends on, always in this order: organization,
  * projects, tasks, assessment, finding (docs/data-model.md, "Locking"). `also` is a task that it
- * may be linked to.
+ * may be linked to, and `beside` the number of a finding that it is compared with.
  */
-async function lockFinding(c: Context, number: number, also: string | null) {
+async function lockFinding(c: Context, number: number, { also = null, beside = null }: Needs) {
   await holdAccess(c);
   const org = c.organization.id;
   const [found] = await c.tenant.$queryRaw<{ taskId: string | null; assessmentId: string }[]>`
@@ -62,11 +62,13 @@ async function lockFinding(c: Context, number: number, also: string | null) {
   await c.tenant.$queryRaw`
     select id from assessment
     where organization_id = ${org}::uuid and id = ${found.assessmentId}::uuid for share`;
-  const [locked] = await c.tenant.$queryRaw<{ taskId: string | null }[]>`
-    select task_id as "taskId" from finding
-    where organization_id = ${org}::uuid and number = ${number} for update`;
+  const numbers = [number, beside].filter((one) => one !== null);
+  const locked = await c.tenant.$queryRaw<{ number: number; taskId: string | null }[]>`
+    select number, task_id as "taskId" from finding
+    where organization_id = ${org}::uuid and number = any(${numbers}::int[])
+    order by number for update`;
   // Moved to another task while this waited. Locking that one now could end in a deadlock.
-  if (locked!.taskId !== found.taskId) throw stale();
+  if (locked.find((one) => one.number === number)?.taskId !== found.taskId) throw stale();
 }
 
 export interface OpenFinding {
@@ -89,15 +91,17 @@ interface Needs {
   permission?: Permission;
   lock?: boolean;
   also?: string | null;
+  beside?: number | null;
 }
 
 /** The only way to one finding: can they see it (404), then does their role allow it (403)? */
 export async function openFinding(
   c: Context,
   number: number,
-  { permission, lock, also = null }: Needs = {},
+  needs: Needs = {},
 ): Promise<OpenFinding> {
-  if (lock) await lockFinding(c, number, also);
+  const { permission, lock } = needs;
+  if (lock) await lockFinding(c, number, needs);
   const caller = await currentCaller(c);
   const organizationId = c.organization.id;
   const finding = await c.tenant.finding.findFirst({

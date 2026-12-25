@@ -32,9 +32,11 @@ A lint rule enforces the last column.
 - `repository.ts`: queries, only through the scoped client.
 - `*.test.ts`: next to the code.
 
-Projects, tasks and comments are reached only through `src/modules/projects/access.ts`. It decides who sees a project, and answers 404 before 403.
+Projects, tasks and comments are reached only through `src/modules/projects/access.ts`. It decides who sees a project, and answers 404 before 403. `src/modules/links/access.ts` does the same for findings and assessments.
 
-A module calls another module's service, never its repository. Rules that span tasks and findings (R1 to R10) live in one place, `src/modules/links`, so both sides obey the same code.
+The API also says what the reader may do with a finding or an assessment (`may`). The pages show buttons by it. The change itself is checked again after locking, and `findings/permissions.test.ts` compares the two for each role.
+
+A change to another module's records goes through that module's service or through `src/modules/links`. Reading may use another module's repository or its access filter, so that every page counts and hides the same way. The parts of R1 to R10 that both tasks and findings need live in `src/modules/links`. The rules about one finding alone, such as asking for a reason, are in `src/modules/findings/service.ts`.
 
 ## Request path
 1. Assign a request id, set security headers, limit body size to 100 KB.
@@ -114,7 +116,7 @@ Sign-in limits combine account and IP so that a stranger cannot lock someone out
 
 ## Logging and errors
 - JSON logs with request id, person id, organization id, route, status and duration.
-- An allowlist decides what is logged. Bodies, cookies, tokens and evidence links are never on it.
+- An allowlist decides what is logged. Bodies, cookies, tokens and evidence links are never on it. The history and the audit trail do not hold evidence either (D39).
 - Unexpected errors return a generic message and the request id.
 
 ## Content Security Policy

@@ -27,6 +27,8 @@ The visual target is `design/prototype`. This file wins where they differ.
 | Medium | `#f5d063` |
 | Low | `#9fb3d1` |
 
+All of these are in the theme of `apps/web/src/app/globals.css`. The severity ones are used only by `components/severity.tsx` and the finding boxes of the chain and the map.
+
 - Severity colors mean severity and nothing else. Late, Blocked, At risk and Suspended use an icon and a word.
 - Color never carries meaning alone. Severity always shows its name.
 - Text contrast was calculated on every background above: the lowest is 6.1 to 1, and WCAG AA needs 4.5.
@@ -49,6 +51,14 @@ Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls
 
 ## Widths to support
 1440, 1366, 1200, 860 and 390 px. No sideways page scrolling at any of them. Lists come before decoration. On phones, tables become labelled rows and the map becomes an outline.
+
+## The map
+Four columns: projects, tasks, findings, systems. Every open finding has its own row, at most 100 of them. Choosing a box lights everything it belongs to and names it above the map, with the way to its page. A dashed line and a calendar icon mean that the finding is due before its task ends. A dashed box means that there is no task, or none the reader can see.
+
+Where there is less than 768 px of room, the outline takes its place: projects, their tasks and their findings, in the same order. Wide screens have the same outline below the map, closed at first.
+
+## On paper
+Reports are printed on white. `globals.css` gives the same color names darker values for print, and the menus and buttons disappear. Severity still shows its name.
 
 ## Every screen needs
 Loading, empty, error, no-permission and success states. An empty state says what belongs there and offers the next step. `folder` art is for the archive and `panels` for other empty states.

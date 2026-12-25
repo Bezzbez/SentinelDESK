@@ -328,6 +328,20 @@ describe('the list', () => {
     expect(hidden.body.error.message).toBe(broken.body.error.message);
   });
 
+  it('goes on after a page whose last finding was closed or changed meanwhile', async () => {
+    const f = await fill();
+    const first = await list(lab.admin, '?open=true&limit=2');
+    expect(first.findings.at(-1)?.number).toBe(f.sooner);
+    const rest = `?open=true&limit=9&cursor=${first.next}`;
+    const before = (await list(lab.admin, rest)).findings.map(({ number }) => number);
+    expect(before).toEqual([f.high, f.low]);
+    const { id } = await lab.inOrg((t) =>
+      t.finding.findFirstOrThrow({ where: { number: f.sooner } }),
+    );
+    await lab.close({ id });
+    expect((await list(lab.admin, rest)).findings.map(({ number }) => number)).toEqual(before);
+  });
+
   it('calls a finding overdue only while it is open', async () => {
     const f = await fill();
     const of = async (number: number) =>
@@ -368,6 +382,48 @@ describe('evidence', () => {
         )
       ).status,
     ).toBe(404);
+  });
+});
+
+describe('what fits in one report', () => {
+  it('is limited for the evidence of a whole assessment', async () => {
+    const [finding, full] = [await lab.createFinding(), await lab.createFinding()];
+    await lab.inOrg((t) =>
+      t.evidenceLink.createMany({
+        data: Array.from({ length: 2_000 }, (_, n) => ({
+          organizationId: lab.org.id,
+          findingId: full.id,
+          label: `Piece ${n}`,
+          note: 'In the safe.',
+          addedById: lab.tester.membershipId,
+        })),
+      }),
+    );
+    const add = { label: 'One more', note: 'In the safe.' };
+    const refused = await lab.tester.client.call('post', `${finding.url}/evidence`, add);
+    expect([refused.status, refused.body.error?.code]).toEqual([409, 'TOO_MUCH_EVIDENCE']);
+  });
+
+  it('is limited for failed retests, while a passed one always counts', async () => {
+    const finding = await lab.createFinding({ status: 'retest' });
+    const tried = { notes: 'The report still opens for others.', evidenceUrl };
+    await lab.inOrg((t) =>
+      t.retest.createMany({
+        data: Array.from({ length: 100 }, () => ({
+          organizationId: lab.org.id,
+          findingId: finding.id,
+          cycle: 1,
+          testerId: lab.tester.membershipId,
+          result: 'failed' as const,
+          severityAtTest: finding.severity,
+          ...tried,
+        })),
+      }),
+    );
+    const failed = await lab.act(lab.tester, finding, 'retests', { result: 'failed', ...tried });
+    expect([failed.status, failed.body.error?.code]).toEqual([409, 'TOO_MANY_RETESTS']);
+    const passed = await lab.act(lab.tester, finding, 'retests', { result: 'passed', ...tried });
+    expect(passed.status).toBe(200);
   });
 });
 

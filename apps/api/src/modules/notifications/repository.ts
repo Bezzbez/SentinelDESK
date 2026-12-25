@@ -20,7 +20,12 @@ const mine = (organizationId: string, caller: Caller): Prisma.NotificationWhereI
       kind: { in: ['due_soon', 'late'] },
       task: { project: visibleTo(caller), ownerId: caller.id },
     },
-    { kind: { not: 'finding_assigned' }, finding: findingsVisibleTo(caller) },
+    // The id is asked for too: "every finding", which an admin sees, would match no finding at all.
+    {
+      kind: { not: 'finding_assigned' },
+      findingId: { not: null },
+      finding: findingsVisibleTo(caller),
+    },
     { kind: 'finding_assigned', finding: { ownerId: caller.id } },
   ],
 });

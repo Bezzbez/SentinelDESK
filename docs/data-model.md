@@ -10,9 +10,11 @@ erDiagram
   PROJECT ||--o{ TASK : contains
   ORGANIZATION ||--o{ ASSESSMENT : owns
   ASSESSMENT ||--o{ FINDING : records
+  ASSESSMENT }o--o{ SYSTEM : "may test"
   SYSTEM ||--o{ FINDING : "is affected by"
   TASK |o--o{ FINDING : fixes
   FINDING ||--o{ RETEST : "is checked by"
+  FINDING ||--o{ CLOSURE : "is closed without a fix by"
 ```
 
 ## Accounts (Milestone 1, not tenant tables)
@@ -27,7 +29,7 @@ erDiagram
 ## Organizations (Milestone 1)
 | Table | Main fields |
 |---|---|
-| `organization` | name, slug (unique), time_zone, status, activated_at (when the first person joined) |
+| `organization` | name, slug (unique), time_zone, status, activated_at (when the first person joined), finding_count (the last number given) |
 | `membership` | user_id, role (admin, manager, member), status. Unique per person and organization |
 | `invitation` | email, role, token_hash, invited_by, expires_at, accepted_at |
 | `audit_event` | actor_id, actor_name, action, record_type, record_id, changes, reason, request_id, at |
@@ -44,7 +46,7 @@ erDiagram
 ## Notifications (Milestone 3)
 | Table | Main fields |
 |---|---|
-| `notification` | recipient_id, kind (assigned, comment, due soon, late), task_id, actor_id, ends_on (reminders only), read_at |
+| `notification` | recipient_id, kind (four about tasks, five about findings), task_id or finding_id, actor_id, ends_on (reminders only), read_at |
 
 ## Security Lab (Milestone 4)
 | Table | Main fields |
@@ -52,15 +54,19 @@ erDiagram
 | `assessment` | name, scope, authorized_by, authorization_note, starts_on, ends_on, status |
 | `assessment_participant` | assessment and membership |
 | `system` | name, kind, environment |
-| `finding` | number, assessment_id, system_id, task_id (optional), title, description, fix, severity, status, owner_id, due_on, asvs_ref, cycle, closing_retest_id |
+| `assessment_system` | assessment and system: what is in scope |
+| `finding` | number, assessment_id, system_id, task_id (optional), task_ends_on, title, description, fix, severity, status, owner_id, due_on, asvs_ref, cycle, closing_retest_id, closing_closure_id |
 | `finding_involvement` | finding_id, membership_id, cycle, role (owner, task owner, sent to retest) |
-| `retest` | finding_id, cycle, tester_id, result, notes, evidence_url, severity_at_test, tested_at |
-| `evidence_link` | finding_id, label, url or note, added_by |
+| `retest` | finding_id, cycle, tester_id, result, notes, evidence_url, severity_at_test, at |
+| `closure` | finding_id, cycle, kind (false alarm, duplicate, accepted risk), reason, approver_id, severity_at_close, duplicate_of_id, review_on, at |
+| `evidence_link` | finding_id, label, url, note, added_by |
 
 ## Notes
 - **People references** such as owner, lead and tester point to `membership`, not `user`. An owner is therefore always in the same organization.
 - **Finding numbers** count up per organization and are shown as `SD-106`.
 - **Cycle** starts at 1 and rises each time a closed finding is reopened. R5 checks involvement in the current cycle.
+- **`finding.task_ends_on`** copies the end date of the linked task. It is part of the foreign key, with `on update cascade`, so it always equals the task's date (D40).
+- **Join tables** and `finding_involvement` have no `id` or `version`: what they join is their key. `retest` and `closure` have no `version`, because they never change.
 - **Project addresses** (`slug`) are made from the first name and never change, so links keep working after a rename.
 - **Deleted comments** keep their row and place, but the text is emptied.
 - **Names** sort by the `und-x-icu` collation, so é comes next to e.
@@ -68,23 +74,30 @@ erDiagram
 
 ## Rules the database enforces
 - `starts_on <= ends_on` on tasks and assessments.
+- A finding has a `task_ends_on` exactly when it has a task.
+- A finding's system is in the scope of its assessment (`assessment_system`).
 - A task has a `done_at` exactly when its status is done.
 - A deleted comment has no text.
-- A closed finding has either a `closing_retest_id` or a closure without a fix (D37 in `decisions.md`), never both.
+- A closed finding has either a `closing_retest_id` or a `closing_closure_id` (D37 in `decisions.md`), never both. One that is not closed has neither. Both must belong to the same finding and its present cycle, and the retest must have passed.
+- A closure has a `duplicate_of_id` exactly when it is a duplicate, never its own finding, and a `review_on` exactly when it is an accepted risk.
 - A passed retest with `severity_at_test` of critical or high must have an `evidence_url`.
-- `evidence_url` starts with `https://`.
+- `retest.evidence_url` and `evidence_link.url` start with `https://`. Evidence without a link has a note.
+- A notification is about exactly one task or one finding.
+- The time of a retest and of a closure comes from the database's clock.
 - One organization cannot reference another's rows (composite keys).
-- The API's database user can insert and read `audit_event`, `security_event` and `retest`, but not change or delete them.
+- The API's database user can insert and read `audit_event`, `security_event`, `retest`, `closure` and `finding_involvement`, but not change or delete them. It cannot delete a finding, an assessment or a system.
 
 ## Not stored, always calculated
-Blocked, At risk, Late, days short, progress and dashboard counts. Storing them would let them disagree with the facts.
+Blocked, At risk, Late, Overdue, days short, progress and dashboard counts. Storing them would let them disagree with the facts.
 
 ## Locking
-Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: organization, project, task, finding. Changes to work lock the organization `for key share`; changes to roles, suspensions and teams lock it `for update`, so nobody saves a change after losing the right to. This stops a project being archived while a finding under it reopens.
+Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: organization, project, task, assessment, finding. A finding that moves to another task locks both, in the order of their ids. Changes to work lock the organization `for key share`; changes to roles, suspensions and teams lock it `for update`, so nobody saves a change after losing the right to. This stops a project being archived while a finding under it reopens.
 
 ## Indexes to start with
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`
-- `finding (organization_id, status, severity)`, `finding (organization_id, task_id)` and unique `finding (organization_id, number)`
+- `finding (organization_id, status, severity)` and `(organization_id, severity, due_on, number)`, the order of the list
+- `finding` by `task_id`, `assessment_id` and `owner_id`, and unique by `number`, each within the organization
+- `assessment (organization_id, starts_on, id)`
 - `audit_event (organization_id, at)`, `(organization_id, actor_id, at)` and `(organization_id, record_type, record_id)`
 - `notification (organization_id, recipient_id, created_at, id)`, and the unread ones by recipient
 

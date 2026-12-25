@@ -4,11 +4,13 @@ import {
   type findings,
   FindingNumber,
   mostEvidence,
+  mostEvidenceTogether,
+  mostFailedRetests,
   mostFindings,
   type QueryOf,
   type ResponseOf,
 } from '@sentineldesk/contracts';
-import { fromDay, toDay } from '../../core/dates';
+import { addDays, fromDay, toDay } from '../../core/dates';
 import { conflict, invalid, notAllowed, notFound, stale } from '../../core/errors';
 import { fromCursor, toPage } from '../../core/paging';
 import { can } from '../../core/permissions';
@@ -37,6 +39,7 @@ import {
   involve,
   isLower,
   reopenTask,
+  requireProjectGoesOn,
   requireEvidence,
   requireTester,
   seesEvidence,
@@ -81,18 +84,19 @@ export async function listFindings(
   { cursor, limit, owner, ...filters }: QueryOf<typeof findings.list>,
 ): Promise<ResponseOf<typeof findings.list>> {
   const caller = await currentCaller(c);
-  let after: number | null = null;
+  let after: repo.Place | null = null;
   const values = fromCursor(cursor, 1);
   if (values) {
-    const { data } = FindingNumber.safeParse(values[0]);
+    const { data: number } = FindingNumber.safeParse(values[0]);
     // One the caller cannot see gets the same answer: its place would tell its severity.
-    const known =
-      data !== undefined &&
-      (await c.tenant.finding.count({
-        where: { organizationId: c.organization.id, number: data, ...findingsVisibleTo(caller) },
-      }));
-    if (!known) throw invalid('This page link is not valid. Start again from the first page.');
-    after = data;
+    after =
+      number === undefined
+        ? null
+        : await c.tenant.finding.findFirst({
+            where: { organizationId: c.organization.id, number, ...findingsVisibleTo(caller) },
+            select: { severity: true, dueOn: true, number: true },
+          });
+    if (!after) throw invalid('This page link is not valid. Start again from the first page.');
   }
   const rows = await repo.listFindings(
     c.tenant,
@@ -219,6 +223,8 @@ export async function updateFinding(
   requireOpen(opened);
   if (relaxed.length && !reason)
     throw wrongField('reason', 'Say why the severity is lowered or the due date is extended.');
+  if (wanted.severity === 'critical' && finding.severity !== 'critical')
+    requireProjectGoesOn(finding.task);
 
   const changes: Changes = {};
   for (const field of ['title', 'asvsRef', 'severity', 'dueOn'] as const) {
@@ -327,6 +333,7 @@ export async function linkTask(
   requireVersion(opened, version);
   requireOpen(opened);
   if (taskId === finding.taskId) return details(c, number);
+  requireProjectGoesOn(finding.task);
   if (!taskId && finding.severity === 'critical')
     throw conflict(
       'CRITICAL_NEEDS_TASK',
@@ -412,6 +419,16 @@ export async function recordRetest(
       'This finding is not waiting for a retest. Its owner sends it when the fix is ready.',
     );
   const passed = result === 'passed';
+  if (!passed) {
+    const failed = await c.tenant.retest.count({
+      where: { organizationId: c.organization.id, findingId: finding.id, result: 'failed' },
+    });
+    if (failed >= mostFailedRetests)
+      throw conflict(
+        'TOO_MANY_RETESTS',
+        `This finding has failed ${mostFailedRetests} retests already. Record a new finding.`,
+      );
+  }
   if (passed) requireEvidence(finding.severity, evidenceUrl);
 
   const retest = await c.tenant.retest.create({
@@ -440,12 +457,20 @@ export async function recordRetest(
   return details(c, number);
 }
 
+/** In days. A risk accepted for longer would never be looked at again. */
+const longestReview = 366;
+
 export async function closeWithoutFix(
   c: Context,
   number: number,
   body: BodyOf<typeof findings.closeWithoutFix>,
 ): Promise<FindingDetails> {
-  const opened = await openFinding(c, number, { permission: 'finding.manage', lock: true });
+  const opened = await openFinding(c, number, {
+    permission: 'finding.manage',
+    lock: true,
+    // Two findings must not close each other at the same time.
+    beside: body.kind === 'duplicate' ? body.duplicateOf : null,
+  });
   const { finding, caller } = opened;
   if (finding.severity === 'critical' && caller.role !== 'admin')
     throw notAllowed('Only an admin can close a critical finding without a fix.');
@@ -476,6 +501,8 @@ export async function closeWithoutFix(
   const reviewOn = body.kind === 'accepted_risk' ? body.reviewOn : null;
   if (reviewOn && reviewOn <= (await today(c)))
     throw wrongField('reviewOn', 'Choose a day after today.');
+  if (reviewOn && reviewOn > addDays(await today(c), longestReview))
+    throw wrongField('reviewOn', 'Choose a day within a year.');
 
   const closure = await c.tenant.closure.create({
     data: {
@@ -529,8 +556,20 @@ export async function reopen(
     closingRetestId: null,
     closingClosureId: null,
   });
-  // The new cycle starts with the people who hold it now. Earlier ones may test again.
+  // The new cycle starts with the people who hold it now. Earlier ones may test again, but only
+  // once somebody else has tested what they did: closing without a fix is no way round R5.
+  const untested =
+    finding.closingClosureId === null
+      ? []
+      : await c.tenant.findingInvolvement.findMany({
+          where: {
+            organizationId: c.organization.id,
+            findingId: finding.id,
+            cycle: finding.cycle,
+          },
+        });
   await involve(c, { id: finding.id, cycle }, [
+    ...untested.map(({ membershipId, role }) => ({ id: membershipId, role })),
     { id: finding.ownerId, role: 'owner' },
     ...(finding.task ? [{ id: finding.task.ownerId, role: 'task_owner' as const }] : []),
   ]);
@@ -564,6 +603,17 @@ export async function addEvidence(
   const of = { organizationId: c.organization.id, findingId: opened.finding.id };
   if ((await c.tenant.evidenceLink.count({ where: of })) >= mostEvidence)
     throw conflict('TOO_MUCH_EVIDENCE', `A finding holds at most ${mostEvidence} pieces.`);
+  const inAssessment = await c.tenant.evidenceLink.count({
+    where: {
+      organizationId: c.organization.id,
+      finding: { assessmentId: opened.finding.assessmentId },
+    },
+  });
+  if (inAssessment >= mostEvidenceTogether)
+    throw conflict(
+      'TOO_MUCH_EVIDENCE',
+      `An assessment holds at most ${mostEvidenceTogether.toLocaleString('en')} pieces of evidence.`,
+    );
   await c.tenant.evidenceLink.create({ data: { ...body, ...of, addedById: opened.caller.id } });
   // Neither the label nor the link: more people can read the history than the evidence.
   await auditFinding(c, 'finding.evidence_added', opened.finding.id);

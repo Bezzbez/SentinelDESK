@@ -33,12 +33,12 @@ M = milestone where the test must pass.
 | T7 | Another site sends requests as the user | Origin, header and content-type checks | Request without each one is refused | V3.5.1 | 1 |
 | T8 | Reset link stolen or reused | One use, 10 minutes, hashed | Second use and late use fail | V6.4.3, V6.5.5 | 1 |
 | T9 | Password alone is enough to get in | Second factor (D14) | Sign-in without the code fails | V6.3.3 | 1 |
-| T10 | Script stored in a name, comment or finding | React escaping, no raw HTML, CSP | Script text shown as text; CSP header present | V3.4.3 | 1, 2, 4 |
-| T11 | Faking a retest under another name | Tester taken from the session | A `tester` field is rejected | V8.3.1 | 4 |
-| T12 | Retesting your own fix, or reassigning first | Involvement history (R5) | Owner, past owner, task owner and sender all get 403 | V8.2.2 | 4 |
-| T13 | Lowering severity to avoid evidence | R10: manager, reason, audit, not own | Owner gets 403; the change is audited | V8.2.3 | 4 |
-| T14 | Two requests race to close, reopen or archive | Row locks and versions | Parallel requests leave a valid state | V2.3.3 | 2, 4 |
-| T15 | Harmful evidence link | `https` only, opens with no referrer, never fetched by the server | `javascript:`, `data:` and `http:` rejected | none | 4 |
+| T10 | Script stored in a name, comment or finding | React escaping, no raw HTML, CSP | Script text shown as text; CSP header present. Findings: `findings.test.tsx`, "an evidence link opens outside" | V3.4.3 | 1, 2, 4 |
+| T11 | Faking a retest under another name | Tester taken from the session | `rules.test.ts`, "takes the tester from the session" | V8.3.1 | 4 |
+| T12 | Retesting your own fix, or reassigning first | Involvement history (R5) | `rules.test.ts`, "R5": owner, past owner, task owner, past task owner and sender all get 403 | V8.2.2 | 4 |
+| T13 | Lowering severity to avoid evidence | R10: manager, reason, audit, not own | `rules.test.ts`, "R10": an owner and a past owner get 403; the change is audited | V8.2.3 | 4 |
+| T14 | Two requests race to close, reopen or archive | Row locks and versions | Parallel requests leave a valid state. Findings: `rules.test.ts`, "cannot be outrun" and "at the same moment" | V2.3.3 | 2, 4 |
+| T15 | Harmful evidence link | `https` only, opens with no referrer, never fetched by the server | `rules.test.ts`, "accepts only https links"; `findings.test.tsx`, "opens outside" | none | 4 |
 | T16 | Editing the audit trail | Database rights, same transaction | Update and delete fail as the API's user; a failed audit write undoes the change | V16.4.2 | 1 |
 | T17 | Secrets in logs or Git | Logging allowlist, ignored `.env`, secret scan in CI | Known test secrets never appear in logs | V16.2.1 | 1 |
 | T18 | Vulnerable or malicious package | Lockfile, audit in CI, install scripts allowed by name only | CI fails on high severity | none | 1 |
@@ -56,12 +56,22 @@ M = milestone where the test must pass.
 | T30 | A notification tells its reader about a task they may no longer see | It holds no text, and is read through the same visibility rule as the task (D32) | `notifications.test.ts`: gone from the list and the number after leaving the project | V8.2.2 | 3 |
 | T31 | The audit trail shows names or changes from hidden projects | Role rules in one place, names looked up as the reader, changes left out when the record is hidden (D33) | `audit.test.ts`, "who sees what" and "names" | V8.2.2 | 3 |
 | T32 | Someone fills another person's notifications, or creates so many late tasks that reminders stop | One unread notification for each task, kind and sender; reminders are saved in batches | `notifications.test.ts`, "ten comments"; `reminders.test.ts`, "more than one batch" | V2.4.1 | 3 |
+| T33 | A finding tells a tester about a hidden project, or a developer about a hidden assessment | One place leaves out the other side, `links/present.ts`, for every page, notification and report (D38) | `findings.test.ts`, "what each reader sees"; `assessments.test.ts`, "leaves out projects" | V8.2.2 | 4 |
+| T34 | Filters, page links or a duplicate's number tell someone that a hidden finding exists | Filters about a hidden project or assessment find nothing; the place of a hidden finding is refused; its number is left out | `findings.test.ts`, "a filter about something", "the place of a hidden finding" and "behind a duplicate" | V8.2.2 | 4 |
+| T35 | Evidence reaches people who may see the finding but not its proof | Left out unless the reader is a participant, the owner or a manager who sees it; never in the history, audit trail or logs (D39) | `findings.test.ts`, "hides evidence from other members" | V8.2.3, V16.2.1 | 4 |
+| T36 | Closing a finding as a false alarm or accepted risk to avoid the fix | Manager or admin who never owned it in this cycle, a reason, only an admin for Critical (D37) | `rules.test.ts`, "closing without a fix"; `permissions.test.ts`, "close without a fix" | V8.2.1 | 4 |
+| T37 | A mistake in the API closes a finding without proof, or rewrites who tested it | Constraints and a trigger ask for a passed retest or a closure of this cycle; the API's user cannot change or delete those rows | `rules.test.ts`, "is what the database itself asks for"; `isolation.test.ts`, "never changes or removes event rows" and "never removes a finding" | V8.3.1 | 4 |
+| T38 | Testing something nobody authorized, or widening the scope afterwards | Starting needs a scope, a name and a system; findings only for systems in scope; old and new scope are audited; nothing changes after completion (D44) | `assessments.test.ts`, "starts only with a scope" and "records the old and the new scope" | none | 4 |
 
 ## Known limits
 - Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.
 - A database owner can still edit audit rows. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting, chosen in Milestone 6.
-- An organization with one person cannot close findings, because nobody else can retest.
-
+- An organization with one person cannot close findings, because nobody else can retest or decide.
+- One manager alone can lower a Critical finding to High with a reason, and then close it without a fix, although only an admin may do that to a Critical one. In the same way they can pass a retest without evidence after lowering it to Medium. The history shows both steps (Q5).
+- Someone who owned a task and handed it over before the finding was linked to it is not remembered, and could retest the fix (D41).
+- Finding numbers count up for the whole organization, so a gap says that a hidden finding exists (D51).
+- The notes of a retest are shown to everyone who sees the finding. Someone who writes the attack or a password there shares it with the whole project.
+- Whoever may see evidence and is a manager can remove it, also after the finding is closed. The history shows that it happened, but not what was removed. The link of a retest itself can never be removed.
 - Project addresses are numbered when a name is taken. A manager who creates "Acme" and gets `acme-2` learns that another project has that address, but nothing else about it.
 - A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The People page shows them.
 - An organization can restore someone it suspended and then end their sessions again. The audit trail shows it. The answer is letting people leave an organization, which is not planned yet.

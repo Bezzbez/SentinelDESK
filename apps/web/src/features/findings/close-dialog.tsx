@@ -112,7 +112,7 @@ export function CloseDialog({ finding, opener, onClose }: Props) {
       {kind === 'accepted_risk' && (
         <Field
           label="Look at it again on"
-          hint="From that day it appears under “Needs attention today”."
+          hint="Within a year. From that day it appears under “Needs attention today”."
           error={errors.reviewOn?.message}
         >
           {(control) => <Input {...control} {...form.register('reviewOn')} type="date" />}

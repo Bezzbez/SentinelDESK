@@ -147,6 +147,22 @@ describe('a task its reader can no longer open', () => {
     expect(await scene.inOrg((t) => t.notification.count({ where: { readAt: null } }))).toBe(1);
   });
 
+  it('is left out for an admin too when a reminder is about a task that they gave away', async () => {
+    await scene.inOrg(async (t) => {
+      await t.notification.create({
+        data: {
+          organizationId: scene.org.id,
+          recipientId: scene.admin.membershipId,
+          kind: 'late',
+          endsOn: scene.task.endsOn,
+          taskId: scene.task.id,
+        },
+      });
+    });
+    expect(await unread(scene.admin)).toBe(0);
+    expect(await list(scene.admin)).toEqual([]);
+  });
+
   it('is also left out for someone who was an admin', async () => {
     await assign(scene.admin);
     expect(await unread(scene.admin)).toBe(1);

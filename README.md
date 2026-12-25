@@ -2,7 +2,7 @@
 
 A workspace that links project tasks to the security findings they fix.
 
-**Status:** in development. Milestones 1 to 3 of 6 are done: accounts, organizations, projects, tasks, notifications and the audit trail. See `docs/milestones/`.
+**Status:** in development. Milestones 1 to 3 of 6 are done: accounts, organizations, projects, tasks, notifications and the audit trail. Milestone 4, the Security Lab with assessments, findings and retests, is being built. See `docs/milestones/`.
 
 ## Start it on your computer
 

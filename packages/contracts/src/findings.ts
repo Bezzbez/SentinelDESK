@@ -35,7 +35,9 @@ export const EvidenceUrl = z
     return protocol === 'https:' && !username && !password && hostname !== '';
   }, 'Enter a link that starts with https://, without a password in it.')
   // One spelling, so that the database's own check sees what the browser will open.
-  .transform((text) => new URL(text).href);
+  .transform((text) => new URL(text).href)
+  // Again, because that spelling can be nine times as long.
+  .refine((text) => text.length <= 2_000, 'Use at most 2,000 characters.');
 
 // ---------- Systems ----------
 
@@ -471,6 +473,8 @@ export type AssessmentReport = z.infer<typeof AssessmentReport>;
 /** More would make a report too large to load. */
 export const mostFindings = 500;
 export const mostEvidence = 50;
+export const mostEvidenceTogether = 2_000;
+export const mostFailedRetests = 100;
 
 export const assessments = {
   /** The latest start first. Only those the person takes part in, or all for an admin. */
