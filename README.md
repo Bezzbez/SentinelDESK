@@ -2,7 +2,23 @@
 
 A workspace that links project tasks to the security findings they fix.
 
-**Status:** in development. Milestones 1 to 3 of 6 are done: accounts, organizations, projects, tasks, notifications and the audit trail. Milestone 4, the Security Lab with assessments, findings and retests, is being built. See `docs/milestones/`.
+**Status:** in development, version 1 is being prepared (`docs/milestones/6-release.md`). Not published. No license has been chosen yet, so nobody else may use this code for now.
+
+![The command center with sample data](docs/images/command-center.webp)
+
+|                                              |                                                 |
+| -------------------------------------------- | ----------------------------------------------- |
+| ![The map of findings](docs/images/map.webp) | ![A critical finding](docs/images/finding.webp) |
+
+All pictures show sample data.
+
+## What it does
+
+- Every security finding is linked to the task that fixes it, and the task shows what it blocks.
+- Nobody can retest their own fix. A critical finding also needs evidence and a third person before it closes.
+- Projects, tasks on a board, assessments with a scope, reports to print, notifications and an audit trail.
+- Several organizations in one installation, kept apart by the API and by the database.
+- It never scans any system.
 
 ## Start it on your computer
 
@@ -39,6 +55,14 @@ pnpm audit:verify
 
 It names the first problem of each organization. Keep the numbers it prints: they only grow.
 
+To run it on a server, with HTTPS and backups, see `docs/deployment.md`.
+
+If somebody lost their authenticator app and all recovery codes, and you are sure who asks:
+
+```sh
+pnpm account:remove-app person@example.com
+```
+
 ## Check it
 
 ```sh
@@ -59,6 +83,7 @@ Set `E2E_CALM=1` to run them as someone who turned motion off.
 | `apps/api`           | The API and every security decision (Express)                |
 | `packages/contracts` | Request and response shapes shared by both                   |
 | `packages/database`  | Tables, migrations and the organization-scoped client        |
+| `deploy`             | Production images, HTTPS, backup and restore                 |
 | `docs`               | Product rules, permissions, architecture, threats, decisions |
 | `design`             | Brand images and the clickable prototype                     |
 
