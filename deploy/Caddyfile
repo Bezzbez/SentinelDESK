@@ -1,0 +1,31 @@
+{
+	admin off
+}
+
+# A browser that opens the site without HTTPS is sent on. A program that calls the API that way is
+# refused, so that the mistake is noticed.
+http://{$DOMAIN} {
+	# "handle", because Caddy would otherwise run every redir before any respond.
+	handle /api/* {
+		respond "Use HTTPS." 403
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}
+
+{$DOMAIN} {
+	# Larger than anything the API accepts.
+	request_body {
+		max_size 1MB
+	}
+	# Only where the app did not set them, such as answers of Caddy itself.
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options nosniff
+		?Referrer-Policy no-referrer
+		?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+	}
+	# Caddy replaces what a visitor claims in X-Forwarded-For.
+	reverse_proxy 127.0.0.1:3000
+}

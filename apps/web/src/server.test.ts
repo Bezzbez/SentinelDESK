@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { visitorAddress } from '../server.mjs';
+import { allowedMethods, visitorAddress } from '../server.mjs';
 
 describe('visitorAddress', () => {
   it('ignores what the visitor claims when nothing stands in front', () => {
@@ -20,4 +20,11 @@ describe('visitorAddress', () => {
     expect(visitorAddress('2001:db8::7', '10.0.0.1', 1)).toBe('2001:db8::7');
     expect(visitorAddress('somewhere', '10.0.0.1', 1)).toBe('10.0.0.1');
   });
+});
+
+it('pages can only be read, and nothing takes TRACE', () => {
+  expect(allowedMethods('/sign-in')).toEqual(['GET', 'HEAD']);
+  expect(allowedMethods('/apish')).toEqual(['GET', 'HEAD']);
+  expect(allowedMethods('/api/v1/me')).toContain('PATCH');
+  expect(allowedMethods('/api/v1/me')).not.toContain('TRACE');
 });

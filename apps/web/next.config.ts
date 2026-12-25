@@ -25,6 +25,10 @@ const config: NextConfig = {
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
       ],
     },
+    {
+      source: '/icon.svg',
+      headers: [{ key: 'Content-Type', value: 'image/svg+xml; charset=utf-8' }],
+    },
     // src/proxy.ts leaves these out. They never need to run or show anything of their own.
     ...['/_next/static/:path*', '/_next/image', '/brand/:path*', '/icon.svg'].map((source) => ({
       source,

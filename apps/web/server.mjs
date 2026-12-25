@@ -39,6 +39,11 @@ export function cleanHeaders(req) {
     delete req.headers[name];
 }
 
+/** Pages are only read. What the API takes is in docs/architecture.md, "API conventions". */
+export function allowedMethods(url = '') {
+  return url.startsWith('/api/') ? ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'] : ['GET', 'HEAD'];
+}
+
 if (import.meta.main) {
   const server = createServer();
   const app = next({ dev: false, dir: import.meta.dirname, port, httpServer: server });
@@ -46,6 +51,12 @@ if (import.meta.main) {
   await app.prepare();
   server.on('request', (req, res) => {
     cleanHeaders(req);
+    const allowed = allowedMethods(req.url);
+    // Next answers some of the others with an error, such as TRACE.
+    if (!allowed.includes(req.method ?? '')) {
+      res.writeHead(405, { Allow: allowed.join(', '), 'X-Content-Type-Options': 'nosniff' }).end();
+      return;
+    }
     void handle(req, res);
   });
   // Next answers these itself, so the headers must be clean before it sees them.
