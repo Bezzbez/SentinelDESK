@@ -10,4 +10,23 @@ The screenshots it calls `evidence/` are too large for Git. The project owner ha
 
 **Checked again on commit `5eaa9d1`** in a browser: BUG-01, BUG-02, BUG-03 (dialogs only), BUG-05, BUG-06 (the wanted address is dropped) and PER-01 are all still there. The other issues were not repeated. The dialog for the second person was built after the audited commit and has the same weakness as DES-01: "Confirm" is chosen in advance.
 
-Nothing is fixed yet. The project owner reviews the audit first.
+## What happened to each issue
+The project owner read the summary and asked to finish everything. Fixed after that, all on 25 December 2026:
+
+| Issue | Result |
+|---|---|
+| BUG-01 to BUG-09 | Fixed. BUG-08: a second team with the same name is refused (D72). BUG-09: the tab shows the right title; the answer is still 200, because the API and not the web server knows whether a record exists |
+| DES-01 to DES-04, DES-06, DES-08 | Fixed |
+| DES-05 | Not done: a trend over time is a new feature |
+| DES-07 | Not done: which of the two wordmarks stays is the owner's choice |
+| ARC-01 to ARC-03 | Fixed. The accessibility lint rules wait until their package supports ESLint 10 |
+| ARC-04, ARC-05 | Not done: inner order and small duplicates, no effect for users |
+| PER-01, PER-03 | Fixed. Pages ask for their data before the animation |
+| PER-02 | Partly: data comes earlier, but the first download is not smaller |
+| PER-04 | Changed: the 3D scene is prepared while its picture is still shown. Not measured on a slow device |
+| SEC-01 | Kept as it was. The page after signing in is never taken from an address |
+| A11Y-01 to A11Y-04 | Fixed |
+| MIS-01 | Built: new email address and new authenticator app (D69) |
+| MIS-02 to MIS-04 | Not done: sorting, search everywhere and CSV are new features |
+
+The three reports still describe the state before these changes. Nobody has judged the new state again.

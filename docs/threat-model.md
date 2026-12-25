@@ -1,6 +1,6 @@
 # Threat model
 
-**Security target:** OWASP ASVS 5.0 Level 2, which is 253 requirements (70 at Level 1 and 183 at Level 2). Some do not apply, such as WebRTC and OAuth. Milestone 6 records each as passed, failed or not applicable, with evidence. Until then we claim nothing.
+**Security target:** OWASP ASVS 5.0 Level 2, which is 253 requirements (70 at Level 1 and 183 at Level 2). Some do not apply, such as WebRTC and OAuth. `asvs.md` records each one with its evidence.
 
 ## What we protect
 1. Findings and evidence. They describe how to attack a customer's systems.
@@ -68,6 +68,10 @@ M = milestone where the test must pass.
 | T42 | An organization keeps a person against their will, or leaving orphans its work | Anyone can leave, only they can come back, and work is handed over first, under the organization's lock (D61) | `leaving.test.ts` | V8.3.2 | 6 |
 | T43 | A person joins an organization that someone else than they think runs | The invitation names the active admins before joining, and says when there is none yet (D63) | `invitations.test.ts` | V2.2.1 | 6 |
 | T44 | Whoever runs the database changes or removes audit events | Every event is sealed with a key outside the database, together with the seal before it. `pnpm audit:verify` names the first one that does not fit (D64) | `audit-trail.test.ts` | V16.4.2 | 6 |
+| T45 | Someone at an open computer takes the account by changing its address or app | Password and a code first, a link to the new address, a mail to the old one, all other sessions end (D69) | `change-account.test.ts` | V7.5.1, V7.4.3 | 6 |
+| T46 | The form for a new address tells who has an account, or sends mail to strangers | The same answer and no mail for a taken address; five requests an hour | `change-account.test.ts`, "is taken" and "five addresses" | V6.3.8, V2.4.1 | 6 |
+| T47 | Error reports of the pages carry private text, or flood the log | Only kind, page pattern and script place pass the contract; 20 an hour for each network | `problems.test.ts`; `e2e/care.spec.ts` | V16.2.5, V2.4.1 | 6 |
+| T48 | A link to sign in sends someone to another site afterwards | The wanted page is kept in the tab, not in the address, and only pages of the person's own organizations are opened | `kept-place.test.ts`; `e2e/care.spec.ts` | none | 6 |
 
 ## Known limits
 - An organization with one person cannot close findings, because nobody else can retest or decide.

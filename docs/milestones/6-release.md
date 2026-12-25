@@ -2,7 +2,7 @@
 
 **Goal:** the known gaps are closed, and a version can be shown publicly.
 
-Part A was added on 25 December 2026, when the project owner asked for every known gap to be closed here. It can start before Q4 is answered. Part B cannot.
+Part A was added on 25 December 2026, when the project owner asked for every known gap to be closed here. Later that day they asked to finish everything. So part B was built as far as it does not need Q4, and the problems of the frontend audit were fixed (`docs/audit/README.md`).
 
 ## Part A: close the known gaps
 

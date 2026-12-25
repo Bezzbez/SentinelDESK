@@ -105,7 +105,7 @@ State-changing requests must pass all of these: `Content-Type: application/json`
 - Argon2id with 19 MiB memory, 2 iterations and 1 lane at minimum. This is the ASVS 5.0 minimum; raise it if sign-in stays under 500 ms.
 - 12 to 128 characters, any characters, paste allowed, no forced rotation.
 - Rejected if on a local list of breached and common passwords, or if it is mainly the product, organization or person's name.
-- Reset links and the link before the first authenticator app work once and last 10 minutes. Each works only for its own purpose. Invitations work once and last 7 days. Only hashes are stored.
+- Reset links, the link before the first authenticator app and the link to a new address work once and last 10 minutes. Each works only for its own purpose. Invitations work once and last 7 days. Only hashes are stored.
 - Sign-in, reset and registration give the same answer whether or not the email exists.
 
 ## Rate limits (starting values)
@@ -117,6 +117,8 @@ State-changing requests must pass all of these: `Content-Type: application/json`
 | Password reset | 3 per account and IP per hour, 10 per account per hour, 20 per IP per hour |
 | Link before the first authenticator app | 3 per account and IP per hour, 10 per account per hour |
 | New recovery codes | 5 per person per hour |
+| Link to a new email address | 5 per person per hour |
+| Problem reports of the pages | 20 per network per hour |
 | Requests open at once | 20 per signed-in person |
 | Invitations | 50 per organization per day |
 | Other changes | 120 per person per minute |

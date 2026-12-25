@@ -81,6 +81,12 @@ Two tools never animate the same element. With reduced motion set, nothing moves
 
 **Dragging.** A mouse drags at once, a finger after resting on the card for a third of a second, so that scrolling keeps working. Columns that take the card get a dashed edge and an arrow, the others fade and get a "no" sign. Escape, or letting go anywhere else, puts the card back. With reduced motion the card follows the pointer and nothing else moves: the page does not scroll along at its edges, and cards appear in place. Everything that can be dragged also has a menu.
 
+## Tables and forms
+- A table follows the room it has, not the window: columns when it is wide enough, otherwise one block for each row with the name of each value (`columns:` and `rows:` in `globals.css`). Nothing is ever cut off.
+- Every filter has a visible name. Filters and searches are in the address, so a list can be shared and survives a reload.
+- An answer that cannot be undone is never chosen in advance.
+- A click outside does not close a dialog in which something was typed, and Escape asks first.
+
 ## Accessibility
 WCAG 2.2 AA. Everything works by keyboard with visible focus. Forms have real labels, and errors sit next to the field and are announced. The map has the same content as a list.
 

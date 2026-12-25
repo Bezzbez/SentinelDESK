@@ -89,7 +89,7 @@ Whoever holds a working invitation link sees the organization's name and the nam
 - An admin who is suspended or loses the role also loses the open invitations they sent.
 - An organization cannot bring back, change or sign out someone who left. It can invite them, and they decide.
 - An organization that suspended someone cannot see when they last signed in or end their sessions.
-- Changing a password, email address or second factor needs the current password again.
+- Changing a password needs the current one. A new email address, authenticator app or list of recovery codes needs the password and a code.
 - Adding the first authenticator app needs the password and proof of the email address: a link opened in the same browser.
 
 ## Field rules

@@ -22,7 +22,7 @@ erDiagram
 |---|---|
 | `user` | email (unique, lower case), name, password_hash, status (active, suspended), is_platform_admin |
 | `session` | token_hash (unique), user_id, last_used_at, expires_at, revoked_at, user agent, email_proven_at (setup step only) |
-| `one_time_token` | token_hash (unique), purpose (password reset, first app, email proof), user_id, expires_at, used_at |
+| `one_time_token` | token_hash (unique), purpose (password reset, first app, email proof, new email), new_email, user_id, expires_at, used_at |
 | `rate_limit` | key, points, expires_at |
 | `security_event` | user_id (optional), kind, ip, request_id, at |
 
