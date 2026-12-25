@@ -36,7 +36,7 @@ import { SearchButton } from '../search/search-button';
 import { BellLink } from './bell';
 import type { MyOrganization } from '@/lib/organization';
 import { OrganizationSwitcher } from './organization-switcher';
-import { SignOutButton } from './sign-out-button';
+import { SignOutButton, SignOutItem } from './sign-out-button';
 
 interface Props {
   me: Me;
@@ -202,7 +202,8 @@ export function TopBar({ me, current, unread, onSearch }: BarProps) {
         >
           <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
         </Link>
-        <SignOutButton compact className="min-w-11 px-2" />
+        {/* Inside an organization it is under "More", where nobody hits it by accident. */}
+        {!current && <SignOutButton compact className="min-w-11 px-2" />}
       </div>
     </header>
   );
@@ -253,6 +254,7 @@ function MorePlaces({ places }: { places: Place[] }) {
             </Link>
           </MenuItem>
         ))}
+        <SignOutItem />
       </MenuContent>
     </Menu>
   );

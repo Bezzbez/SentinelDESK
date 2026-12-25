@@ -65,7 +65,7 @@ const render = (role: Role, answer: () => Response, weeks = trend([[0, 0]])) =>
   );
 /** Every number on the page, with where it leads. */
 const numbers = () =>
-  ['Your tasks', 'Open findings', 'Projects', 'People'].flatMap((name) => {
+  ['Active projects', 'Your tasks', 'Open findings', 'People'].flatMap((name) => {
     const group = screen.queryByRole('region', { name });
     if (!group) return [];
     return within(group)
@@ -106,6 +106,11 @@ test('a manager also sees the projects, and each number opens its list', async (
   expect(all.getAttribute('href')).toBe('/o/halden/tasks?owner=everyone&late=true');
   screen.getByText('11 more.');
   expect(numbers()).toEqual([
+    ['4 active projects', '/o/halden/projects'],
+    ['1 blocked', '/o/halden/projects?status=blocked'],
+    ['3 at risk', '/o/halden/projects?status=at-risk'],
+    ['23 unfinished tasks', '/o/halden/tasks?owner=everyone'],
+    ['5 tasks ending soon', '/o/halden/tasks?owner=everyone&dueSoon=true'],
     ['7 unfinished', '/o/halden/tasks'],
     ['1 late', '/o/halden/tasks?late=true'],
     ['2 ending soon', '/o/halden/tasks?dueSoon=true'],
@@ -113,11 +118,6 @@ test('a manager also sees the projects, and each number opens its list', async (
     ['4 High', '/o/halden/findings?severity=high'],
     ['0 Medium', '/o/halden/findings?severity=medium'],
     ['2 Low', '/o/halden/findings?severity=low'],
-    ['4 active projects', '/o/halden/projects'],
-    ['1 blocked', '/o/halden/projects?status=blocked'],
-    ['3 at risk', '/o/halden/projects?status=at-risk'],
-    ['23 unfinished tasks', '/o/halden/tasks?owner=everyone'],
-    ['5 tasks ending soon', '/o/halden/tasks?owner=everyone&dueSoon=true'],
   ]);
 });
 
@@ -155,6 +155,21 @@ test('the first alert shows everything it belongs to, and dates that do not fit 
   conflicts.getByText(/^Due 15 Dec.*, but “Task 1” ends 20 Dec.*: 5 days too late$/);
 });
 
+test('a finding whose dates do not fit is on the page once', async () => {
+  const both = listedFinding(7, { severity: 'critical', dueOn: '2026-12-15', daysShort: 5 });
+  render(
+    'manager',
+    json(
+      home({
+        attention: { total: 1, items: [{ why: 'critical', finding: both }] },
+        conflicts: { total: 1, findings: [both] },
+      }),
+    ),
+  );
+  await screen.findByText(/, 5 days too late$/);
+  expect(screen.queryByRole('heading', { name: "Dates that don't fit" })).toBeNull();
+});
+
 test('the side shows how projects go and what changed, and each leads there', async () => {
   const event = {
     id: id(900),
@@ -175,7 +190,7 @@ test('the side shows how projects go and what changed, and each leads there', as
   );
   render('manager', json(home({ projects, progress: [blocked], recent: [event] })));
   const going = within(await screen.findByRole('region', { name: 'Active projects' }));
-  const link = going.getByRole('link');
+  const link = going.getByRole('link', { name: /Customer portal/ });
   expect(link.getAttribute('href')).toBe('/o/halden/projects/portal');
   expect(link.textContent).toBe('Customer portal 1 of 4 tasks doneBlocked by 1 critical finding');
   const recent = within(screen.getByRole('region', { name: 'Recent changes' }));

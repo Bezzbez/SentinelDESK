@@ -18,16 +18,16 @@ export function OrganizationSwitcher({
   const router = useRouter();
   if (all.length < 2)
     return (
-      <p className="truncate px-2 font-medium" title={current.name}>
-        {current.name}
-      </p>
+      <p className="line-clamp-2 px-2 leading-tight font-medium wrap-anywhere">{current.name}</p>
     );
 
   return (
     <Menu>
       <MenuTrigger className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-field bg-bg px-3 text-left font-medium hover:border-blue">
         <span className="sr-only">Organization: </span>
-        <span className="min-w-0 flex-1 truncate">{current.name}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 py-1.5 leading-tight wrap-anywhere">
+          {current.name}
+        </span>
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-soft" />
       </MenuTrigger>
       <MenuContent align="start" className="max-w-[calc(100vw-1.5rem)]">

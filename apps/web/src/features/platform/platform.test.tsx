@@ -184,12 +184,18 @@ test('only platform admins see the link', async () => {
   };
   renderPage(<BottomBar me={person(false, [halden])} current={halden} />, {});
   expect(links()).toEqual(['Home', 'Projects', 'Tasks', 'Findings']);
-  expect(await openMore()).toEqual(['People', 'Audit trail', 'Settings']);
+  expect(await openMore()).toEqual(['People', 'Audit trail', 'Settings', 'Sign out']);
   cleanup();
   renderPage(<BottomBar me={person(true, [halden])} current={halden} />, {});
   // One of the places behind it is open now.
   expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('true');
-  expect(await openMore()).toEqual(['People', 'Audit trail', 'Settings', 'Organizations']);
+  expect(await openMore()).toEqual([
+    'People',
+    'Audit trail',
+    'Settings',
+    'Organizations',
+    'Sign out',
+  ]);
   cleanup();
   renderPage(<BottomBar me={person(true)} />, {});
   expect(links()).toEqual(['Organizations']);

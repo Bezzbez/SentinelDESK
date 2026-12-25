@@ -1,9 +1,10 @@
 'use client';
 
-import type { Home, Role } from '@sentineldesk/contracts';
+import type { Finding, Home, Role } from '@sentineldesk/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
@@ -15,6 +16,7 @@ import { useToday } from '@/queries/organization';
 import { startFilters, toAddress } from '../tasks/filters';
 import { AttentionRow, FindingRow } from './attention';
 import { DateGap, isPlanned, scaleOf } from './date-gap';
+import { Recent } from './recent';
 import { Side } from './side';
 import { homeQuery } from './queries';
 import { TaskRows } from './task-rows';
@@ -54,8 +56,15 @@ export function HomePage() {
 
 function LoadedHome({ home }: { home: Home }) {
   const { slug: org } = useOrganization();
+  const { attention, conflicts } = home;
+  const above = attention.items.flatMap((item) => (item.why === 'late' ? [] : [item.finding]));
+  // Each finding once: the ones above show their dates there.
+  const others = conflicts.findings.filter(({ number }) => !above.some((a) => a.number === number));
+  const at = scaleOf([...above, ...others], useToday());
+  const gap = (finding: Finding) =>
+    isPlanned(finding) && finding.daysShort !== null && <DateGap finding={finding} at={at} />;
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr]">
       {home.projects?.active === 0 && !home.attention.total ? (
         <Empty
           title="No active projects"
@@ -70,17 +79,28 @@ function LoadedHome({ home }: { home: Home }) {
         </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-8">
-          <AttentionList attention={home.attention} />
-          <Conflicts conflicts={home.conflicts} />
+          <AttentionList attention={attention} gap={gap} />
+          <Conflicts
+            findings={others}
+            left={conflicts.total - conflicts.findings.length + others.length}
+            total={conflicts.total}
+            gap={gap}
+          />
           <NextTasks home={home} />
         </div>
       )}
       <Side home={home} />
+      {home.recent.length > 0 && <Recent events={home.recent} />}
     </div>
   );
 }
 
-function AttentionList({ attention: { total, items } }: Pick<Home, 'attention'>) {
+type Gap = (finding: Finding) => ReactNode;
+
+function AttentionList({
+  attention: { total, items },
+  gap,
+}: Pick<Home, 'attention'> & { gap: Gap }) {
   const { slug: org, role } = useOrganization();
   if (!total)
     return (
@@ -101,6 +121,7 @@ function AttentionList({ attention: { total, items } }: Pick<Home, 'attention'>)
             key={item.why === 'late' ? item.task.id : item.finding.number}
             item={item}
             first={index === 0}
+            gap={gap}
           />
         ))}
       </ul>
@@ -125,11 +146,19 @@ function AttentionList({ attention: { total, items } }: Pick<Home, 'attention'>)
   );
 }
 
+interface ConflictsProps {
+  /** The ones that the page does not show yet. */
+  findings: Finding[];
+  /** How many more there are than the page shows above. */
+  left: number;
+  total: number;
+  gap: Gap;
+}
+
 /** R8: what a project tool or a scanner alone cannot see. */
-function Conflicts({ conflicts: { total, findings } }: Pick<Home, 'conflicts'>) {
+function Conflicts({ findings, left, total, gap }: ConflictsProps) {
   const { slug: org } = useOrganization();
-  const at = scaleOf(findings, useToday());
-  if (!total) return null;
+  if (!left) return null;
   return (
     <section aria-labelledby="conflicts" className="animate-rise after-40 grid grid-cols-1 gap-4">
       <div>
@@ -137,22 +166,22 @@ function Conflicts({ conflicts: { total, findings } }: Pick<Home, 'conflicts'>) 
           Dates that don&apos;t fit
         </h2>
         <p className="mt-0.5 text-soft">
-          {total === 1 ? 'This finding is' : 'These findings are'} due before the task that fixes{' '}
-          {total === 1 ? 'it' : 'them'} ends.
+          {left === 1 ? 'This finding is' : 'These findings are'} due before the task that fixes{' '}
+          {left === 1 ? 'it' : 'them'} ends.
         </p>
       </div>
       <div className="rounded-xl border border-line bg-panel">
-        <ul aria-label="Dates that don't fit">
+        <ul aria-label="Dates that don't fit" className="empty:hidden">
           {findings.map((finding) => (
             <FindingRow key={finding.number} finding={finding}>
-              {isPlanned(finding) && <DateGap finding={finding} at={at} />}
+              {gap(finding)}
             </FindingRow>
           ))}
         </ul>
-        {total > findings.length && (
+        {left > findings.length && (
           <Link
             href={`${findingsPath(org)}?plan=conflict`}
-            className="flex min-h-13 items-center border-t border-line px-5 font-medium text-blue hover:underline"
+            className="flex min-h-13 items-center px-5 font-medium text-blue not-first:border-t not-first:border-line hover:underline"
           >
             See all {total} of them
           </Link>

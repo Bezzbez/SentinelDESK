@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { clash } from '@/lib/use-api-form';
-import { closureName, findingStatusName } from '@/lib/words';
+import { useOneStep } from '@/lib/use-one-step';
+import { clashWords, closureName, findingStatusName } from '@/lib/words';
 import { useFindingForm } from '@/queries/findings';
 
 /** R5, in words for the person it is about. */
@@ -36,6 +37,7 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
   const { status, may, involvedAs, owner } = finding;
   const { put, params, version, onFailure } = useFindingForm(finding);
   const announce = useAnnounce();
+  const { section, resting, step } = useOneStep(status);
   const advance = useMutation({
     mutationFn: (next: 'in_progress' | 'retest') =>
       call(findings.advance, { params, body: { status: next, version } }),
@@ -49,19 +51,21 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
     },
     onError: onFailure,
   });
-  const problem =
-    advance.error?.code === clash
-      ? 'Someone else changed this finding first. You now see it as it is. Check it, then try again.'
-      : advance.error?.message;
+  const problem = advance.error?.code === clash ? clashWords('finding') : advance.error?.message;
 
   return (
-    <section aria-label="Status" className="lit grid gap-5 rounded-xl p-5">
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-label="Status"
+      className="lit grid gap-5 rounded-xl p-5"
+    >
       <Steps steps={FindingStatus.options} names={findingStatusName} current={status} />
       <Problem>{problem}</Problem>
       {status === 'closed' ? (
         <Step says={closedWords(finding)}>
           {may.reopen && (
-            <Button look="quiet" onClick={(event) => onReopen(event.currentTarget)}>
+            <Button look="quiet" busy={resting} onClick={(event) => onReopen(event.currentTarget)}>
               Reopen the finding
             </Button>
           )}
@@ -75,7 +79,9 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
           }
         >
           {may.confirm && (
-            <Button onClick={(event) => onConfirm(event.currentTarget)}>Review the fix</Button>
+            <Button busy={resting} onClick={(event) => onConfirm(event.currentTarget)}>
+              Review the fix
+            </Button>
           )}
         </Step>
       ) : status === 'retest' ? (
@@ -89,7 +95,9 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
           }
         >
           {may.retest && (
-            <Button onClick={(event) => onRetest(event.currentTarget)}>Record a retest</Button>
+            <Button busy={resting} onClick={(event) => onRetest(event.currentTarget)}>
+              Record a retest
+            </Button>
           )}
         </Step>
       ) : (
@@ -104,8 +112,10 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
         >
           {may.advance && (
             <Button
-              busy={advance.isPending}
-              onClick={() => advance.mutate(status === 'open' ? 'in_progress' : 'retest')}
+              busy={advance.isPending || resting}
+              onClick={() =>
+                step(() => advance.mutate(status === 'open' ? 'in_progress' : 'retest'))
+              }
             >
               {status === 'open' ? 'Start the fix' : 'Send to retest'}
             </Button>

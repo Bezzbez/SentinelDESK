@@ -26,7 +26,7 @@ export function Outline({ findings, wanted }: { findings: Finding[]; wanted?: nu
     ({ task, planned }) => task?.project.slug ?? (planned ? '?' : ''),
   );
   return (
-    <ul ref={list} className="grid grid-cols-1 gap-5">
+    <ul ref={list} className="@container grid grid-cols-1 gap-5">
       {[...projects].map(([slug, inProject]) => {
         const project = inProject[0]!.task?.project;
         const tasks = Map.groupBy(inProject, ({ task }) => task?.id);
@@ -41,7 +41,7 @@ export function Outline({ findings, wanted }: { findings: Finding[]; wanted?: nu
             ) : (
               <NoTask />
             )}
-            <ul className="ml-2 grid grid-cols-1 gap-3 border-l border-field pl-4">
+            <ul className="grid grid-cols-1 gap-3 border-l border-field pl-2 @xs:ml-2 @xs:pl-4">
               {[...tasks].map(([id, ofTask]) => (
                 <li key={id ?? ''} className="grid grid-cols-1 gap-1">
                   {id && (
@@ -49,7 +49,12 @@ export function Outline({ findings, wanted }: { findings: Finding[]; wanted?: nu
                       {ofTask[0]!.task!.title}
                     </OutlineLink>
                   )}
-                  <ul className={cn('grid grid-cols-1', id && 'ml-2 border-l border-field pl-4')}>
+                  <ul
+                    className={cn(
+                      'grid grid-cols-1',
+                      id && 'border-l border-field pl-2 @xs:ml-2 @xs:pl-4',
+                    )}
+                  >
                     {ofTask.map((finding) => (
                       <li
                         key={finding.number}
@@ -58,7 +63,10 @@ export function Outline({ findings, wanted }: { findings: Finding[]; wanted?: nu
                       >
                         <GlassIcon
                           shape="finding"
-                          className={cn('mt-1 size-10', severityStyle[finding.severity])}
+                          className={cn(
+                            'mt-1 size-10 @max-[15rem]:hidden',
+                            severityStyle[finding.severity],
+                          )}
                         />
                         <div className="min-w-0">
                           <SeverityName severity={finding.severity} className="text-sm" />
@@ -73,7 +81,7 @@ export function Outline({ findings, wanted }: { findings: Finding[]; wanted?: nu
                               <Server aria-hidden="true" className="size-4 shrink-0 text-violet" />
                               {finding.system.name}
                             </span>
-                            <span className="flex gap-1.5">
+                            <span className="flex flex-wrap gap-x-1.5">
                               <span className="text-soft">Due</span> <Due finding={finding} />
                             </span>
                           </div>

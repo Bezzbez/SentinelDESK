@@ -16,19 +16,23 @@ export function SeverityNumbers({ chosen, onChoose }: Props) {
   const { slug: org } = useOrganization();
   const { data } = useQuery(numbersQuery(org));
   return (
-    <div role="group" aria-label="Severity" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div
+      role="group"
+      aria-label="Severity"
+      className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-2 sm:grid-cols-4 sm:gap-3"
+    >
       {Severity.options.map((severity) => (
         <button
           key={severity}
           type="button"
           aria-pressed={chosen === severity}
           onClick={() => onChoose(chosen === severity ? 'any' : severity)}
-          className="grid gap-0.5 rounded-xl border border-line bg-panel px-4 py-3 text-left transition-colors duration-150 hover:border-field aria-pressed:border-blue aria-pressed:bg-navy"
+          className="grid gap-0.5 rounded-xl border border-line bg-panel px-2.5 py-2 text-left sm:px-4 sm:py-3 transition-colors duration-150 hover:border-field aria-pressed:border-blue aria-pressed:bg-navy"
         >
-          <SeverityName severity={severity} />{' '}
+          <SeverityName severity={severity} className="max-sm:text-sm" />{' '}
           <span className="font-head text-xl font-semibold tabular-nums">
             {data ? data[severity].open : <span aria-hidden="true">&nbsp;</span>}{' '}
-            <span className="font-sans text-sm font-normal text-soft">
+            <span className="font-sans text-sm font-normal text-soft max-sm:sr-only">
               {data && `open of ${data[severity].total}`}
             </span>
           </span>

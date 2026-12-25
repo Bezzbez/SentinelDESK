@@ -7,6 +7,8 @@ const slot = Number(process.env.E2E_SLOT ?? 0);
 const place = slot * 10 + Number(calm);
 const [webPort, apiPort] = [String(3200 + place), String(4200 + place)];
 const name = `e2e${slot ? `-${slot}` : ''}${calm ? '-calm' : ''}`;
+/** E2E_BROWSER=firefox or webkit: another engine. Once: `pnpm exec playwright install firefox`. */
+const otherEngine = process.env.E2E_BROWSER as 'firefox' | 'webkit' | undefined;
 
 /** Runs beside `pnpm dev`: its own ports and its own database. */
 const web = `http://localhost:${webPort}`;
@@ -42,9 +44,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     ...(calm && { contextOptions: { reducedMotion: 'reduce' as const } }),
     // A browser that is already installed, so nothing has to be downloaded. Edge ships with Windows.
-    ...(!process.env.CI && {
-      channel: process.env.E2E_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
-    }),
+    ...(!process.env.CI &&
+      !otherEngine && {
+        channel: process.env.E2E_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
+      }),
+    ...(otherEngine && { browserName: otherEngine }),
   },
   webServer: [
     {

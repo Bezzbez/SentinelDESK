@@ -116,7 +116,7 @@ export function DatesPanel() {
         <Span name="Task ends in" days="20 days" length="w-full" />
       </dl>
       <p data-step className="mt-4 border-t border-line pt-4">
-        <b className="font-semibold">6 days short.</b>{' '}
+        <b className="font-semibold">6 days too late.</b>{' '}
         <span className="text-soft">Move the task, or say why the finding can wait.</span>
       </p>
     </Panel>

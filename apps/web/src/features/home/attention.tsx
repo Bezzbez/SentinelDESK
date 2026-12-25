@@ -19,7 +19,7 @@ import { buttonStyle } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { findingPath, mapPath, taskPath } from '@/lib/paths';
 import { usePrepare } from '@/lib/use-prepare';
-import { count, sd } from '@/lib/words';
+import { sd, tooLate } from '@/lib/words';
 import { Chain } from '../findings/chain';
 import { Due } from '../findings/finding-parts';
 import { findingQuery } from '@/queries/findings';
@@ -39,12 +39,19 @@ const reasonFor = (item: Attention) =>
     ? { says: 'Waits for a second person to confirm the fix', Icon: UserRoundCheck }
     : why[item.why];
 
+interface AttentionProps {
+  item: Attention;
+  first: boolean;
+  /** Draws the dates of a finding that don't fit. */
+  gap: (finding: Finding) => ReactNode;
+}
+
 /** One thing that needs someone now. */
-export function AttentionRow({ item, first }: { item: Attention; first: boolean }) {
+export function AttentionRow({ item, first, gap }: AttentionProps) {
   const { slug: org } = useOrganization();
   const { says, Icon } = reasonFor(item);
   const finding = item.finding;
-  if (first && finding) return <Lead item={item} finding={finding} />;
+  if (first && finding) return <Lead item={item} finding={finding} gap={gap} />;
 
   if (item.why === 'late') {
     const { task } = item;
@@ -64,7 +71,7 @@ export function AttentionRow({ item, first }: { item: Attention; first: boolean 
             <SeverityName severity={finding.severity} />
             <Link
               href={findingPath(org, finding.number)}
-              className="flex min-h-11 items-center wrap-anywhere hover:text-blue hover:underline"
+              className="flex min-h-11 items-center wrap-anywhere hover:text-blue hover:underline pointer-fine:min-h-8"
             >
               It fixes {sd(finding.number)}, {finding.title}
             </Link>
@@ -73,7 +80,11 @@ export function AttentionRow({ item, first }: { item: Attention; first: boolean 
       </Item>
     );
   }
-  return <FindingRow finding={item.finding} why={<Flag Icon={Icon}>{says}</Flag>} />;
+  return (
+    <FindingRow finding={item.finding} why={<Flag Icon={Icon}>{says}</Flag>}>
+      {gap(item.finding)}
+    </FindingRow>
+  );
 }
 
 interface RowProps {
@@ -86,6 +97,7 @@ interface RowProps {
 export function FindingRow({ finding, why, children }: RowProps) {
   const { slug: org } = useOrganization();
   const { number, title, severity, owner, task, daysShort } = finding;
+  const short = task !== null && daysShort !== null;
   return (
     <Item
       why={
@@ -96,20 +108,19 @@ export function FindingRow({ finding, why, children }: RowProps) {
       }
     >
       <Title href={findingPath(org, number)}>{title}</Title>
-      <p className="text-sm wrap-anywhere text-soft">
+      <div className="flex flex-wrap gap-x-1.5 text-sm wrap-anywhere text-soft">
         {sd(number)}, owned by {owner.name}
-      </p>
-      {task && daysShort !== null ? (
+        {!short && finding.status !== 'closed' && (
+          <>
+            , due <Due finding={finding} />
+          </>
+        )}
+      </div>
+      {short && (
         <p className="text-sm wrap-anywhere">
           Due {dayText(finding.dueOn)}, but “{task.title}” ends {dayText(task.endsOn)}:{' '}
-          {count(daysShort, 'day')} too late
+          {tooLate(daysShort)}
         </p>
-      ) : (
-        finding.status !== 'closed' && (
-          <div className="flex gap-1.5 text-sm">
-            <span className="text-soft">Due</span> <Due finding={finding} />
-          </div>
-        )
       )}
       {children}
     </Item>
@@ -139,7 +150,7 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
   <Link
     href={href}
     className={cn(
-      'flex min-h-11 items-center wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline',
+      'flex min-h-11 items-center wrap-anywhere pointer-fine:min-h-8 transition-colors duration-150 hover:text-blue hover:underline',
       lead ? 'font-head text-2xl leading-tight font-semibold sm:text-3xl' : 'font-medium',
     )}
   >
@@ -154,7 +165,7 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
 );
 
 /** The first thing to do, with everything it belongs to and the way there. */
-function Lead({ item, finding }: { item: Attention; finding: Finding }) {
+function Lead({ item, finding, gap }: Omit<AttentionProps, 'first'> & { finding: Finding }) {
   const { slug: org } = useOrganization();
   const { says, Icon } = reasonFor(item);
   const { number, task, owner, daysShort } = finding;
@@ -179,8 +190,9 @@ function Lead({ item, finding }: { item: Attention; finding: Finding }) {
               ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
               : `Owned by ${owner.name}`}
             {!late && task && `. “${task.title}” ${ending(task)}`}
-            {!late && daysShort !== null && `, ${count(daysShort, 'day')} too late`}
+            {!late && daysShort !== null && `, ${tooLate(daysShort)}`}
           </p>
+          {!late && gap(finding)}
           {!(late?.owner ?? owner).active && (
             <p className="text-sm">
               <NoAccess />

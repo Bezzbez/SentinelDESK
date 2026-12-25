@@ -5,7 +5,7 @@ import { Flag } from '@/components/flag';
 import { NotActive } from '@/components/suspended';
 import { dayText } from '@/lib/days';
 import { taskPath } from '@/lib/paths';
-import { count } from '@/lib/words';
+import { tooLate } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
 
 export function FindingOwner({ owner }: Pick<Finding, 'owner'>) {
@@ -27,7 +27,7 @@ export function Due({ finding: { dueOn, overdue, daysShort } }: { finding: Findi
     <span className="flex flex-wrap gap-x-3">
       <span className="whitespace-nowrap">{dayText(dueOn)}</span>
       {overdue && <Flag Icon={Clock}>Overdue</Flag>}
-      {daysShort !== null && <Flag Icon={CalendarX2}>{count(daysShort, 'day')} short</Flag>}
+      {daysShort !== null && <Flag Icon={CalendarX2}>Fix {tooLate(daysShort)}</Flag>}
     </span>
   );
 }

@@ -1,5 +1,6 @@
 import { SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useHydrated } from '@/lib/use-hydrated';
 import { onMac } from './shortcuts';
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export function SearchButton({ onSearch, spelledOut }: Props) {
+  // The server cannot know the keyboard, so it writes what most people have.
+  const mac = useHydrated() && onMac();
   return (
     <button
       type="button"
@@ -28,7 +31,7 @@ export function SearchButton({ onSearch, spelledOut }: Props) {
         <>
           Search
           <kbd aria-hidden="true" className="ml-auto font-sans text-xs whitespace-nowrap">
-            {onMac() ? '⌘ K' : 'Ctrl K'}
+            {mac ? '⌘ K' : 'Ctrl K'}
           </kbd>
         </>
       )}

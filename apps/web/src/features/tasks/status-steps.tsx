@@ -6,16 +6,23 @@ import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { count, taskStatusName } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
+import { useOneStep } from '@/lib/use-one-step';
 import { canMove, movesFrom, useMoveTask } from './moves';
 
 /** Where the task is, and the steps it can take from there. */
 export function StatusSteps({ task }: { task: Task }) {
   const organization = useOrganization();
   const { move, moving, problem } = useMoveTask();
+  const { section, resting, step } = useOneStep(task.status);
   const waits = task.status === 'in_review' && task.findings.open > 0;
 
   return (
-    <section aria-label="Status" className="lit grid gap-5 rounded-xl p-5">
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-label="Status"
+      className="lit grid gap-5 rounded-xl p-5"
+    >
       <Steps steps={TaskStatus.options} names={taskStatusName} current={task.status} />
       <Problem>{problem}</Problem>
       {waits && (
@@ -31,8 +38,8 @@ export function StatusSteps({ task }: { task: Task }) {
               // By place, so that focus stays on the button when the task has moved.
               key={index}
               look={index === 0 && task.status !== 'done' && !waits ? 'main' : 'quiet'}
-              busy={Boolean(moving)}
-              onClick={() => move({ task, to })}
+              busy={Boolean(moving) || resting}
+              onClick={() => step(() => move({ task, to }))}
             >
               {name}
             </Button>

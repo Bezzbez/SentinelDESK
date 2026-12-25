@@ -14,7 +14,14 @@ export function NoMatch({ title, advice, action, onClear }: Props) {
     <Empty
       title={title}
       action={
-        <Button look="quiet" onClick={onClear}>
+        <Button
+          look="quiet"
+          onClick={() => {
+            onClear();
+            // This button goes away with its message.
+            document.querySelector('h1')?.focus();
+          }}
+        >
           {action}
         </Button>
       }

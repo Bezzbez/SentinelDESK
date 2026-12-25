@@ -127,7 +127,7 @@ test('the outline says everything the drawing does', async () => {
     'Customer portal',
     'Task 1',
     'SD-1 Finding 1',
-    '5 days short',
+    'Fix 5 days too late',
     'Billing API',
     'No task yet',
     "In projects that you can't see",

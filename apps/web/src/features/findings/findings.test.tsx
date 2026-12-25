@@ -44,6 +44,7 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label, { selector: 'input, textarea, select' }), {
     target: { value },
   });
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const pick = (menu: string, item: string) => {
   fireEvent.keyDown(screen.getByRole('button', { name: menu }), { key: 'Enter' });
   fireEvent.click(screen.getByRole('menuitem', { name: item }));
@@ -111,7 +112,7 @@ test('a row says how bad, where, when and what fixes it, as far as I may know', 
   expect(first.getByRole('link', { name: 'Task 1' }).getAttribute('href')).toBe(
     `/o/halden/tasks/${id(201)}`,
   );
-  (await row('Finding 7')).getByText('5 days short');
+  (await row('Finding 7')).getByText('Fix 5 days too late');
   (await row('Finding 8')).getByText('No task yet');
   (await row('Finding 9')).getByText("A project that you can't see");
   screen.getByText('4 findings');
@@ -224,6 +225,9 @@ test('a step is sent with the version I saw, and a clash is explained', async ()
   await screen.findByText(/^Someone else changed this finding first\./);
   shown = finding(6, { status: 'retest', version: 5 });
   answer = json(shown);
+  // A second click right after the first one is a double click, and does nothing.
+  press('Send to retest');
+  await pause(700);
   press('Send to retest');
   await screen.findByText('Sent to retest. The people who can test it are told.');
   expect(sent(requests)).toEqual([
@@ -231,6 +235,8 @@ test('a step is sent with the version I saw, and a clash is explained', async ()
     { status: 'retest', version: 4 },
   ]);
   expect(document.querySelector('[aria-current=step]')!.textContent).toBe('Retest');
+  // Its button is gone, and focus did not get lost with it.
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Status' }));
 });
 
 test('a retest names me, sends no tester, and can finish the task', async () => {

@@ -3,7 +3,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { Download as Icon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Download as File } from '@/lib/api';
+import type { Download as Made } from '@/lib/api';
+import { saveFile } from '@/lib/save-file';
 import { count } from '@/lib/words';
 import { useAnnounce } from './announcer';
 import { Button } from './ui/button';
@@ -12,7 +13,7 @@ import { Notice, Problem } from './ui/notice';
 interface Props<Query> {
   /** What the list shows now. A message about an earlier list goes away. */
   query: Query;
-  get: (query: Query) => Promise<File>;
+  get: (query: Query) => Promise<Made>;
   /** One row, such as "task". */
   what: string;
   /** Nothing to download, or not allowed. */
@@ -27,7 +28,7 @@ export function Download<Query>({ query, get, what, hidden, children }: Props<Qu
   const { mutate, isPending, variables, error, data } = useMutation({
     mutationFn: get,
     onSuccess: (made) => {
-      save(made);
+      saveFile(made.file, made.name);
       if (!made.cut) announce(`Downloaded ${count(made.rows, what)}.`);
     },
   });
@@ -52,14 +53,4 @@ export function Download<Query>({ query, get, what, hidden, children }: Props<Qu
       )}
     </div>
   );
-}
-
-function save({ file, name }: File) {
-  const address = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = address;
-  link.download = name;
-  link.click();
-  // Some browsers read it only after the click is over.
-  setTimeout(() => URL.revokeObjectURL(address), 60_000);
 }

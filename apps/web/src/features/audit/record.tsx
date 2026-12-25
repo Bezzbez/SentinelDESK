@@ -46,7 +46,7 @@ export function AuditRecord({ record }: { record: Record }) {
       ) : page ? (
         <Link
           href={page}
-          className="flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-blue hover:underline"
+          className="flex min-h-11 items-center font-medium pointer-fine:min-h-7 transition-colors duration-150 hover:text-blue hover:underline"
         >
           {name}
         </Link>

@@ -1,28 +1,16 @@
-import { Severity, type AuditEvent, type Home, type Project } from '@sentineldesk/contracts';
-import { ChevronRight } from 'lucide-react';
+import { Severity, type Home, type Project } from '@sentineldesk/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Moment } from '@/components/moment';
 import { ProgressBar } from '@/components/progress';
 import { SeverityName, severityStyle } from '@/components/severity';
 import { cn } from '@/lib/cn';
-import {
-  auditPath,
-  findingsPath,
-  peoplePath,
-  projectPath,
-  projectsPath,
-  tasksPath,
-} from '@/lib/paths';
+import { findingsPath, peoplePath, projectPath, projectsPath, tasksPath } from '@/lib/paths';
 import { useHydrated } from '@/lib/use-hydrated';
 import { usePrepare } from '@/lib/use-prepare';
 import { noun } from '@/lib/words';
-import { AuditRecord } from '../audit/record';
 import { ProjectState } from '../projects/facts';
 import { projectQuery } from '@/queries/work';
 import { useOrganization } from '@/lib/organization';
-import { Actor } from '@/components/history/actor';
-import { historyWords } from '@/components/history/history-words';
 import { startFilters, toAddress, type Filters } from '../tasks/filters';
 import { boxStyle } from './box';
 import { Trend } from './trend';
@@ -34,17 +22,54 @@ interface Figure {
   href: string;
 }
 
-/** How the projects go, single numbers that each lead to the list they count, and what changed. */
+/** How the projects go, and single numbers that each lead to the list they count. */
 export function Side({ home }: { home: Home }) {
-  const { mine, projects, people, findings, progress, recent } = home;
-  const { slug: org, role } = useOrganization();
+  const { mine, projects, people, findings, progress } = home;
+  const { slug: org } = useOrganization();
   const tasks = (filters: Partial<Filters>) =>
     tasksPath(org) + toAddress({ ...startFilters, ...filters });
   const everyone = { owner: 'everyone' };
 
   return (
-    <div className="animate-rise after-80 grid grid-cols-1 gap-4 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
-      {progress.length > 0 && <ProjectProgress projects={progress} />}
+    <div className="animate-rise after-80 grid grid-cols-1 gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+      {(projects || progress.length > 0) && (
+        <Group
+          name="Active projects"
+          picture={<ProjectProgress projects={progress} />}
+          figures={
+            projects
+              ? [
+                  {
+                    n: projects.active,
+                    name: noun(projects.active, 'active project'),
+                    href: projectsPath(org),
+                  },
+                  {
+                    n: projects.blocked,
+                    name: 'blocked',
+                    href: `${projectsPath(org)}?status=blocked`,
+                  },
+                  {
+                    n: projects.atRisk,
+                    name: 'at risk',
+                    href: `${projectsPath(org)}?status=at-risk`,
+                  },
+                  // Without the late ones, which the page starts with.
+                  {
+                    n: projects.tasks.unfinished,
+                    name: noun(projects.tasks.unfinished, 'unfinished task'),
+                    href: tasks(everyone),
+                  },
+                  {
+                    n: projects.tasks.dueSoon,
+                    name: `${noun(projects.tasks.dueSoon, 'task')} ending soon`,
+                    href: tasks({ ...everyone, dueSoon: 'true' }),
+                  },
+                ]
+              : []
+          }
+        />
+      )}
       <Group
         name="Your tasks"
         figures={[
@@ -64,37 +89,6 @@ export function Side({ home }: { home: Home }) {
         }))}
       />
       <Trend />
-      {projects && (
-        <Group
-          name="Projects"
-          figures={[
-            {
-              n: projects.active,
-              name: noun(projects.active, 'active project'),
-              href: projectsPath(org),
-            },
-            { n: projects.blocked, name: 'blocked', href: `${projectsPath(org)}?status=blocked` },
-            { n: projects.atRisk, name: 'at risk', href: `${projectsPath(org)}?status=at-risk` },
-            // Without the late ones, which the page starts with.
-            {
-              n: projects.tasks.unfinished,
-              name: noun(projects.tasks.unfinished, 'unfinished task'),
-              href: tasks(everyone),
-            },
-            {
-              n: projects.tasks.dueSoon,
-              name: `${noun(projects.tasks.dueSoon, 'task')} ending soon`,
-              href: tasks({ ...everyone, dueSoon: 'true' }),
-            },
-          ]}
-        />
-      )}
-      {recent.length > 0 && (
-        <Recent
-          title={role === 'member' ? 'Your recent changes' : 'Recent changes'}
-          events={recent}
-        />
-      )}
       {people && (
         <Group
           name="People"
@@ -114,20 +108,13 @@ export function Side({ home }: { home: Home }) {
 }
 
 /** The projects in trouble first, as the API orders them. */
-function ProjectProgress({ projects }: { projects: Project[] }) {
-  return (
-    <section aria-labelledby="progress" className={boxStyle}>
-      <h2 id="progress" className="px-3 pt-2 pb-1 text-xl">
-        Active projects
-      </h2>
-      <ul>
-        {projects.map((project) => (
-          <ProjectRow key={project.id} project={project} />
-        ))}
-      </ul>
-    </section>
-  );
-}
+const ProjectProgress = ({ projects }: { projects: Project[] }) => (
+  <ul className="empty:hidden">
+    {projects.map((project) => (
+      <ProjectRow key={project.id} project={project} />
+    ))}
+  </ul>
+);
 
 function ProjectRow({ project }: { project: Project }) {
   const { slug: org } = useOrganization();
@@ -181,37 +168,6 @@ function SeverityMix({ findings }: Pick<Home, 'findings'>) {
   );
 }
 
-function Recent({ title, events }: { title: string; events: AuditEvent[] }) {
-  const { slug: org } = useOrganization();
-  return (
-    <section aria-labelledby="recent" className={boxStyle}>
-      <h2 id="recent" className="px-3 pt-2 pb-1 text-xl">
-        {title}
-      </h2>
-      <ol>
-        {events.map((event) => (
-          <li
-            key={event.id}
-            className="grid gap-0.5 px-3 py-2 text-sm leading-snug wrap-anywhere not-first:border-t not-first:border-line"
-          >
-            <p>
-              <Actor event={event} /> {historyWords(event)}
-            </p>
-            <AuditRecord record={event.record} />
-            <Moment at={event.at} className="text-soft" />
-          </li>
-        ))}
-      </ol>
-      <Link
-        href={auditPath(org)}
-        className="flex min-h-11 items-center rounded-lg px-3 font-medium text-blue hover:underline"
-      >
-        See the audit trail
-      </Link>
-    </section>
-  );
-}
-
 interface GroupProps {
   name: string;
   picture?: ReactNode;
@@ -223,19 +179,15 @@ function Group({ name, picture, figures }: GroupProps) {
     <section aria-label={name} className={boxStyle}>
       <h2 className="px-3 pt-2 pb-1 text-xl">{name}</h2>
       {picture}
-      <ul>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] empty:hidden">
         {figures.map(({ n, name: what, href }) => (
-          <li key={href}>
+          <li key={href} className="grid">
             <Link
               href={href}
-              className="group flex min-h-11 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-line"
+              className="grid min-h-11 content-start rounded-lg px-3 py-1.5 leading-tight transition-colors duration-150 hover:bg-line"
             >
-              <span className="min-w-11 font-head text-xl font-semibold tabular-nums">{n}</span>{' '}
-              <span className="min-w-0">{what}</span>
-              <ChevronRight
-                aria-hidden="true"
-                className="ml-auto size-4 shrink-0 text-soft transition duration-150 group-hover:translate-x-0.5 group-hover:text-blue"
-              />
+              <span className="font-head text-xl font-semibold tabular-nums">{n}</span>{' '}
+              <span className="text-sm">{what}</span>
             </Link>
           </li>
         ))}

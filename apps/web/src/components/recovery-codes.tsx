@@ -1,6 +1,7 @@
 'use client';
 
 import { Download } from 'lucide-react';
+import { saveFile } from '@/lib/save-file';
 import { useEffect, useId, useState, type SubmitEvent } from 'react';
 import { CopyButton } from './copy-button';
 import { Button } from './ui/button';
@@ -21,14 +22,8 @@ const fileText = (codes: string[]) =>
     '',
   ].join('\r\n');
 
-function download(codes: string[]) {
-  const url = URL.createObjectURL(new Blob([fileText(codes)], { type: 'text/plain' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'sentineldesk-recovery-codes.txt';
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const download = (codes: string[]) =>
+  saveFile(new Blob([fileText(codes)], { type: 'text/plain' }), 'sentineldesk-recovery-codes.txt');
 
 /** Shows new recovery codes once. Going on needs a confirmation that they are saved. */
 export function RecoveryCodes({ codes, action, onSaved }: Props) {

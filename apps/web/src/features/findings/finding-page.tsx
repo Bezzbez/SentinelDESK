@@ -20,7 +20,7 @@ import { Button, buttonStyle } from '@/components/ui/button';
 import { dayText } from '@/lib/days';
 import { assessmentPath, findingsPath, mapPath, taskPath } from '@/lib/paths';
 import { useTabTitle } from '@/lib/use-tab-title';
-import { count, sd } from '@/lib/words';
+import { sd, tooLate } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
 import { History } from '@/components/history/history';
 import { Chain } from './chain';
@@ -154,7 +154,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
               <CalendarX2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
               <span>
                 It is due on {dayText(dueOn)}, but the task ends on {dayText(task.endsOn)}. That is{' '}
-                {count(daysShort, 'day')} too late.
+                {tooLate(daysShort)}.
               </span>
             </span>
           </Callout>
@@ -185,7 +185,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
               <Fact name="Assessment">
                 <Link
                   href={assessmentPath(org, assessment.id)}
-                  className="hover:text-blue hover:underline"
+                  className="inline-flex min-h-6 items-center hover:text-blue hover:underline"
                 >
                   {assessment.name}
                 </Link>

@@ -136,7 +136,9 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     );
     await tomas.goto(project);
     await expect(tomas.getByText('Blocked by 1 critical finding')).toBeVisible();
-    await expect(tomas.getByRole('table', { name: 'Findings' })).toContainText('7 days short');
+    await expect(tomas.getByRole('table', { name: 'Findings' })).toContainText(
+      'Fix 7 days too late',
+    );
     await tomas.goto(`${project}?view=timeline`);
     await expect(tomas.getByRole('region', { name: 'Timeline' })).toContainText('Finding due');
     await tomas.goto(`${home}/findings?plan=conflict`);

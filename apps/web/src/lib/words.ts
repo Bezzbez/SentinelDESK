@@ -79,3 +79,10 @@ export const noun = (n: number, one: string, many = `${one}s`) => (n === 1 ? one
 /** "1 task", "3 tasks" or "2 people". */
 export const count = (n: number, one: string, many?: string) =>
   `${n.toLocaleString('en-GB')} ${noun(n, one, many)}`;
+
+/** R8: how long after its due date a finding would be fixed. */
+export const tooLate = (days: number) => `${count(days, 'day')} too late`;
+
+/** When a step was refused because the record is not what the page showed. */
+export const clashWords = (what: string) =>
+  `Someone else changed this ${what} first. You now see it as it is. Check it, then try again.`;

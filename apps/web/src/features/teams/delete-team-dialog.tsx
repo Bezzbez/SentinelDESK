@@ -8,7 +8,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { count } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
-import { refreshTeams } from './queries';
+import { dropTeam, refreshTeams } from './queries';
 
 interface Props {
   team: Team;
@@ -26,6 +26,7 @@ export function DeleteTeamDialog({ team: { id, name, members }, opener, onClose 
       action="Delete the team"
       send={() => call(teams.remove, { params: { org, id } })}
       onDone={() => {
+        dropTeam(client, org, id);
         refreshTeams(client, org);
         announce(`${name} is deleted.`);
       }}
