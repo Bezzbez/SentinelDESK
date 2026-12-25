@@ -163,14 +163,22 @@ export async function takeOutOfEverything(
   };
 }
 
-/** When each person last used any session. */
+/** When each person last used any session, also one that was removed since. */
 export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<string, Date | null>> {
   const rows = await db.session.groupBy({
     by: ['userId'],
     where: { userId: { in: userIds } },
     _max: { lastUsedAt: true },
   });
-  return new Map(rows.map((row) => [row.userId, row._max.lastUsedAt]));
+  // Read second, or a session that is removed in between would be missed.
+  const before = await db.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true, lastSeenAt: true },
+  });
+  return new Map([
+    ...before.map(({ id, lastSeenAt }) => [id, lastSeenAt] as const),
+    ...rows.map((row) => [row.userId, row._max.lastUsedAt] as const),
+  ]);
 }
 
 export const countLiveSessions = (db: TenantDb, userId: string) =>

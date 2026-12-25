@@ -1,5 +1,6 @@
 import type { auth, SessionStage } from '@sentineldesk/contracts';
 import type { AccountDb } from '@sentineldesk/database';
+import type { Keys } from '../../core/crypto';
 import { conflict, invalid } from '../../core/errors';
 import type { WithSession } from '../../core/route';
 import { endSessions } from '../../core/sessions';
@@ -28,7 +29,7 @@ export async function forgetTries({ limits, session }: Tries) {
 
 export async function startSetup({ db, config, session }: WithSession<typeof auth.startSetup>) {
   requireProof(session);
-  return startAuthenticator(db.accounts, config.SECRET_KEY, session.user);
+  return startAuthenticator(db.accounts, config, session.user);
 }
 
 export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
@@ -40,7 +41,7 @@ export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
 
   const token = await db.accountsTransaction(async (tx) => {
     await lockPerson(tx, userId);
-    if (!(await confirmAuthenticator(tx, config.SECRET_KEY, userId, body.code))) return null;
+    if (!(await confirmAuthenticator(tx, config, userId, body.code))) return null;
     await saveRecoveryCodes(tx, userId, recovery.hashes);
     // Others are still waiting at setup, where there is nothing left to do.
     await endSessions(tx, userId, { except: session.id });
@@ -60,13 +61,13 @@ export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
 }
 
 /** From the app or from the list of recovery codes. Either one works once. */
-function readCode(typed: string, userId: string, key: Buffer) {
+function readCode(typed: string, userId: string, keys: Keys) {
   const code = typed.toUpperCase().replace(/[\s-]/g, '');
   const fromApp = /^\d{6}$/.test(code);
   return {
     fromApp,
     redeem: (tx: AccountDb) =>
-      fromApp ? redeemAppCode(tx, key, userId, code) : redeemRecoveryCode(tx, userId, code),
+      fromApp ? redeemAppCode(tx, keys, userId, code) : redeemRecoveryCode(tx, userId, code),
   };
 }
 
@@ -80,7 +81,7 @@ export async function verifyCode(ctx: WithSession<typeof auth.verifyCode>) {
   const userId = session.user.id;
   const left = await countTry(ctx);
 
-  const { fromApp, redeem } = readCode(ctx.body.code, userId, config.SECRET_KEY);
+  const { fromApp, redeem } = readCode(ctx.body.code, userId, config);
   const token = await db.accountsTransaction(async (tx) => {
     await lockPerson(tx, userId);
     return (await redeem(tx)) ? replaceSession(tx, session, 'full', ctx.userAgent) : null;
@@ -111,7 +112,7 @@ export async function withCode<Result>(
   const { db, config, session, security, body } = ctx;
   const userId = session.user.id;
   await countTry(ctx);
-  const { fromApp, redeem } = readCode(body.code, userId, config.SECRET_KEY);
+  const { fromApp, redeem } = readCode(body.code, userId, config);
   const done = await db.accountsTransaction(async (tx) => {
     await lockPerson(tx, userId);
     return (await redeem(tx)) ? { result: await change(tx) } : null;

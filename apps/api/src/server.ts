@@ -2,9 +2,11 @@ import { createDatabase } from '@sentineldesk/database';
 import { pino } from 'pino';
 import { createApp, describeError } from './core/app';
 import { loadConfig } from './core/config';
+import { checkKeysAtStart } from './core/keys';
 import { createLimits } from './core/limits';
 import { smtpMail } from './core/mail';
 import { startReminders } from './modules/notifications/reminders';
+import { removeOldRecords } from './modules/retention/remove-old';
 import { routes } from './routes';
 
 const config = loadConfig();
@@ -14,6 +16,7 @@ const db = createDatabase(config.DATABASE_URL, {
   onBrokenChain: (organizationId) =>
     log.error({ organizationId }, 'audit trail changed outside the app: run pnpm audit:verify'),
 });
+if (!(await checkKeysAtStart(db, config, log))) process.exit(1);
 const limits = createLimits(config.DATABASE_URL, (error) =>
   log.error({ error: describeError(error) }, 'database connection lost'),
 );
@@ -26,7 +29,9 @@ const server = createApp({ config, db, limits, mail, log }, routes).listen(
   () => log.info({ port: config.API_PORT }, 'API ready'),
 );
 
-const stopReminders = startReminders(db, log);
+const stopReminders = startReminders(db, log, 60_000, (signal) =>
+  removeOldRecords(db, config, log, { signal }),
+);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, () => {

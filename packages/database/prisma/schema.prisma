@@ -74,6 +74,7 @@ model User {
   passwordHash    String?         @map("password_hash")
   status          AccountStatus   @default(active)
   isPlatformAdmin Boolean         @default(false) @map("is_platform_admin")
+  lastSeenAt      DateTime?       @map("last_seen_at") @db.Timestamptz(3) // from sessions that were removed since
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions        Session[]
@@ -99,6 +100,7 @@ model Session {
   user          User         @relation(fields: [userId], references: [id])
 
   @@index([userId, revokedAt])
+  @@index([expiresAt])
   @@map("session")
 }
 
@@ -114,15 +116,18 @@ model OneTimeToken {
   user      User         @relation(fields: [userId], references: [id])
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("one_time_token")
 }
 
 model TotpCredential {
   userId       String    @id @map("user_id") @db.Uuid
   secret       Bytes // AES-256-GCM
+  keyId        String?   @map("key_id") // the SECRET_KEY it needs. Empty: from before keys had names
   confirmedAt  DateTime? @map("confirmed_at") @db.Timestamptz(3)
   lastUsedStep BigInt    @default(0) @map("last_used_step")
   nextSecret   Bytes?    @map("next_secret") // another app that is being added in place of this one
+  nextKeyId    String?   @map("next_key_id")
   nextUntil    DateTime? @map("next_until") @db.Timestamptz(3)
   user         User      @relation(fields: [userId], references: [id])
 
@@ -150,6 +155,17 @@ model SecurityEvent {
 
   @@index([userId, at])
   @@map("security_event")
+}
+
+/// Where the chain of account events begins, once old ones were removed. One row. See src/old.ts.
+model SecurityEventStart {
+  id       Int    @id @default(1)
+  number   Int // the last one that was removed
+  lastSeal Bytes  @map("last_seal")
+  keyId    String @map("key_id")
+  seal     Bytes
+
+  @@map("security_event_start")
 }
 
 model RateLimit {
@@ -237,6 +253,7 @@ model Invitation {
   invitedBy      Membership?  @relation(fields: [organizationId, invitedById], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([organizationId, email])
+  @@index([organizationId, expiresAt])
   @@map("invitation")
 }
 

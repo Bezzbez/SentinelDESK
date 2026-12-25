@@ -12,7 +12,7 @@ import { confirmPassword } from './service';
 /** The password and a code, as when signing in: an open session alone must not be enough. */
 export async function startAuthenticator(ctx: WithSession<typeof me.startAuthenticator>) {
   await confirmPassword(ctx, ctx.body.password, 'password');
-  return withCode(ctx, (tx) => startNextAuthenticator(tx, ctx.config.SECRET_KEY, ctx.session.user));
+  return withCode(ctx, (tx) => startNextAuthenticator(tx, ctx.config, ctx.session.user));
 }
 
 export async function confirmAuthenticator(ctx: WithSession<typeof me.confirmAuthenticator>) {
@@ -24,7 +24,7 @@ export async function confirmAuthenticator(ctx: WithSession<typeof me.confirmAut
   const recovery = await newRecoveryCodes(user.id);
   const token = await db.accountsTransaction(async (tx) => {
     await lockPerson(tx, user.id);
-    if (!(await confirmNextAuthenticator(tx, config.SECRET_KEY, user.id, body.code))) return null;
+    if (!(await confirmNextAuthenticator(tx, config, user.id, body.code))) return null;
     await saveRecoveryCodes(tx, user.id, recovery.hashes);
     await cancelTokens(tx, user.id);
     await endSessions(tx, user.id, { except: session.id });
