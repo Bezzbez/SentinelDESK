@@ -298,6 +298,11 @@ test('everything can be found from every page, and the weeks show what was opene
       });
       expect(await wide(page), `large text at ${width} px`).toBeLessThanOrEqual(0);
       await weeks(page).screenshot({ path: info.outputPath(`weeks-large-text-${width}.png`) });
+      // The last place of the bar is reachable too.
+      if (width === 390)
+        await expect(page.getByRole('button', { name: 'More', exact: true })).toBeInViewport({
+          ratio: 1,
+        });
       await page.keyboard.press('Control+k');
       await field(page).fill('reports');
       await expect(results(page).first()).toBeVisible();
