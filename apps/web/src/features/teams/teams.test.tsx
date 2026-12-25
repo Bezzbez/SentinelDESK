@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
 import { id, jun, mara, priya, signedIn } from '@/test/work';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { Teams } from './teams';
 
 vi.mock('next/navigation', () => ({ useParams: () => ({ org: 'halden' }) }));

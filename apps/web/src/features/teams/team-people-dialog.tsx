@@ -12,7 +12,7 @@ import { PickList, type Choice } from '@/components/pick-list';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { difference, withFormer } from '@/lib/lists';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { refreshTeams } from './queries';
 import { usePeopleAndTeams } from './use-people-and-teams';
 

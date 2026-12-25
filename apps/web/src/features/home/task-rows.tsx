@@ -2,7 +2,7 @@ import type { Task } from '@sentineldesk/contracts';
 import Link from 'next/link';
 import { NoAccess } from '@/components/flag';
 import { taskPath } from '@/lib/paths';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { Ends } from '../tasks/task-parts';
 
 interface Props {

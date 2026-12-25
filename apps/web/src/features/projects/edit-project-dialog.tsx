@@ -11,9 +11,9 @@ import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
 import { useApiForm } from '@/lib/use-api-form';
 import { usePeople } from '../people/use-people';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { ProjectFields } from './project-fields';
-import { projectQuery, putProject } from './queries';
+import { projectQuery, putProject } from '@/queries/work';
 
 interface Props {
   project: ProjectDetails;

@@ -10,8 +10,8 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { findingsPath } from '@/lib/paths';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
-import { putProject } from './queries';
+import { useOrganization } from '@/lib/organization';
+import { putProject } from '@/queries/work';
 
 interface Props {
   project: ProjectDetails;

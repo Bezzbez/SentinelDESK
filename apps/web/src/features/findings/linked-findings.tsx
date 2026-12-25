@@ -6,9 +6,9 @@ import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { FindingTable } from './finding-table';
-import { findingsQuery, type FindingQuery } from './queries';
+import { findingsQuery, type FindingQuery } from '@/queries/findings';
 
 interface Props {
   filters: Pick<FindingQuery, 'task' | 'project' | 'assessment'>;

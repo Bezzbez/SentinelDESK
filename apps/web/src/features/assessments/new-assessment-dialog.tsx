@@ -11,10 +11,10 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { assessmentPath } from '@/lib/paths';
 import { useApiForm } from '@/lib/use-api-form';
-import { putAssessment, systemsQuery } from '../findings/queries';
+import { putAssessment, systemsQuery } from '@/queries/findings';
 import { usePeople } from '../people/use-people';
-import { useOrganization } from '../shell/organization';
-import { useTodayQuery } from '../shell/queries';
+import { useOrganization } from '@/lib/organization';
+import { useTodayQuery } from '@/queries/organization';
 import { AssessmentFields } from './assessment-fields';
 
 interface Props {

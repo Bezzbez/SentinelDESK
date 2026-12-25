@@ -3,7 +3,7 @@
 import { UserPlus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { InviteDialog } from './invite-dialog';
 import { Invitations } from './invitations';
 import { Members } from './members';

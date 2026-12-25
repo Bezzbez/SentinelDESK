@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { refreshTeams } from './queries';
 
 interface Props {

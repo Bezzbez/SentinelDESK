@@ -16,11 +16,11 @@ import {
   useAddress,
 } from '@/test/work';
 import { ProjectTasks } from '../projects/project-tasks';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 // The page fetches the board only when it is shown. Here it is ready from the start.
 import './board';
 import { readFilters, startFilters, toAddress, toQuery } from './filters';
-import { historyWords } from './history-words';
+import { historyWords } from '@/components/history/history-words';
 import { scaleFor } from './scale';
 import { TaskPage } from './task-page';
 import { Tasks } from './tasks';

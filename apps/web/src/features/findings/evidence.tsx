@@ -12,7 +12,7 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
-import { useFindingForm } from './queries';
+import { useFindingForm } from '@/queries/findings';
 
 /**
  * Opens outside the app. The other page learns nothing about where the click came from, and it

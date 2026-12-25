@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { PageTitle } from '@/components/page-title';
 import { Segments } from '@/components/segments';
 import { peoplePath, teamsPath } from '@/lib/paths';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 
 interface Props {
   current: 'members' | 'teams';

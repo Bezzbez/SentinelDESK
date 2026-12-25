@@ -1,7 +1,7 @@
 import { FindingSort, FindingStatus, Id, longText, Severity, Slug } from '@sentineldesk/contracts';
 import { z } from 'zod';
 import { addressOf } from '@/lib/address';
-import type { FindingQuery } from './queries';
+import type { FindingQuery } from '@/queries/findings';
 
 /** What the address says. Anything missing or made up falls back to everything not closed. */
 const Filters = z.object({

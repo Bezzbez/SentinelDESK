@@ -7,7 +7,7 @@ import { Glide } from '@/components/glide';
 import { failure, json, renderPage } from '@/test/render';
 import { goTo, mara, project, signedIn, task, useAddress } from '@/test/work';
 import { ProjectTasks } from '../projects/project-tasks';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 // The page fetches the board only when it is shown. Here it is ready from the start.
 import './board';
 

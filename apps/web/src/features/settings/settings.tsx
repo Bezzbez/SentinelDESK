@@ -15,10 +15,10 @@ import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { meQuery } from '@/lib/session';
 import { useApiForm } from '@/lib/use-api-form';
-import { useOrganization } from '../shell/organization';
-import { organizationQuery } from '../shell/queries';
+import { useOrganization } from '@/lib/organization';
+import { organizationQuery } from '@/queries/organization';
 import { LeaveSection } from './leave-section';
-import { TimeZoneSelect, zoneName } from './time-zone-select';
+import { TimeZoneSelect, zoneName } from '@/components/time-zone-select';
 
 export function Settings() {
   const { slug, role } = useOrganization();

@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { findingPath, projectPath, taskPath } from '@/lib/paths';
 import { sd } from '@/lib/words';
 import { Due, NoTask } from '../findings/finding-parts';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { mapOf } from './layout';
 
 /** The same content in reading order: every project with its tasks, and their findings. */

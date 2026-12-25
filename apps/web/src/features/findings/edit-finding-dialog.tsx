@@ -15,7 +15,7 @@ import { useApiForm } from '@/lib/use-api-form';
 import { severityName } from '@/lib/words';
 import { usePeople } from '../people/use-people';
 import { FindingFields } from './finding-fields';
-import { findingQuery, useFindingForm } from './queries';
+import { findingQuery, useFindingForm } from '@/queries/findings';
 
 interface Props {
   finding: FindingDetails;

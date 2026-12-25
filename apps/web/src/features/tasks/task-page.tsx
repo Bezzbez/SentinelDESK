@@ -19,12 +19,12 @@ import { projectPath } from '@/lib/paths';
 import { priorityName } from '@/lib/words';
 import { useTabTitle } from '@/lib/use-tab-title';
 import { LinkedFindings } from '../findings/linked-findings';
-import { refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
+import { refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
 import { Comments } from './comments';
 import { EditTaskDialog } from './edit-task-dialog';
-import { History } from './history';
-import { historyQuery, taskQuery } from './queries';
+import { History } from '@/components/history/history';
+import { historyQuery, taskQuery } from '@/queries/tasks';
 import { StatusSteps } from './status-steps';
 import { Ends, Owner } from './task-parts';
 

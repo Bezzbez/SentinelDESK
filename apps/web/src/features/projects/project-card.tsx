@@ -5,9 +5,9 @@ import { Shared } from '@/components/page';
 import { cn } from '@/lib/cn';
 import { projectPath } from '@/lib/paths';
 import { usePrepare } from '@/lib/use-prepare';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { ProjectFacts, ProjectState } from './facts';
-import { projectQuery } from './queries';
+import { projectQuery } from '@/queries/work';
 
 export function ProjectCard({ project }: { project: Project }) {
   const { slug: org } = useOrganization();

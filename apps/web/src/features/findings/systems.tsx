@@ -17,10 +17,10 @@ import { Cell, Row, Table } from '@/components/ui/table';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { environmentName, systemKindName } from '@/lib/words';
-import { refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
+import { refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
 import { FindingsHeader } from './findings-header';
-import { systemsQuery } from './queries';
+import { systemsQuery } from '@/queries/findings';
 
 /** What may be tested. Only a name is kept here: the app never contacts a system. */
 export function Systems() {

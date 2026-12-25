@@ -24,9 +24,9 @@ import { useTabTitle } from '@/lib/use-tab-title';
 import { assessmentStatusName, count } from '@/lib/words';
 import { LinkedFindings } from '../findings/linked-findings';
 import { NewFindingDialog } from '../findings/new-finding-dialog';
-import { assessmentQuery, putAssessment } from '../findings/queries';
-import { refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
+import { assessmentQuery, putAssessment } from '@/queries/findings';
+import { refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
 import { EditAssessmentDialog } from './edit-assessment-dialog';
 import { ParticipantsDialog } from './participants-dialog';
 

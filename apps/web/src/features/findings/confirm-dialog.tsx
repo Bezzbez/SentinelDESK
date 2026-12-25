@@ -13,7 +13,7 @@ import { useApiForm } from '@/lib/use-api-form';
 import { sd } from '@/lib/words';
 import { EvidenceLink } from './evidence';
 import { FinishTask } from './finish-task';
-import { useFindingForm } from './queries';
+import { useFindingForm } from '@/queries/findings';
 
 interface Props {
   finding: FindingDetails;

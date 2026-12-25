@@ -11,7 +11,7 @@ import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { PeopleHeader } from '../people/people-header';
-import { useOrganization, type MyOrganization } from '../shell/organization';
+import { useOrganization, type MyOrganization } from '@/lib/organization';
 import { DeleteTeamDialog } from './delete-team-dialog';
 import { NewTeamDialog } from './new-team-dialog';
 import { teamsQuery } from './queries';

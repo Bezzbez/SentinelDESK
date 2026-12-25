@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Loading } from '@/components/loading';
 import { PageMissing } from '@/components/page-missing';
-import { useMe } from '@/lib/session';
+import { useMe } from './session';
 
 export type MyOrganization = Me['organizations'][number];
 

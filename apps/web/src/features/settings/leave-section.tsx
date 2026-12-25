@@ -13,8 +13,8 @@ import { Button } from '@/components/ui/button';
 import { call } from '@/lib/api';
 import { findingPath, peoplePath, projectPath, taskPath } from '@/lib/paths';
 import { sd } from '@/lib/words';
-import { Section } from '../account/section';
-import { useOrganization } from '../shell/organization';
+import { Section } from '@/components/section';
+import { useOrganization } from '@/lib/organization';
 
 const leavingQuery = (org: string) =>
   queryOptions({

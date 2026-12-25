@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePeople } from '../people/use-people';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { teamsQuery } from './queries';
 
 /** Everyone who can be given access. `lists` is undefined until both have arrived. */

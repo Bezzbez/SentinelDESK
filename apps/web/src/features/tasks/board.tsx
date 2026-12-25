@@ -12,7 +12,7 @@ import { Problem } from '@/components/ui/notice';
 import { taskPath } from '@/lib/paths';
 import { cn } from '@/lib/cn';
 import { priorityName, taskStatusName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { type Dragged, useCardDrag } from './card-drag';
 import { canMove, movesFrom, useMoveTask } from './moves';
 import { Ends, Owner, TaskFindings } from './task-parts';

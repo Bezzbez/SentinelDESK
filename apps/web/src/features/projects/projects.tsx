@@ -13,10 +13,10 @@ import { Segments } from '@/components/segments';
 import { Button } from '@/components/ui/button';
 import { projectsPath } from '@/lib/paths';
 import { count, projectStatusName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { NewProjectDialog } from './new-project-dialog';
 import { ProjectCard } from './project-card';
-import { projectsQuery, type ProjectList } from './queries';
+import { projectsQuery, type ProjectList } from '@/queries/work';
 
 const lists: { value: ProjectList; name: string }[] = [
   { value: 'active', name: projectStatusName.active },

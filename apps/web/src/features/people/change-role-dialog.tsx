@@ -9,7 +9,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { withArticle } from '@/lib/format';
 import { useApiForm } from '@/lib/use-api-form';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { putMember } from './queries';
 import { RoleChoice } from './role-choice';
 

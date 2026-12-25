@@ -2,11 +2,12 @@
 
 import { Priority, TaskStatus } from '@sentineldesk/contracts';
 import { AboveTable, SortSelect } from '@/components/sort-select';
-import { Filter, Input, Select } from '@/components/ui/field';
+import { Filter, Select } from '@/components/ui/field';
 import { useTyped } from '@/lib/use-typed';
 import { priorityName, taskStatusName } from '@/lib/words';
-import { PersonSelect } from '../people/person-select';
-import { ProjectSelect } from '../projects/project-select';
+import { PersonSelect } from '@/components/person-select';
+import { ProjectSelect } from '@/components/project-select';
+import { SearchInput } from '@/components/search-input';
 import { sortWords, type Filters } from './filters';
 
 interface Props {
@@ -83,14 +84,12 @@ export function TaskFilters({ filters, onChange }: Props) {
 function SearchBox({ search, onSearch }: { search: string; onSearch: (text: string) => void }) {
   const [text, setText] = useTyped(search, onSearch);
   return (
-    <Input
-      type="search"
-      value={text}
-      maxLength={120}
-      onChange={(event) => setText(event.target.value)}
+    <SearchInput
+      text={text}
+      onText={setText}
       placeholder="Search by title"
-      aria-label="Search tasks by title"
-      className="max-w-100 flex-[1_1_15rem] max-sm:max-w-none max-sm:basis-full"
+      label="Search tasks by title"
+      className="flex-[1_1_15rem] max-sm:max-w-none max-sm:basis-full"
     />
   );
 }

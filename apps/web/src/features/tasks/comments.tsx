@@ -16,8 +16,8 @@ import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { useAllPages } from '@/lib/use-all-pages';
 import { useApiForm } from '@/lib/use-api-form';
-import { useOrganization } from '../shell/organization';
-import { commentsQuery, putComment } from './queries';
+import { useOrganization } from '@/lib/organization';
+import { commentsQuery, putComment } from '@/queries/tasks';
 
 interface Props {
   taskId: string;

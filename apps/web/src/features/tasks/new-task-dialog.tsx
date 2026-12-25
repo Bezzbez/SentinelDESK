@@ -9,9 +9,9 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { todayIn } from '@/lib/days';
 import { useApiForm } from '@/lib/use-api-form';
-import { refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
-import { organizationQuery } from '../shell/queries';
+import { refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
+import { organizationQuery } from '@/queries/organization';
 import { TaskFields } from './task-fields';
 
 interface Props {

@@ -6,7 +6,7 @@ import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { ChangeRoleDialog } from './change-role-dialog';
 import { putMember, refreshMembers } from './queries';
 

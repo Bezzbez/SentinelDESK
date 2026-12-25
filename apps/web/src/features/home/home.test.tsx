@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
 import { id, listedFinding, listedTask, mara, project, signedIn, unplanned } from '@/test/work';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { BottomBar } from '../shell/navigation';
 import { readFilters, toQuery } from '../tasks/filters';
 import { dayFrom, dayNumber } from '@/lib/days';

@@ -34,7 +34,7 @@ import {
 } from '@/lib/paths';
 import { SearchButton } from '../search/search-button';
 import { BellLink } from './bell';
-import type { MyOrganization } from './organization';
+import type { MyOrganization } from '@/lib/organization';
 import { OrganizationSwitcher } from './organization-switcher';
 import { SignOutButton } from './sign-out-button';
 

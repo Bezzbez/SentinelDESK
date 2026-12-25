@@ -26,11 +26,11 @@ import { dayText } from '@/lib/days';
 import { useAllPages } from '@/lib/use-all-pages';
 import { useApiForm } from '@/lib/use-api-form';
 import { count, priorityName, sd } from '@/lib/words';
-import { projectQuery, projectsQuery } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
-import { useTodayQuery } from '../shell/queries';
-import { tasksQuery } from '../tasks/queries';
-import { useFindingForm } from './queries';
+import { projectQuery, projectsQuery } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
+import { useTodayQuery } from '@/queries/organization';
+import { tasksQuery } from '@/queries/tasks';
+import { useFindingForm } from '@/queries/findings';
 
 interface Props {
   finding: FindingDetails;

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { catchDownloads, file } from '@/test/file';
 import { failure, json, renderPage } from '@/test/render';
 import { goTo, id, priya, project, signedIn, useAddress } from '@/test/work';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { AuditTrail } from './audit-trail';
 import { readFilters, startFilters, toAddress, toQuery } from './filters';
 

@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { dayText } from '@/lib/days';
 import { noun } from '@/lib/words';
-import { trendQuery } from '../findings/queries';
-import { useOrganization } from '../shell/organization';
+import { trendQuery } from '@/queries/findings';
+import { useOrganization } from '@/lib/organization';
 import { boxStyle } from './box';
 
 type Week = FindingTrend['weeks'][number];

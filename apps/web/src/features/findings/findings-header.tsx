@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { PageTitle } from '@/components/page-title';
 import { Segments } from '@/components/segments';
 import { assessmentsPath, findingsPath, mapPath, systemsPath } from '@/lib/paths';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 
 type Page = 'findings' | 'map' | 'assessments' | 'systems';
 

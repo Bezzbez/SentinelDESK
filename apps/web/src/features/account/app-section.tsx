@@ -14,7 +14,7 @@ import { DoorForm } from '../door/door-form';
 import { ScanKey } from '../door/scan-key';
 import { CurrentPasswordField } from './current-password-field';
 import { FreshCodeField } from './fresh-code-field';
-import { Section } from './section';
+import { Section } from '@/components/section';
 
 interface Key {
   secret: string;

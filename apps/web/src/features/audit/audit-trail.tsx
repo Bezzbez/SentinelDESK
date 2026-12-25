@@ -15,11 +15,11 @@ import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullMoment } from '@/lib/format';
 import { count } from '@/lib/words';
-import { zoneName } from '../settings/time-zone-select';
-import { useOrganization } from '../shell/organization';
-import { organizationQuery } from '../shell/queries';
-import { Actor } from '../tasks/actor';
-import { historyWords } from '../tasks/history-words';
+import { zoneName } from '@/components/time-zone-select';
+import { useOrganization } from '@/lib/organization';
+import { organizationQuery } from '@/queries/organization';
+import { Actor } from '@/components/history/actor';
+import { historyWords } from '@/components/history/history-words';
 import { AuditFilters } from './audit-filters';
 import {
   datesProblem,

@@ -14,7 +14,7 @@ import {
 } from '@tanstack/react-query';
 import { call } from '@/lib/api';
 import { inPages, joinPages } from '@/lib/pages';
-import { refreshWork } from '../projects/queries';
+import { refreshWork } from './work';
 
 const list = (org: string) => ['organization', org, 'tasks', 'list'];
 const inTask = (org: string, id: string) => ['organization', org, 'tasks', 'one', id];

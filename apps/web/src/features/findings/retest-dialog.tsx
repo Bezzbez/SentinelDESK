@@ -17,7 +17,7 @@ import { useMe } from '@/lib/session';
 import { useApiForm } from '@/lib/use-api-form';
 import { sd, severityName } from '@/lib/words';
 import { FinishTask } from './finish-task';
-import { useFindingForm } from './queries';
+import { useFindingForm } from '@/queries/findings';
 
 interface Props {
   finding: FindingDetails;

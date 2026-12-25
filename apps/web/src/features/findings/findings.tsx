@@ -15,13 +15,13 @@ import { Button } from '@/components/ui/button';
 import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { readFilters, sortWords, startFilters, toAddress, toQuery, type Filters } from './filters';
 import { FindingFilters } from './finding-filters';
 import { FindingTable } from './finding-table';
 import { FindingsHeader } from './findings-header';
 import { NewFindingDialog } from './new-finding-dialog';
-import { assessmentsQuery, findingsQuery } from './queries';
+import { assessmentsQuery, findingsQuery } from '@/queries/findings';
 import { SeverityNumbers } from './severity-numbers';
 
 /** Every finding the person can see. The filters live in the address, so a view can be shared. */

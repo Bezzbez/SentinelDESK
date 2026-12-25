@@ -7,7 +7,7 @@ import { severityStyle } from '@/components/severity';
 import { cn } from '@/lib/cn';
 import { findingPath, projectPath, taskPath } from '@/lib/paths';
 import { sd, severityName, systemKindName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 
 interface Props {
   finding: Finding;

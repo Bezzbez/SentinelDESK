@@ -9,7 +9,7 @@ import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { meQuery } from '@/lib/session';
 import { useApiForm } from '@/lib/use-api-form';
-import { Section } from './section';
+import { Section } from '@/components/section';
 
 export function NameSection({ name }: { name: string }) {
   const client = useQueryClient();

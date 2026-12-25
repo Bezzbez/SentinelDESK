@@ -13,10 +13,10 @@ import { findingPath } from '@/lib/paths';
 import { useApiForm } from '@/lib/use-api-form';
 import { sd } from '@/lib/words';
 import { usePeople } from '../people/use-people';
-import { refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
+import { refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
 import { FindingFields } from './finding-fields';
-import { putFinding } from './queries';
+import { putFinding } from '@/queries/findings';
 
 interface Props {
   /** The active ones the person takes part in. At least one. */

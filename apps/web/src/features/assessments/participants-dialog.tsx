@@ -14,10 +14,10 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { difference, withFormer } from '@/lib/lists';
 import { assessmentsPath } from '@/lib/paths';
-import { putAssessment } from '../findings/queries';
+import { putAssessment } from '@/queries/findings';
 import { usePeople } from '../people/use-people';
-import { forgetWork, refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
+import { forgetWork, refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
 
 interface Props {
   assessment: AssessmentDetails;

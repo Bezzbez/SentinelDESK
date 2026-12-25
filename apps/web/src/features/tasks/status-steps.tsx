@@ -5,7 +5,7 @@ import { Steps } from '@/components/steps';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { count, taskStatusName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { canMove, movesFrom, useMoveTask } from './moves';
 
 /** Where the task is, and the steps it can take from there. */

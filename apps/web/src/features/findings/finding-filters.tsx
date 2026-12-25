@@ -2,11 +2,12 @@
 
 import { FindingStatus } from '@sentineldesk/contracts';
 import { AboveTable, SortSelect } from '@/components/sort-select';
-import { Filter, Input, Select } from '@/components/ui/field';
+import { Filter, Select } from '@/components/ui/field';
 import { useTyped } from '@/lib/use-typed';
 import { findingStatusName } from '@/lib/words';
-import { PersonSelect } from '../people/person-select';
-import { ProjectSelect } from '../projects/project-select';
+import { PersonSelect } from '@/components/person-select';
+import { ProjectSelect } from '@/components/project-select';
+import { SearchInput } from '@/components/search-input';
 import { sortWords, type Filters } from './filters';
 
 interface Props {
@@ -20,14 +21,12 @@ export function FindingFilters({ filters, onChange }: Props) {
   return (
     <AboveTable>
       <div role="search" aria-label="Findings" className="flex flex-wrap items-end gap-3">
-        <Input
-          type="search"
-          value={text}
-          maxLength={120}
-          onChange={(event) => setText(event.target.value)}
+        <SearchInput
+          text={text}
+          onText={setText}
           placeholder="Search by title or number"
-          aria-label="Search findings by title or number"
-          className="max-w-100 flex-[1_1_15rem] max-sm:max-w-none max-sm:basis-full"
+          label="Search findings by title or number"
+          className="flex-[1_1_15rem] max-sm:max-w-none max-sm:basis-full"
         />
         <PersonSelect
           name="Owner"

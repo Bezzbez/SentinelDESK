@@ -20,14 +20,14 @@ import { Button } from '@/components/ui/button';
 import { projectsPath } from '@/lib/paths';
 import { useTabTitle } from '@/lib/use-tab-title';
 import { LinkedFindings } from '../findings/linked-findings';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { NewTaskDialog } from '../tasks/new-task-dialog';
 import { AccessDialog } from './access-dialog';
 import { EditProjectDialog } from './edit-project-dialog';
 import { ProjectFacts, ProjectState } from './facts';
 import { ProjectPeople } from './project-people';
 import { ProjectTasks } from './project-tasks';
-import { projectQuery, refreshWork } from './queries';
+import { projectQuery, refreshWork } from '@/queries/work';
 import { StatusDialog } from './status-dialog';
 
 type Action = 'task' | 'edit' | 'access' | ProjectStatus;

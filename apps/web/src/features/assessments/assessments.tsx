@@ -19,8 +19,8 @@ import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { useAddress } from '@/lib/use-address';
 import { assessmentStatusName, count } from '@/lib/words';
 import { FindingsHeader } from '../findings/findings-header';
-import { assessmentsQuery } from '../findings/queries';
-import { useOrganization } from '../shell/organization';
+import { assessmentsQuery } from '@/queries/findings';
+import { useOrganization } from '@/lib/organization';
 import { NewAssessmentDialog } from './new-assessment-dialog';
 
 const Sort = AssessmentSort.catch('-startsOn');

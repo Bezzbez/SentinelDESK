@@ -12,7 +12,7 @@ import { call } from '@/lib/api';
 import { device } from '@/lib/format';
 import { PasswordDialog } from './password-dialog';
 import { sessionsQuery } from './queries';
-import { Section } from './section';
+import { Section } from '@/components/section';
 
 type Session = ResponseOf<typeof me.sessions>['sessions'][number];
 

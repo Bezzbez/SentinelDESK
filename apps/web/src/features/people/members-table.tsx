@@ -5,7 +5,7 @@ import { Suspended } from '@/components/suspended';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { roleName } from '@/lib/format';
 import { sortedColumn, type Sorting } from '@/lib/sorting';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import type { MemberAction } from './member-dialog';
 import { MemberMenu } from './member-menu';
 

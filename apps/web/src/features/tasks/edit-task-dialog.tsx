@@ -12,9 +12,9 @@ import { dayText } from '@/lib/days';
 import { withFormer } from '@/lib/lists';
 import { useApiForm } from '@/lib/use-api-form';
 import { priorityName } from '@/lib/words';
-import { projectQuery } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
-import { putTask, taskQuery } from './queries';
+import { projectQuery } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
+import { putTask, taskQuery } from '@/queries/tasks';
 import { TaskFields } from './task-fields';
 
 interface Props {

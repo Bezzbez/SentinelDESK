@@ -14,9 +14,9 @@ import { Button } from '@/components/ui/button';
 import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { readFilters, sortWords, startFilters, toAddress, toQuery, type Filters } from './filters';
-import { tasksQuery } from './queries';
+import { tasksQuery } from '@/queries/tasks';
 import { TaskFilters } from './task-filters';
 import { TaskTable } from './task-table';
 

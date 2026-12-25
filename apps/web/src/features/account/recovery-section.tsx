@@ -11,7 +11,7 @@ import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { CurrentPasswordField } from './current-password-field';
 import { FreshCodeField } from './fresh-code-field';
-import { Section } from './section';
+import { Section } from '@/components/section';
 
 export function RecoverySection({ email }: { email: string }) {
   const announce = useAnnounce();

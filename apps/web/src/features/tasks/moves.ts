@@ -4,9 +4,9 @@ import { useAnnounce } from '@/components/announcer';
 import { call } from '@/lib/api';
 import { clash } from '@/lib/use-api-form';
 import { taskStatusName } from '@/lib/words';
-import { refreshWork } from '../projects/queries';
-import { useOrganization, type MyOrganization } from '../shell/organization';
-import { putTask } from './queries';
+import { refreshWork } from '@/queries/work';
+import { useOrganization, type MyOrganization } from '@/lib/organization';
+import { putTask } from '@/queries/tasks';
 
 /** Only decides what to offer. The API decides what is allowed. */
 export const canMove = (task: Task, { role, membershipId }: MyOrganization) =>

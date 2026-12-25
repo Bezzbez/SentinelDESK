@@ -11,7 +11,7 @@ import {
   teamsPath,
 } from '@/lib/paths';
 import { sd } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { recordKindName } from './record-kinds';
 
 type Record = AuditEvent['record'];

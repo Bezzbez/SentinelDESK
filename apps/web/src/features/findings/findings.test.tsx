@@ -17,7 +17,7 @@ import {
   unplanned,
   useAddress,
 } from '@/test/work';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { readFilters, startFilters, toAddress, toQuery } from './filters';
 import { FindingPage } from './finding-page';
 import { Findings } from './findings';

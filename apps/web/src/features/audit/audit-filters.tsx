@@ -3,9 +3,9 @@
 import { useId } from 'react';
 import { FieldError, Filter, Input, Select } from '@/components/ui/field';
 import { useTyped } from '@/lib/use-typed';
-import { PersonSelect } from '../people/person-select';
-import { ProjectSelect } from '../projects/project-select';
-import { useOrganization } from '../shell/organization';
+import { PersonSelect } from '@/components/person-select';
+import { ProjectSelect } from '@/components/project-select';
+import { useOrganization } from '@/lib/organization';
 import type { Filters } from './filters';
 import { kindsFor, recordKindName } from './record-kinds';
 

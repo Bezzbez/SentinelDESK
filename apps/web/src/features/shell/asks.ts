@@ -12,15 +12,15 @@ import {
   numbersQuery,
   systemsQuery,
   trendQuery,
-} from '../findings/queries';
+} from '@/queries/findings';
 import { homeQuery } from '../home/queries';
 import { onMap } from '../map/layout';
 import { membersQuery } from '../people/queries';
-import { projectQuery, projectsQuery } from '../projects/queries';
+import { projectQuery, projectsQuery } from '@/queries/work';
 import * as taskFilters from '../tasks/filters';
-import { taskQuery, tasksQuery } from '../tasks/queries';
+import { taskQuery, tasksQuery } from '@/queries/tasks';
 import { teamsQuery } from '../teams/queries';
-import { organizationQuery } from './queries';
+import { organizationQuery } from '@/queries/organization';
 
 type Ask = (client: QueryClient) => unknown;
 /* eslint-disable @typescript-eslint/no-explicit-any -- each query has its own types */

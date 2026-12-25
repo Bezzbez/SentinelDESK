@@ -10,7 +10,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { closureName, sd } from '@/lib/words';
-import { useFindingForm } from './queries';
+import { useFindingForm } from '@/queries/findings';
 
 interface Props {
   finding: FindingDetails;

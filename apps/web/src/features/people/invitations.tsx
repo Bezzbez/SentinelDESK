@@ -10,14 +10,14 @@ import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/field';
 import { Cell, Row, Table } from '@/components/ui/table';
+import { SearchInput } from '@/components/search-input';
 import { call } from '@/lib/api';
 import { roleName } from '@/lib/format';
 import { useAddress } from '@/lib/use-address';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { dropInvitation, invitationsQuery, refreshInvitations } from './queries';
 
 /** Up to this many are easy to read without a search. */
@@ -42,14 +42,11 @@ export function Invitations() {
         Waiting for an answer
       </h2>
       {found && (text || search || found.length > handful) && (
-        <Input
-          type="search"
-          value={text}
-          maxLength={120}
-          onChange={(event) => setText(event.target.value)}
+        <SearchInput
+          text={text}
+          onText={setText}
           placeholder="Search by email"
-          aria-label="Search invitations by email"
-          className="max-w-100"
+          label="Search invitations by email"
         />
       )}
       {found ? (

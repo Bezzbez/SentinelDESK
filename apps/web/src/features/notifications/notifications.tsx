@@ -28,8 +28,8 @@ import { Problem } from '@/components/ui/notice';
 import { dayText } from '@/lib/days';
 import { findingPath, notificationsPath, taskPath } from '@/lib/paths';
 import { count, sd, severityName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
-import { useToday } from '../shell/queries';
+import { useOrganization } from '@/lib/organization';
+import { useToday } from '@/queries/organization';
 import { notificationWords } from './notification-words';
 import { notificationsQuery, unreadQuery, useRead, useReadAll } from './queries';
 

@@ -4,7 +4,7 @@ import { Cell, Row, Table } from '@/components/ui/table';
 import { taskPath } from '@/lib/paths';
 import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { priorityName, projectStatusName, taskStatusName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { Ends, Owner, TaskFindings } from './task-parts';
 
 interface Props {

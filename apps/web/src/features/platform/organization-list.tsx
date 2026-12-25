@@ -5,7 +5,7 @@ import { useRef, useState, type ComponentProps } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { NoMatch } from '@/components/no-match';
-import { Input } from '@/components/ui/field';
+import { SearchInput } from '@/components/search-input';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
 import { OrganizationDialog } from './organization-dialog';
@@ -43,14 +43,11 @@ export function OrganizationList({ organizations, query, search, onSearch }: Pro
     <section aria-label="All organizations" className="grid gap-4">
       {(searching || organizations.length > handful) && (
         <div className="flex flex-wrap items-center gap-3">
-          <Input
-            type="search"
-            value={text}
-            maxLength={120}
-            onChange={(event) => setText(event.target.value)}
+          <SearchInput
+            text={text}
+            onText={setText}
             placeholder="Search by name or address"
-            aria-label="Search by name or address"
-            className="max-w-100 flex-[1_1_15rem]"
+            className="flex-[1_1_15rem]"
           />
           <p role="status" className="text-sm text-soft">
             {query.isPlaceholderData

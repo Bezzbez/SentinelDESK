@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { roleName } from '@/lib/format';
 import { homePath } from '@/lib/paths';
-import type { MyOrganization } from './organization';
+import type { MyOrganization } from '@/lib/organization';
 
 /** The name of the organization. It becomes a menu for people who have more than one. */
 export function OrganizationSwitcher({

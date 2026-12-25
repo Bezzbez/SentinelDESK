@@ -15,7 +15,7 @@ import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { clash } from '@/lib/use-api-form';
 import { closureName, findingStatusName } from '@/lib/words';
-import { useFindingForm } from './queries';
+import { useFindingForm } from '@/queries/findings';
 
 /** R5, in words for the person it is about. */
 const because: Record<InvolvementRole, string> = {

@@ -8,7 +8,7 @@ import { OtherEmailField } from '@/components/other-email-field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { refreshInvitations } from './queries';
 import { RoleChoice } from './role-choice';
 

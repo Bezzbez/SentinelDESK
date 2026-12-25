@@ -1,7 +1,7 @@
 import { teams } from '@sentineldesk/contracts';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { call } from '@/lib/api';
-import { refreshWork } from '../projects/queries';
+import { refreshWork } from '@/queries/work';
 
 export const teamsQuery = (org: string) =>
   queryOptions({

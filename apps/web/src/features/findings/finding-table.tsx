@@ -5,7 +5,7 @@ import { Cell, Row, Table } from '@/components/ui/table';
 import { findingPath } from '@/lib/paths';
 import { sortedColumn, type Sorting } from '@/lib/sorting';
 import { findingStatus, sd } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { Due, FindingOwner, FixedBy } from './finding-parts';
 
 interface Props {

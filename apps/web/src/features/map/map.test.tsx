@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { json, renderPage } from '@/test/render';
 import { goTo, id, listedFinding, signedIn, unplanned, useAddress } from '@/test/work';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { mapOf } from './layout';
 import { FindingMap } from './map';
 

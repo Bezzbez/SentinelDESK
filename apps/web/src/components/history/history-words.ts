@@ -12,7 +12,7 @@ import {
   systemKindName,
   taskStatusName,
 } from '@/lib/words';
-import { zoneName } from '../settings/time-zone-select';
+import { zoneName } from '@/components/time-zone-select';
 
 type Changes = HistoryEvent['changes'];
 

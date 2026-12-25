@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
 import { goTo, id, listedFinding, listedTask, signedIn, task, useAddress } from '@/test/work';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { Shell } from '../shell/shell';
 import { notificationWords } from './notification-words';
 import { Notifications } from './notifications';

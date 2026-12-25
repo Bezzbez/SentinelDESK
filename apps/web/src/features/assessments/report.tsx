@@ -19,10 +19,10 @@ import { assessmentPath } from '@/lib/paths';
 import { useTabTitle } from '@/lib/use-tab-title';
 import { assessmentStatusName, findingStatus, sd } from '@/lib/words';
 import { EvidenceLink } from '../findings/evidence';
-import { reportQuery } from '../findings/queries';
+import { reportQuery } from '@/queries/findings';
 import { Records } from '../findings/records';
-import { useOrganization } from '../shell/organization';
-import { organizationQuery } from '../shell/queries';
+import { useOrganization } from '@/lib/organization';
+import { organizationQuery } from '@/queries/organization';
 
 /** Made for paper too: globals.css turns the colors around when it is printed. */
 export function Report() {

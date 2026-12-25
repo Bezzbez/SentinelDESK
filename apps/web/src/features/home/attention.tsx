@@ -22,8 +22,8 @@ import { usePrepare } from '@/lib/use-prepare';
 import { count, sd } from '@/lib/words';
 import { Chain } from '../findings/chain';
 import { Due } from '../findings/finding-parts';
-import { findingQuery } from '../findings/queries';
-import { useOrganization } from '../shell/organization';
+import { findingQuery } from '@/queries/findings';
+import { useOrganization } from '@/lib/organization';
 
 const why: Record<Attention['why'], { says: string; Icon: LucideIcon }> = {
   critical: { says: 'Still open', Icon: ShieldAlert },

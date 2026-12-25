@@ -6,7 +6,7 @@ import { NotActive } from '@/components/suspended';
 import { dayText } from '@/lib/days';
 import { taskPath } from '@/lib/paths';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 
 export function FindingOwner({ owner }: Pick<Finding, 'owner'>) {
   return (

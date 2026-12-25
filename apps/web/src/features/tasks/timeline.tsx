@@ -8,8 +8,8 @@ import { cn } from '@/lib/cn';
 import { dayText } from '@/lib/days';
 import { taskPath } from '@/lib/paths';
 import { taskStatusName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
-import { useToday } from '../shell/queries';
+import { useOrganization } from '@/lib/organization';
+import { useToday } from '@/queries/organization';
 import { scaleFor } from './scale';
 import { Ends, TaskFindings } from './task-parts';
 

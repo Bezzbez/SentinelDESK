@@ -11,10 +11,10 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { projectPath } from '@/lib/paths';
 import { useApiForm } from '@/lib/use-api-form';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { usePeopleAndTeams } from '../teams/use-people-and-teams';
 import { ProjectFields } from './project-fields';
-import { putProject } from './queries';
+import { putProject } from '@/queries/work';
 
 interface Props {
   opener: FocusTarget;

@@ -11,9 +11,9 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
 import { useApiForm } from '@/lib/use-api-form';
-import { assessmentQuery, putAssessment, systemsQuery } from '../findings/queries';
-import { refreshWork } from '../projects/queries';
-import { useOrganization } from '../shell/organization';
+import { assessmentQuery, putAssessment, systemsQuery } from '@/queries/findings';
+import { refreshWork } from '@/queries/work';
+import { useOrganization } from '@/lib/organization';
 import { AssessmentFields } from './assessment-fields';
 
 interface Props {

@@ -10,7 +10,7 @@ import { Field, Input } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { refreshTeams } from './queries';
 import { usePeopleAndTeams } from './use-people-and-teams';
 

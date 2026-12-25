@@ -10,7 +10,7 @@ import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { CurrentPasswordField } from './current-password-field';
 import { sessionsQuery } from './queries';
-import { Section } from './section';
+import { Section } from '@/components/section';
 
 export function PasswordSection({ email }: { email: string }) {
   const client = useQueryClient();

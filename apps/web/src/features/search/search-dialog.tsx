@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/lib/cn';
 import { count } from '@/lib/words';
-import type { MyOrganization } from '../shell/organization';
+import type { MyOrganization } from '@/lib/organization';
 import { foundQuery } from './queries';
 import { groupsOf, hasMore, type Group, type Result } from './results';
 import { letSlashOpen, slashOpens } from './shortcuts';

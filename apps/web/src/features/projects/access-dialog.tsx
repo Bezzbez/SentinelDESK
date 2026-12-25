@@ -14,9 +14,9 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { difference, withFormer } from '@/lib/lists';
 import { projectsPath } from '@/lib/paths';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { usePeopleAndTeams } from '../teams/use-people-and-teams';
-import { forgetWork, putProject } from './queries';
+import { forgetWork, putProject } from '@/queries/work';
 
 interface Props {
   project: ProjectDetails;

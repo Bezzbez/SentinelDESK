@@ -6,8 +6,8 @@ import type { ComponentProps } from 'react';
 import { Filter, Select } from '@/components/ui/field';
 import { useAllPages } from '@/lib/use-all-pages';
 import { projectStatusName } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
-import { projectsQuery } from './queries';
+import { useOrganization } from '@/lib/organization';
+import { projectsQuery } from '@/queries/work';
 
 /** Filters a list by one project. The values are slugs, and empty means every project. */
 export function ProjectSelect({ value, ...rest }: ComponentProps<'select'> & { value: string }) {

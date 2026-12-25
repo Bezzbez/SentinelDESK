@@ -2,7 +2,7 @@ import { organizations } from '@sentineldesk/contracts';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { call } from '@/lib/api';
 import { todayIn } from '@/lib/days';
-import { useOrganization } from './organization';
+import { useOrganization } from '@/lib/organization';
 
 export const organizationQuery = (org: string) =>
   queryOptions({

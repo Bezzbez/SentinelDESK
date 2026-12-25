@@ -3,8 +3,8 @@
 import { Severity } from '@sentineldesk/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { SeverityName } from '@/components/severity';
-import { useOrganization } from '../shell/organization';
-import { numbersQuery } from './queries';
+import { useOrganization } from '@/lib/organization';
+import { numbersQuery } from '@/queries/findings';
 
 interface Props {
   chosen: Severity | 'any';

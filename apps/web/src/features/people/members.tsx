@@ -9,14 +9,15 @@ import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { NoMatch } from '@/components/no-match';
 import { AboveTable, SortSelect } from '@/components/sort-select';
-import { Filter, Input, Select } from '@/components/ui/field';
+import { Filter, Select } from '@/components/ui/field';
+import { SearchInput } from '@/components/search-input';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
 import type { Sorting } from '@/lib/sorting';
 import { useAddress } from '@/lib/use-address';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
+import { useOrganization } from '@/lib/organization';
 import { MemberDialog, type MemberAction } from './member-dialog';
 import { MembersTable } from './members-table';
 import { membersQuery } from './queries';
@@ -83,14 +84,11 @@ export function Members() {
     <section aria-label="Members" className="grid gap-4">
       <AboveTable>
         <div className="flex flex-wrap items-end gap-3">
-          <Input
-            type="search"
-            value={text}
-            maxLength={120}
-            onChange={(event) => setText(event.target.value)}
+          <SearchInput
+            text={text}
+            onText={setText}
             placeholder="Search people"
-            aria-label="Search people"
-            className="max-w-100 flex-[1_1_15rem]"
+            className="flex-[1_1_15rem]"
           />
           <Filter name="Role">
             <Select

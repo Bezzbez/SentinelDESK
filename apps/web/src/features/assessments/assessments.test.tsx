@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
 import { assessment, finding, goTo, id, jun, mara, priya, signedIn, useAddress } from '@/test/work';
 import { Systems } from '../findings/systems';
-import { OrganizationGate } from '../shell/organization';
+import { OrganizationGate } from '@/lib/organization';
 import { AssessmentPage } from './assessment-page';
 import { Assessments } from './assessments';
 import { Report } from './report';

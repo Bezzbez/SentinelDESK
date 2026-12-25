@@ -14,8 +14,8 @@ import { Problem } from '@/components/ui/notice';
 import { useAllPages } from '@/lib/use-all-pages';
 import { projectPath } from '@/lib/paths';
 import { count } from '@/lib/words';
-import { useOrganization } from '../shell/organization';
-import { tasksQuery } from '../tasks/queries';
+import { useOrganization } from '@/lib/organization';
+import { tasksQuery } from '@/queries/tasks';
 import { TaskTable } from '../tasks/task-table';
 
 /** Only the board needs the code that makes cards glide, so the other views do not wait for it. */

@@ -7,7 +7,7 @@ import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Actor } from './actor';
 import { historyWords } from './history-words';
-import type { historyQuery } from './queries';
+import type { historyQuery } from '@/queries/tasks';
 
 export type HistoryQuery = ReturnType<typeof historyQuery>;
 

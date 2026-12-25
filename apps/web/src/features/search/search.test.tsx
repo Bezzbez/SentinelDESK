@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
 import { id } from '@/test/work';
-import type { MyOrganization } from '../shell/organization';
+import type { MyOrganization } from '@/lib/organization';
 import { SearchButton } from './search-button';
 import { SearchDialog } from './search-dialog';
 import { useSearchKeys } from './shortcuts';
