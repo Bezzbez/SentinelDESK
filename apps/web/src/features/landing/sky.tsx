@@ -3,27 +3,23 @@
 import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { PauseButton } from '@/components/pause-button';
 import { cn } from '@/lib/cn';
+import { idle, painted } from '@/lib/idle';
 import { canShowScene } from './capable';
 import type { SceneProps } from './scene/scene';
 
-/** Runs once the page has loaded and has nothing better to do. */
-function whenIdle(run: () => void): () => void {
-  let cancel = () => {};
-  const wait = () => {
-    if ('requestIdleCallback' in window) {
-      const id = requestIdleCallback(run, { timeout: 2_000 });
-      cancel = () => cancelIdleCallback(id);
-    } else {
-      const id = setTimeout(run, 300);
-      cancel = () => clearTimeout(id);
-    }
-  };
-  if (document.readyState === 'complete') wait();
-  else addEventListener('load', wait, { once: true });
-  return () => {
-    removeEventListener('load', wait);
-    cancel();
-  };
+/**
+ * Loads the scene once the picture is on the screen and the browser has nothing better to do. In
+ * two parts, because the browser stands still while it starts one.
+ */
+async function loadScene(signal: AbortSignal) {
+  await painted();
+  await idle(2_000);
+  signal.throwIfAborted();
+  if (!canShowScene()) return null;
+  await import('./scene/world');
+  await idle();
+  signal.throwIfAborted();
+  return (await import('./scene/scene')).default;
 }
 
 /**
@@ -38,23 +34,19 @@ export function Sky() {
   const [onScreen, setOnScreen] = useState(true);
 
   useEffect(() => {
-    let left = false;
-    const cancel = whenIdle(() => {
-      if (!canShowScene()) return;
-      import('./scene/scene').then(
-        (loaded) => {
-          if (!left) setScene(() => loaded.default);
-        },
-        () => {},
-      );
-    });
+    const leaving = new AbortController();
+    loadScene(leaving.signal).then(
+      (loaded) => {
+        if (!leaving.signal.aborted) setScene(() => loaded);
+      },
+      () => {},
+    );
     // Someone may turn motion off while the page is open.
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const stop = () => calm.matches && setScene(null);
     calm.addEventListener('change', stop);
     return () => {
-      left = true;
-      cancel();
+      leaving.abort();
       calm.removeEventListener('change', stop);
     };
   }, []);

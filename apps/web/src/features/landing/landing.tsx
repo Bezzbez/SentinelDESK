@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Wordmark } from '@/components/brand/wordmark';
+import { Logo } from '@/components/brand/logo';
 import { buttonStyle } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { ChainPanel, DatesPanel, ProofPanel, WorkPanel } from './panels';
@@ -25,7 +25,7 @@ export function Landing() {
               side,
             )}
           >
-            <Wordmark className="w-44 shrink-0 sm:w-60" />
+            <Logo className="text-[min(1.25rem,5.6vw)] sm:text-[1.625rem]" />
             <SignIn look="quiet" />
           </header>
           <section className={cn('flex min-h-svh items-end pt-28 pb-20 beside:items-center', side)}>

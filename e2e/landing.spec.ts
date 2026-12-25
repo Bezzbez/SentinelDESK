@@ -7,7 +7,10 @@ test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'no-preference'
 const scene = (page: Page) => page.locator('[data-scene]');
 const problemsOf = (page: Page) => {
   const problems: string[] = [];
-  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  page.on('console', (message) => {
+    const outdated = message.type() === 'warning' && /deprecated/i.test(message.text());
+    if (message.type() === 'error' || outdated) problems.push(message.text());
+  });
   page.on('pageerror', (error) => problems.push(error.message));
   return problems;
 };
@@ -74,6 +77,59 @@ test('the scene rests when it is paused or out of sight', async ({ page }) => {
   await page.evaluate(() => scrollTo(0, 0));
   await expect(scene(page)).toHaveAttribute('data-scene', 'on');
 });
+
+for (const [when, wait] of [
+  ['while the scene is being prepared', 0],
+  ['when the scene is there', 3_000],
+] as const)
+  test(`nothing keeps running for someone who leaves ${when}`, async ({ page }) => {
+    const problems = problemsOf(page);
+    await page.addInitScript(() => {
+      const seen = { frames: 0, contexts: [] as WebGL2RenderingContext[] };
+      Object.assign(window, { seen });
+      const ask = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (run) => {
+        seen.frames += 1;
+        return ask(run);
+      };
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...how: never) {
+        const context = get.apply(this, how) as WebGL2RenderingContext;
+        if (how[0] === 'webgl2') seen.contexts.push(context);
+        return context;
+      } as typeof get;
+    });
+    await page.goto('/');
+    const started = await page
+      .waitForSelector('[data-scene] canvas', { state: 'attached', timeout: 10_000 })
+      .catch(() => null);
+    test.skip(!started, 'This computer cannot draw the scene');
+    await page.waitForTimeout(wait);
+    await page.getByRole('link', { name: 'Sign in' }).first().click();
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await page.waitForTimeout(1_000);
+    const left = () =>
+      page.evaluate(() => {
+        const { seen } = window as unknown as {
+          seen: { frames: number; contexts: WebGL2RenderingContext[] };
+        };
+        const open = seen.contexts.filter((context) => context && !context.isContextLost());
+        return { frames: seen.frames, open: open.length };
+      });
+    const before = await left();
+    await page.waitForTimeout(1_000);
+    expect(await left()).toEqual({ frames: before.frames, open: 0 });
+
+    // And back again, everything moves as before.
+    if (wait) {
+      await page.goBack();
+      await expect(scene(page)).toHaveAttribute('data-scene', 'on', { timeout: 15_000 });
+      await page.getByRole('link', { name: 'See how it works' }).click();
+      await expect(page.getByRole('heading', { name: 'Plan the work' })).toBeInViewport();
+      await expect(page.getByText('Scope the Reports API').first()).toBeVisible();
+    }
+    expect(problems).toEqual([]);
+  });
 
 test('nothing moves, and no 3D is loaded, for people who turned motion off', async ({
   page,

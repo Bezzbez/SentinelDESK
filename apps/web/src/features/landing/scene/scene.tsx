@@ -1,13 +1,11 @@
 'use client';
 
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef, useState } from 'react';
 import type { PerspectiveCamera } from 'three';
-import * as T from 'three';
 import { view } from '../view';
-import { createCorridor, floor } from './corridor';
-import { createCrystal } from './crystal';
-import { dispose, glow, glowTexture, violet } from './materials';
+import { openStage, type Stage } from './stage';
+import type { World } from './world';
 
 export interface SceneProps {
   /** Off screen nothing is drawn. Paused, only a new window size draws once more. */
@@ -20,66 +18,46 @@ export interface SceneProps {
 const frameloop = { on: 'always', paused: 'demand', off: 'never' } as const;
 
 export default function Scene({ motion, onReady, onTooSlow }: SceneProps) {
-  const [prepared, setPrepared] = useState(false);
-  return (
-    <Canvas
-      flat
-      dpr={[1, 1.5]}
-      // Nothing is drawn before the graphics card is ready, or the first scroll would wait for it.
-      frameloop={prepared ? frameloop[motion] : 'never'}
-      gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
-      camera={{ fov: 45, near: 0.1, far: 120, position: [0, 0.5, 15.5] }}
-      onCreated={({ gl }) => {
-        gl.domElement.addEventListener('webglcontextlost', onTooSlow, { once: true });
-      }}
-    >
-      <hemisphereLight args={[0xbcdcff, 0x10182c, 1.5]} />
-      <directionalLight intensity={2.4} position={[-4, 7, 9]} />
-      <pointLight color={violet} intensity={60} distance={30} position={[5, -2, 4]} />
-      <Hall moving={motion === 'on'} />
-      <Prepare
-        onReady={() => {
-          setPrepared(true);
-          onReady();
-        }}
-      />
-      <Pace onTooSlow={onTooSlow} />
-    </Canvas>
-  );
-}
-
-/** Builds the shaders in the background, while the picture is still shown. */
-function Prepare({ onReady }: { onReady: () => void }) {
-  const { gl, scene, camera } = useThree();
-  const ready = useRef(onReady);
+  const box = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<Stage>();
+  const tell = useRef({ onReady, onTooSlow });
   useEffect(() => {
-    ready.current = onReady;
+    tell.current = { onReady, onTooSlow };
   });
+
   useEffect(() => {
-    let left = false;
-    void gl.compileAsync(scene, camera).then(() => {
-      if (!left) ready.current();
-    });
-    return () => {
-      left = true;
-    };
-  }, [gl, scene, camera]);
-  return null;
+    const leaving = new AbortController();
+    const { signal } = leaving;
+    const tooSlow = () => signal.aborted || tell.current.onTooSlow();
+    openStage(box.current!, signal).then((opened) => {
+      if (signal.aborted) return;
+      opened.store
+        .getState()
+        .gl.domElement.addEventListener('webglcontextlost', tooSlow, { once: true, signal });
+      setStage(opened);
+      tell.current.onReady();
+    }, tooSlow);
+    return () => leaving.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!stage) return;
+    stage.show(
+      <>
+        <Hall world={stage.world} moving={motion === 'on'} />
+        <Pace onTooSlow={() => tell.current.onTooSlow()} />
+      </>,
+    );
+    const { setFrameloop, invalidate } = stage.store.getState();
+    setFrameloop(frameloop[motion]);
+    invalidate();
+  }, [stage, motion]);
+
+  return <div ref={box} className="absolute inset-0 overflow-hidden" />;
 }
 
-function Hall({ moving }: { moving: boolean }) {
+function Hall({ world, moving }: { world: World; moving: boolean }) {
   const { camera, size, invalidate } = useThree();
-  const { world, crystal, corridor } = useMemo(() => {
-    const softLight = glowTexture();
-    const crystal = createCrystal(softLight);
-    const corridor = createCorridor();
-    const pool = glow(softLight, 0x2f8ff0, 12, 0.4);
-    pool.position.set(0, floor + 0.2, -0.5);
-    pool.scale.y = 2.4;
-    const world = new T.Group().add(corridor.mesh, crystal.group, pool);
-    return { world, crystal, corridor };
-  }, []);
-  useEffect(() => () => dispose(world), [world]);
 
   // The text stands on the left, or on phones below, so the crystal moves out of its way.
   useEffect(() => {
@@ -128,10 +106,10 @@ function Hall({ moving }: { moving: boolean }) {
     const closer = size.width < size.height ? 2 : 7.5;
     camera.position.set(at.x * 0.7, 0.5 - at.y * 0.4, 15.5 - at.depth * closer);
     camera.lookAt(0, 0.1, 0);
-    crystal.tick(at.time, view.open, view.sealed);
-    corridor.tick(at.time);
+    world.crystal.tick(at.time, view.open, view.sealed);
+    world.corridor.tick(at.time);
   });
-  return <primitive object={world} />;
+  return <primitive object={world.group} />;
 }
 
 /** Fewer pixels first when drawing takes too long. If that does not help either, the picture. */
@@ -140,15 +118,16 @@ const tooLong = 1 / 28;
 
 function Pace({ onTooSlow }: { onTooSlow: () => void }) {
   const setDpr = useThree((state) => state.setDpr);
-  const measured = useRef({ frames: -20, time: 0, step: 0 });
+  const measured = useRef({ frames: -5, time: 0, step: 0 });
   useFrame((_, passed) => {
     const now = measured.current;
-    // The first frames prepare everything, and a hidden tab makes one very long.
+    // The first pictures say little, and a hidden tab makes one very long.
     if (passed > 0.5) return;
     now.frames += 1;
     if (now.frames <= 0) return;
     now.time += passed;
-    if (now.frames < 60) return;
+    // A second is enough, so that a slow device does not have to struggle through 60 pictures.
+    if (now.frames < 60 && now.time < 1) return;
     const slow = now.time / now.frames > tooLong;
     now.frames = now.time = 0;
     if (!slow) return;

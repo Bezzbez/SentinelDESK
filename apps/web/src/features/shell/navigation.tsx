@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
 import { Hexagon } from '@/components/brand/hexagon';
+import { Logo } from '@/components/brand/logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
@@ -140,9 +141,8 @@ export function Sidebar({ me, current, unread }: WithUnread) {
   const places = placesFor({ me, current });
   return (
     <header className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex md:print:hidden">
-      <p className="flex items-center gap-2.5 px-2 font-head font-bold">
-        <Hexagon />
-        SentinelDesk
+      <p className="px-2">
+        <Logo />
       </p>
       {current && <OrganizationSwitcher current={current} all={me.organizations} />}
       <nav aria-label="Main" className="relative grid gap-1">
@@ -180,13 +180,10 @@ export function Sidebar({ me, current, unread }: WithUnread) {
 export function TopBar({ me, current, unread }: WithUnread) {
   return (
     <header className="flex items-center gap-1 border-b border-line bg-panel px-4 py-2 md:hidden print:hidden">
-      <Hexagon />
+      {/* The name of the organization takes the place of ours. */}
+      {current && <Hexagon />}
       <div className="min-w-0 flex-1">
-        {current ? (
-          <OrganizationSwitcher current={current} all={me.organizations} />
-        ) : (
-          <span className="font-head font-bold">SentinelDesk</span>
-        )}
+        {current ? <OrganizationSwitcher current={current} all={me.organizations} /> : <Logo />}
       </div>
       {current && <BellLink org={current.slug} unread={unread} />}
       <Link
