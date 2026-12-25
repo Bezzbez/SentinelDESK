@@ -2,7 +2,7 @@ import type { Home, Role } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { failure, json, renderPage } from '@/test/render';
-import { listedTask, mara, signedIn } from '@/test/work';
+import { id, listedFinding, listedTask, mara, signedIn, unplanned } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
 import { BottomBar } from '../shell/navigation';
 import { readFilters, toQuery } from '../tasks/filters';
@@ -16,15 +16,23 @@ vi.mock('next/navigation', () => ({
 afterEach(cleanup);
 
 const late = listedTask(1, { late: true, owner: mara });
+const lateItem = { why: 'late', task: late, finding: null } as const;
 const home = (more: Partial<Home> = {}): Home => ({
   mine: { unfinished: 7, late: 1, dueSoon: 2 },
   projects: null,
   people: null,
-  attention: { total: 1, tasks: [late] },
+  findings: { critical: 1, high: 4, medium: 0, low: 2 },
+  attention: { total: 1, items: [lateItem] },
+  conflicts: { total: 0, findings: [] },
   next: [listedTask(2)],
   ...more,
 });
-const projects = { active: 4, atRisk: 3, tasks: { unfinished: 23, late: 12, dueSoon: 5 } };
+const projects = {
+  active: 4,
+  blocked: 1,
+  atRisk: 3,
+  tasks: { unfinished: 23, late: 12, dueSoon: 5 },
+};
 const people = { active: 9, suspended: 1, openInvitations: 6 };
 
 const render = (role: Role, answer: () => Response) =>
@@ -36,7 +44,7 @@ const render = (role: Role, answer: () => Response) =>
   );
 /** Every number on the page, with where it leads. */
 const numbers = () =>
-  ['Your tasks', 'Projects', 'People'].flatMap((name) => {
+  ['Your tasks', 'Open findings', 'Projects', 'People'].flatMap((name) => {
     const group = screen.queryByRole('region', { name });
     if (!group) return [];
     return within(group)
@@ -50,13 +58,13 @@ const numbers = () =>
 test('a member sees their own work, and each number leads to its list', async () => {
   render('member', json(home()));
   await screen.findByRole('heading', { level: 1, name: 'Needs attention today' });
-  await screen.findByText('Your late tasks');
-  const row = within(await screen.findByRole('list', { name: 'Late tasks' }));
+  await screen.findByText('Your late tasks, and the findings that you can see');
+  const row = within(await screen.findByRole('list', { name: 'Needs attention today' }));
   expect(row.getByRole('link', { name: 'Task 1' }).getAttribute('href')).toBe(
     `/o/halden/tasks/${late.id}`,
   );
-  row.getByText('Customer portal');
-  row.getByText('Late');
+  row.getByText(/^Customer portal, owned by Mara Lindqvist, ended 20 Dec/);
+  row.getByText('Late task');
   within(screen.getByRole('list', { name: 'Your next tasks' })).getByRole('link', {
     name: 'Task 2',
   });
@@ -64,28 +72,73 @@ test('a member sees their own work, and each number leads to its list', async ()
   expect(numbers()).toEqual([
     ['7 unfinished', '/o/halden/tasks'],
     ['2 ending soon', '/o/halden/tasks?dueSoon=true'],
+    ['1 Critical', '/o/halden/findings?severity=critical'],
+    ['4 High', '/o/halden/findings?severity=high'],
+    ['0 Medium', '/o/halden/findings?severity=medium'],
+    ['2 Low', '/o/halden/findings?severity=low'],
   ]);
 });
 
 test('a manager also sees the projects, and each number opens its list', async () => {
-  render('manager', json(home({ projects, attention: { total: 12, tasks: [late] } })));
-  const all = await screen.findByRole('link', { name: 'See all 12 late tasks' });
+  render('manager', json(home({ projects, attention: { total: 12, items: [lateItem] } })));
+  const all = await screen.findByRole('link', { name: 'All late tasks' });
   expect(all.getAttribute('href')).toBe('/o/halden/tasks?owner=everyone&late=true');
-  screen.getByText('Customer portal, owned by Mara Lindqvist');
+  screen.getByText('11 more.');
   expect(numbers()).toEqual([
     ['7 unfinished', '/o/halden/tasks'],
     ['1 late', '/o/halden/tasks?late=true'],
     ['2 ending soon', '/o/halden/tasks?dueSoon=true'],
+    ['1 Critical', '/o/halden/findings?severity=critical'],
+    ['4 High', '/o/halden/findings?severity=high'],
+    ['0 Medium', '/o/halden/findings?severity=medium'],
+    ['2 Low', '/o/halden/findings?severity=low'],
     ['4 active projects', '/o/halden/projects'],
+    ['1 blocked', '/o/halden/projects?status=blocked'],
     ['3 at risk', '/o/halden/projects?status=at-risk'],
     ['23 unfinished tasks', '/o/halden/tasks?owner=everyone'],
     ['5 tasks ending soon', '/o/halden/tasks?owner=everyone&dueSoon=true'],
   ]);
 });
 
+test('the first alert shows everything it belongs to, and dates that do not fit say why', async () => {
+  const short = { dueOn: '2026-12-15', daysShort: 5 };
+  const critical = listedFinding(6, { severity: 'critical' });
+  render(
+    'manager',
+    json(
+      home({
+        attention: {
+          total: 3,
+          items: [
+            { why: 'critical', finding: critical },
+            { why: 'late', task: late, finding: listedFinding(3) },
+            { why: 'unplanned', finding: listedFinding(8, unplanned) },
+          ],
+        },
+        conflicts: { total: 1, findings: [listedFinding(7, short)] },
+      }),
+    ),
+  );
+  const list = within(await screen.findByRole('list', { name: 'Needs attention today' }));
+  list.getByText('Critical and still open');
+  const chain = within(list.getByRole('list', { name: 'Where it belongs' }));
+  expect(chain.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/o/halden/projects/portal',
+    `/o/halden/tasks/${id(201)}`,
+    '/o/halden/findings/6',
+  ]);
+  chain.getByText('Billing API');
+  list.getByRole('link', { name: 'It fixes SD-3, Finding 3' });
+  list.getByText('Nobody has planned the fix');
+  const conflicts = within(screen.getByRole('list', { name: "Dates that don't fit" }));
+  conflicts.getByText(/^Due 15 Dec.*, but “Task 1” ends 20 Dec.*: 5 days too late$/);
+});
+
 test('an admin also sees the people', async () => {
   render('admin', json(home({ projects, people })));
-  await screen.findByText('Late tasks in every active project');
+  await screen.findByText(
+    'Critical findings, late tasks and waiting retests in the whole organization',
+  );
   await screen.findByRole('region', { name: 'People' });
   expect(numbers().slice(-3)).toEqual([
     ['9 active', '/o/halden/people?status=active'],
@@ -105,13 +158,13 @@ test('the addresses ask the API for exactly what was counted', () => {
   expect(asked('owner=everyone&dueSoon=true')).toEqual({ unfinished: 'true', dueSoon: 'true' });
 });
 
-test('a day without late tasks is calm', async () => {
+test('a day when nothing waits is calm', async () => {
   const none = { unfinished: 0, late: 0, dueSoon: 0 };
-  render('member', json(home({ mine: none, attention: { total: 0, tasks: [] }, next: [] })));
-  await screen.findByRole('heading', { name: 'Nothing is late' });
-  screen.getByText('None of your tasks is past its end date.');
+  render('member', json(home({ mine: none, attention: { total: 0, items: [] }, next: [] })));
+  await screen.findByRole('heading', { name: 'Nothing needs attention' });
+  screen.getByText('None of your tasks is late, and no critical finding or retest waits.');
   screen.getByText(/You have no unfinished tasks\./);
-  expect(screen.queryByText('Late')).toBeNull();
+  expect(screen.queryByText('Late task')).toBeNull();
 });
 
 test('only late tasks left is not the same as nothing left', async () => {
@@ -121,11 +174,11 @@ test('only late tasks left is not the same as nothing left', async () => {
 
 test('an organization without active projects is led to the first step', async () => {
   const none = { unfinished: 0, late: 0, dueSoon: 0 };
-  const start = { active: 0, atRisk: 0, tasks: none };
+  const start = { active: 0, blocked: 0, atRisk: 0, tasks: none };
   render(
     'admin',
     json(
-      home({ mine: none, projects: start, people, attention: { total: 0, tasks: [] }, next: [] }),
+      home({ mine: none, projects: start, people, attention: { total: 0, items: [] }, next: [] }),
     ),
   );
   const link = await screen.findByRole('link', { name: 'Go to the projects' });

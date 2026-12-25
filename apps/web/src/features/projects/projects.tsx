@@ -20,6 +20,7 @@ import { projectsQuery, type ProjectList } from './queries';
 
 const lists: { value: ProjectList; name: string }[] = [
   { value: 'active', name: projectStatusName.active },
+  { value: 'blocked', name: 'Blocked' },
   { value: 'at-risk', name: 'At risk' },
   { value: 'completed', name: projectStatusName.completed },
   { value: 'archived', name: projectStatusName.archived },
@@ -90,7 +91,14 @@ function NoProjects({ list, manages }: { list: ProjectList; manages: boolean }) 
     case 'at-risk':
       return (
         <Empty title="No projects at risk">
-          An active project appears here while one of its tasks is late.
+          An active project appears here while one of its tasks is late, or while a finding is due
+          before the task that fixes it ends.
+        </Empty>
+      );
+    case 'blocked':
+      return (
+        <Empty title="No blocked projects">
+          A project appears here while one of its tasks fixes a critical finding that is still open.
         </Empty>
       );
     case 'archived':

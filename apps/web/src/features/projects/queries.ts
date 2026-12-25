@@ -3,8 +3,8 @@ import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/
 import { call } from '@/lib/api';
 import { inPages, joinPages } from '@/lib/pages';
 
-/** The lists of the projects page. At risk are the active ones with a late task. */
-export type ProjectList = ProjectStatus | 'at-risk';
+/** The lists of the projects page. The API works out which ones are blocked or at risk. */
+export type ProjectList = ProjectStatus | 'at-risk' | 'blocked';
 
 export const projectsQuery = (org: string, list: ProjectList) =>
   infiniteQueryOptions({
@@ -13,7 +13,11 @@ export const projectsQuery = (org: string, list: ProjectList) =>
       call(projects.list, {
         params: { org },
         query: {
-          ...(list === 'at-risk' ? { status: 'active', atRisk: 'true' } : { status: list }),
+          ...(list === 'at-risk'
+            ? { health: 'at_risk' }
+            : list === 'blocked'
+              ? { health: 'blocked' }
+              : { status: list }),
           cursor: pageParam,
         },
       }),
@@ -32,10 +36,12 @@ export function putProject(client: QueryClient, org: string, changed: ProjectDet
   void refreshWork(client, org);
 }
 
-/** Tasks count in their projects, and a project's access decides about its tasks. */
+/** They count in each other, and a project's access decides about its tasks and findings. */
 const work = (org: string) => [
   ['organization', org, 'projects'],
   ['organization', org, 'tasks'],
+  ['organization', org, 'findings'],
+  ['organization', org, 'assessments'],
 ];
 
 export const refreshWork = (client: QueryClient, org: string) =>

@@ -2,7 +2,18 @@ import type { Comment, HistoryEvent, Person, TaskDetails } from '@sentineldesk/c
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
-import { goTo, id, jun, mara, priya, project, signedIn, task, useAddress } from '@/test/work';
+import {
+  goTo,
+  id,
+  jun,
+  listedFinding,
+  mara,
+  priya,
+  project,
+  signedIn,
+  task,
+  useAddress,
+} from '@/test/work';
 import { ProjectTasks } from '../projects/project-tasks';
 import { OrganizationGate } from '../shell/organization';
 import { readFilters, startFilters, toAddress, toQuery } from './filters';
@@ -150,6 +161,79 @@ test.each<[action: string, changes: HistoryEvent['changes'], words: string, hidd
   ['comment.added', {}, 'added a comment', ''],
   ['comment.edited', {}, 'edited a comment', ''],
   ['comment.deleted', {}, 'deleted a comment', ''],
+  ['system.created', { name: both(null, 'A') }, 'added the system', ''],
+  [
+    'system.updated',
+    { kind: both('web', 'api'), environment: both('test', 'production') },
+    'changed the kind from Web app to API and the environment from Test to Production',
+    'changed the system',
+  ],
+  ['assessment.created', { name: both(null, 'A') }, 'created the assessment', ''],
+  [
+    'assessment.updated',
+    { systems: both('Old API', 'Billing API'), authorizedBy: both(null, 'Dana') },
+    'changed who authorized it from nothing to Dana, added the system Billing API and removed the system Old API',
+    'changed the assessment',
+  ],
+  [
+    'assessment.participants_changed',
+    { participants: both('Jun', 'Priya') },
+    'added Priya and removed Jun',
+    'changed who takes part',
+  ],
+  [
+    'assessment.status_changed',
+    { status: both('draft', 'active') },
+    'changed the status from Draft to Active',
+    'changed the status',
+  ],
+  ['finding.created', { title: both(null, 'A') }, 'recorded the finding', ''],
+  [
+    'finding.updated',
+    { severity: both('high', 'low'), dueOn: both('2020-01-02', '2020-02-03') },
+    'changed the severity from High to Low and the due date from 2 Jan 2020 to 3 Feb 2020',
+    'changed the finding',
+  ],
+  [
+    'finding.planned',
+    { task: both(null, 'Fix it') },
+    'planned the fix in the task “Fix it”',
+    'planned the fix',
+  ],
+  [
+    'finding.moved',
+    { task: both('A', 'B') },
+    'moved the fix from “A” to “B”',
+    'moved the fix to another task',
+  ],
+  [
+    'finding.unplanned',
+    { task: both('A', null) },
+    'took the fix out of the task “A”',
+    'took the fix out of its task',
+  ],
+  ['finding.status_changed', { status: both('open', 'in_progress') }, 'started the fix', ''],
+  [
+    'finding.retest_passed',
+    { status: both('retest', 'closed') },
+    'retested the fix: it passed, and the finding is closed',
+    '',
+  ],
+  [
+    'finding.retest_failed',
+    { status: both('retest', 'in_progress') },
+    'retested the fix: it failed',
+    '',
+  ],
+  [
+    'finding.closed_without_fix',
+    { closure: both(null, 'accepted_risk'), reviewOn: both(null, '2020-02-03') },
+    'closed it without a fix as an accepted risk, to be reviewed on 3 Feb 2020',
+    'closed it without a fix',
+  ],
+  ['finding.reopened', { status: both('closed', 'open') }, 'reopened the finding', ''],
+  ['finding.evidence_added', {}, 'added evidence', ''],
+  ['finding.evidence_removed', {}, 'removed evidence', ''],
   [
     'task.something_new',
     { priority: both('low', 'constructor') },
@@ -297,6 +381,22 @@ test('a member who does not own the task sees where it is, without controls', as
   screen.getByRole('button', { name: 'Add the comment' });
 });
 
+test('a task waits for the finding it fixes, and says so', async () => {
+  const findings = { open: 1, worst: 'critical', conflictOn: '2026-12-15' } as const;
+  renderTask('manager', {
+    [`GET ${address}`]: json(task(1, { status: 'in_review', findings })),
+    [`GET /orgs/halden/findings?task=${id(201)}`]: json({
+      findings: [listedFinding(6, { severity: 'critical' })],
+      next: null,
+    }),
+  });
+  await screen.findByText(/This task fixes 1 open finding\. It can be marked as done once/);
+  expect(screen.queryByRole('button', { name: 'Mark as done' })).toBeNull();
+  screen.getByRole('button', { name: 'Move back to In progress' });
+  const linked = await screen.findByRole('table', { name: 'Findings this task fixes' });
+  within(linked).getByRole('link', { name: 'Finding 6' });
+});
+
 test('a task of a project that ended offers no changes', async () => {
   const ended = task(1, { project: { slug: 'portal', name: 'Portal', status: 'completed' } });
   renderTask('manager', { [`GET ${address}`]: json(ended) });
@@ -400,6 +500,7 @@ test('the history says when someone has another name today', async () => {
     actorNow: 'Jun Park',
     action: 'comment.added',
     changes: {},
+    reason: null,
   };
   renderTask('member', {
     [`GET ${address}/history?limit=20`]: json({ events: [event], next: null }),

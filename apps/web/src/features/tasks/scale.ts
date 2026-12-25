@@ -19,9 +19,19 @@ export interface Scale {
   at: (day: string, after?: number) => number;
 }
 
+type Spans = Pick<Task, 'startsOn' | 'endsOn'> & { findings?: Task['findings'] };
+
 /** The time between the first and the last task, in whole months. `today` is always on it. */
-export function scaleFor(tasks: Pick<Task, 'startsOn' | 'endsOn'>[], today: string): Scale {
-  const days = [today, ...tasks.flatMap(({ startsOn, endsOn }) => [startsOn, endsOn])].sort();
+export function scaleFor(tasks: Spans[], today: string): Scale {
+  const days = [
+    today,
+    ...tasks.flatMap(({ startsOn, endsOn, findings }) => [
+      startsOn,
+      endsOn,
+      // A finding can be due before its task even starts.
+      ...(findings?.conflictOn ? [findings.conflictOn] : []),
+    ]),
+  ].sort();
   const first = monthOf(days[0] ?? today);
   const last = monthOf(days.at(-1) ?? today);
   const months = last - first + 1;

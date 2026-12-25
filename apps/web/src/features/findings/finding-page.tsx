@@ -1,0 +1,246 @@
+'use client';
+
+import type { FindingDetails } from '@sentineldesk/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { CalendarX2, FileX2, ListChecks, Map, Pencil } from 'lucide-react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useRef, useState, type ReactNode } from 'react';
+import { BackLink } from '@/components/back-link';
+import { LoadProblem } from '@/components/load-problem';
+import { Loading } from '@/components/loading';
+import { PageMissing } from '@/components/page-missing';
+import { PageTitle } from '@/components/page-title';
+import { RowMenu } from '@/components/row-menu';
+import { SeverityName } from '@/components/severity';
+import { Button, buttonStyle } from '@/components/ui/button';
+import { dayText } from '@/lib/days';
+import { moment } from '@/lib/format';
+import { assessmentPath, findingsPath, mapPath, taskPath } from '@/lib/paths';
+import { useTabTitle } from '@/lib/use-tab-title';
+import { count, sd } from '@/lib/words';
+import { useOrganization } from '../shell/organization';
+import { History } from '../tasks/history';
+import { Chain } from './chain';
+import { CloseDialog } from './close-dialog';
+import { EditFindingDialog } from './edit-finding-dialog';
+import { Evidence } from './evidence';
+import { Due, FindingOwner } from './finding-parts';
+import { FindingSteps } from './finding-steps';
+import { PlanDialog } from './plan-dialog';
+import { findingHistoryQuery, findingQuery } from './queries';
+import { Records } from './records';
+import { ReopenDialog } from './reopen-dialog';
+import { RetestDialog } from './retest-dialog';
+
+export function FindingPage() {
+  const { slug: org } = useOrganization();
+  const number = Number(useParams<{ number: string }>().number);
+  const { data: finding, error, refetch } = useQuery(findingQuery(org, number));
+  useTabTitle(error?.status === 404 ? undefined : finding && `${sd(number)} ${finding.title}`);
+
+  // Also when it was here a moment ago: the person may have lost access meanwhile.
+  if (error?.status === 404) return <PageMissing />;
+  if (finding) return <LoadedFinding finding={finding} />;
+  return (
+    <>
+      <PageTitle className="sr-only">Finding</PageTitle>
+      {error ? (
+        <LoadProblem failure={error} retry={refetch} />
+      ) : (
+        <Loading what="Loading the finding" />
+      )}
+    </>
+  );
+}
+
+const actions = {
+  edit: { name: 'Edit the finding', Icon: Pencil },
+  plan: { name: 'Change the plan', Icon: ListChecks },
+  close: { name: 'Close without a fix', Icon: FileX2 },
+};
+type Open = keyof typeof actions | 'retest' | 'reopen';
+
+function LoadedFinding({ finding }: { finding: FindingDetails }) {
+  const { slug: org } = useOrganization();
+  const [open, setOpen] = useState<Open>();
+  const opener = useRef<HTMLElement>(null);
+  const ask = (what: Open, from: HTMLElement | null) => {
+    opener.current = from;
+    setOpen(what);
+  };
+  const { number, may, task, planned, daysShort, dueOn, assessment } = finding;
+  const possible = [
+    ...(may.edit ? (['edit'] as const) : []),
+    ...(may.plan && planned ? (['plan'] as const) : []),
+    ...(may.closeWithoutFix ? (['close'] as const) : []),
+  ];
+  const dialog = { finding, opener, onClose: () => setOpen(undefined) };
+
+  return (
+    <div className="grid gap-6">
+      <header className="grid gap-3">
+        <BackLink href={findingsPath(org)}>All findings</BackLink>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+          <div className="grid min-w-0 flex-[1_1_20rem] gap-2">
+            <p className="flex flex-wrap gap-x-4">
+              <SeverityName severity={finding.severity} />
+              <span className="text-soft">{sd(number)}</span>
+            </p>
+            <PageTitle className="wrap-anywhere">{finding.title}</PageTitle>
+          </div>
+          {possible.length > 0 && (
+            <RowMenu
+              label={`Actions for ${sd(number)}`}
+              spelledOut
+              possible={possible}
+              details={actions}
+              onAction={ask}
+            />
+          )}
+        </div>
+      </header>
+
+      <FindingSteps
+        finding={finding}
+        onRetest={(from) => ask('retest', from)}
+        onReopen={(from) => ask('reopen', from)}
+      />
+
+      <section aria-labelledby="belongs" className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="belongs" className="text-xl">
+            Where it belongs
+          </h2>
+          <Link href={mapPath(org, number)} className={buttonStyle({ look: 'plain' })}>
+            <Map aria-hidden="true" className="size-4" />
+            See it on the map
+          </Link>
+        </div>
+        <Chain finding={finding} here />
+        {may.plan && !planned && (
+          <Callout
+            action={
+              <Button onClick={(event) => ask('plan', event.currentTarget)}>Plan the fix</Button>
+            }
+          >
+            Nobody works on this yet. Plan the fix as a task with an owner and an end date.
+          </Callout>
+        )}
+        {task && daysShort !== null && (
+          <Callout
+            action={
+              may.edit && (
+                <div className="flex flex-wrap gap-3">
+                  <Link href={taskPath(org, task.id)} className={buttonStyle({ look: 'quiet' })}>
+                    Open the task
+                  </Link>
+                  <Button look="quiet" onClick={(event) => ask('edit', event.currentTarget)}>
+                    Change the due date
+                  </Button>
+                </div>
+              )
+            }
+          >
+            <span className="flex items-start gap-2.5">
+              <CalendarX2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+              <span>
+                It is due on {dayText(dueOn)}, but the task ends on {dayText(task.endsOn)}. That is{' '}
+                {count(daysShort, 'day')} too late.
+              </span>
+            </span>
+          </Callout>
+        )}
+      </section>
+
+      {/* Phones read from top to bottom. Wide screens put the details and the history beside. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
+        <section aria-labelledby="details" className="grid content-start gap-4 lg:col-start-2">
+          <h2 id="details" className="text-xl">
+            Details
+          </h2>
+          <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
+            <Detail name="Owner">
+              <FindingOwner owner={finding.owner} />
+            </Detail>
+            <Detail name="Due">
+              <Due finding={finding} />
+            </Detail>
+            <Detail name="Recorded">{moment(finding.createdAt)}</Detail>
+            {finding.asvsRef && <Detail name="ASVS 5.0">{finding.asvsRef}</Detail>}
+            {assessment && (
+              <Detail name="Assessment">
+                <Link
+                  href={assessmentPath(org, assessment.id)}
+                  className="hover:text-blue hover:underline"
+                >
+                  {assessment.name}
+                </Link>
+              </Detail>
+            )}
+          </dl>
+        </section>
+        <div className="grid min-w-0 content-start gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <LongText id="description" title="Description" none="No description.">
+            {finding.description}
+          </LongText>
+          <LongText id="fix" title="How to fix it" none="Nobody has written that down yet.">
+            {finding.fix}
+          </LongText>
+          <section aria-labelledby="retests" className="grid gap-3">
+            <h2 id="retests" className="text-xl">
+              Retests and decisions
+            </h2>
+            <Records finding={finding} />
+          </section>
+          <Evidence finding={finding} />
+        </div>
+        <History query={findingHistoryQuery(org, number)} />
+      </div>
+
+      {open === 'edit' && <EditFindingDialog {...dialog} />}
+      {open === 'plan' && <PlanDialog {...dialog} />}
+      {open === 'close' && <CloseDialog {...dialog} />}
+      {open === 'retest' && <RetestDialog {...dialog} />}
+      {open === 'reopen' && <ReopenDialog {...dialog} />}
+    </div>
+  );
+}
+
+function Callout({ children, action }: { children: ReactNode; action: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-field bg-navy px-5 py-4">
+      <div className="min-w-0 flex-[1_1_18rem]">{children}</div>
+      {action}
+    </div>
+  );
+}
+
+function Detail({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm text-soft">{name}</dt>
+      <dd className="font-medium wrap-anywhere">{children}</dd>
+    </div>
+  );
+}
+
+interface TextProps {
+  id: string;
+  title: string;
+  none: string;
+  children: string;
+}
+
+function LongText({ id, title, none, children }: TextProps) {
+  return (
+    <section aria-labelledby={id} className="grid gap-2">
+      <h2 id={id} className="text-xl">
+        {title}
+      </h2>
+      <p className="max-w-prose wrap-anywhere whitespace-pre-line">
+        {children || <span className="text-soft">{none}</span>}
+      </p>
+    </section>
+  );
+}

@@ -1,0 +1,123 @@
+'use client';
+
+import { findings, needsEvidence, type FindingDetails } from '@sentineldesk/contracts';
+import { useAnnounce } from '@/components/announcer';
+import { Choice, Choices } from '@/components/choice';
+import { FormDialog } from '@/components/form-dialog';
+import { Field, Input, Textarea } from '@/components/ui/field';
+import type { FocusTarget } from '@/components/ui/modal';
+import { call } from '@/lib/api';
+import { useMe } from '@/lib/session';
+import { useApiForm } from '@/lib/use-api-form';
+import { sd, severityName } from '@/lib/words';
+import { useFindingForm } from './queries';
+
+interface Props {
+  finding: FindingDetails;
+  opener: FocusTarget;
+  onClose: () => void;
+}
+
+const schema = findings.retest.body.omit({ version: true });
+
+/** R4 to R7. The tester is whoever is signed in, so there is no field for it. */
+export function RetestDialog({ finding, opener, onClose }: Props) {
+  const announce = useAnnounce();
+  const name = useMe().data?.user.name;
+  const { params, put, ...shared } = useFindingForm(finding);
+  const strict = needsEvidence(finding.severity);
+  const { form, errors, problem, pending, submit } = useApiForm({
+    schema,
+    defaultValues: {
+      result: 'passed' as 'passed' | 'failed',
+      notes: '',
+      evidenceUrl: null,
+      finishTask: finding.may.finishTask,
+    },
+    send: ({ finishTask, ...values }, version) =>
+      call(findings.retest, {
+        params,
+        body: { ...values, version, finishTask: Boolean(finishTask) && values.result === 'passed' },
+      }),
+    onDone: (saved) => {
+      put(saved);
+      announce(
+        saved.status === 'closed'
+          ? `${sd(saved.number)} passed its retest and is closed.`
+          : `${sd(saved.number)} goes back to work.`,
+      );
+      onClose();
+    },
+    ...shared,
+  });
+  const passed = form.watch('result') === 'passed';
+
+  return (
+    <FormDialog
+      title={`Retest ${sd(finding.number)}`}
+      action="Record the retest"
+      pending={pending}
+      problem={problem}
+      onSubmit={submit}
+      onClose={onClose}
+      opener={opener}
+    >
+      <p className="text-soft wrap-anywhere">
+        Recorded under your name{name && `, ${name}`}. It cannot be changed afterwards.
+      </p>
+      <Choices legend="Result">
+        <Choice
+          title="Passed"
+          about="The problem is gone. This closes the finding."
+          value="passed"
+          {...form.register('result')}
+        />
+        <Choice
+          title="Failed"
+          about="The problem is still there. The finding goes back to “In progress”."
+          value="failed"
+          {...form.register('result')}
+        />
+      </Choices>
+      <Field
+        label="What did you test?"
+        hint="What you tried and what happened, so that someone else can repeat it."
+        error={errors.notes?.message}
+      >
+        {(control) => <Textarea {...control} {...form.register('notes')} />}
+      </Field>
+      <Field
+        label="Link to the evidence"
+        hint={
+          passed && strict
+            ? `Needed to close a finding with severity ${severityName[finding.severity]}. It has to start with https://.`
+            : 'Optional. It has to start with https://.'
+        }
+        error={errors.evidenceUrl?.message}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            {...form.register('evidenceUrl', {
+              setValueAs: (url: string | null) => url?.trim() || null,
+            })}
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://"
+          />
+        )}
+      </Field>
+      {passed && finding.may.finishTask && finding.task && (
+        <label className="flex min-h-11 items-start gap-3 rounded-lg py-1.5">
+          <input
+            type="checkbox"
+            {...form.register('finishTask')}
+            className="mt-0.5 size-5 shrink-0 accent-blue"
+          />
+          <span className="wrap-anywhere">Also mark the task “{finding.task.title}” as done</span>
+        </label>
+      )}
+    </FormDialog>
+  );
+}

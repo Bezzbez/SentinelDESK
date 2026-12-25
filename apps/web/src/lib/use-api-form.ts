@@ -17,8 +17,8 @@ interface Options<Values extends FieldValues, Checked extends FieldValues, Resul
    * so the form keeps its own: old values sent with a new version would undo someone's work.
    */
   version?: number;
-  /** Loads what is saved now, after someone else saved first. */
-  newest?: () => Promise<{ values: Values; version: number }>;
+  /** Loads what is saved now, after someone else saved first. No values for forms that only add. */
+  newest?: () => Promise<{ values?: Values; version: number }>;
   /** Set on forms that work without a session. */
   visitor?: boolean;
 }
@@ -57,7 +57,11 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
     const before = form.formState.defaultValues as Partial<Values>;
     const { values: saved, version: now } = await load();
     setVersion(now);
-    const changed = Object.entries(saved).filter(([name, value]) => value !== before[name]);
+    if (!saved) return;
+    const changed = Object.entries(saved).filter(
+      // As text, because lists are new objects each time.
+      ([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name]),
+    );
     setTheirs((earlier) => ({ ...earlier, ...Object.fromEntries(changed) }));
     form.reset(saved, { keepDirtyValues: true, keepErrors: true });
   };

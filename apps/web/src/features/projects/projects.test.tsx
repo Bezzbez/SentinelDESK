@@ -24,8 +24,22 @@ const openMenu = async (item: string) => {
 };
 const team = { id: id(50), name: 'Security', members: [priya], version: 1 };
 const listed = (more: Partial<Project> = {}): Project => {
-  const { id, slug, name, summary, lead, status, endsOn, atRisk, tasks, version } = project();
-  return { id, slug, name, summary, lead, status, endsOn, atRisk, tasks, version, ...more };
+  const { id, slug, name, summary, lead, status, endsOn, health, findings, tasks, version } =
+    project();
+  return {
+    id,
+    slug,
+    name,
+    summary,
+    lead,
+    status,
+    endsOn,
+    health,
+    findings,
+    tasks,
+    version,
+    ...more,
+  };
 };
 const renderPages = (page: 'list' | 'one', role: 'manager' | 'member', answers = {}) =>
   renderPage(
@@ -42,7 +56,7 @@ const renderPages = (page: 'list' | 'one', role: 'manager' | 'member', answers =
 test('a card tells progress and risk in words, and members get no button', async () => {
   renderPages('list', 'member', {
     'GET /orgs/halden/projects?status=active': json({
-      projects: [listed({ atRisk: true, tasks: { total: 4, done: 1, late: 2 } })],
+      projects: [listed({ health: 'at_risk', tasks: { total: 4, done: 1, late: 2 } })],
       next: null,
     }),
   });
@@ -65,8 +79,8 @@ test('the address chooses the archive, which says what belongs there', async () 
 test('at risk has its own list', async () => {
   goTo('/?status=at-risk');
   renderPages('list', 'member', {
-    'GET /orgs/halden/projects?status=active&atRisk=true': json({
-      projects: [listed({ atRisk: true, tasks: { total: 4, done: 1, late: 1 } })],
+    'GET /orgs/halden/projects?health=at_risk': json({
+      projects: [listed({ health: 'at_risk', tasks: { total: 4, done: 1, late: 1 } })],
       next: null,
     }),
   });

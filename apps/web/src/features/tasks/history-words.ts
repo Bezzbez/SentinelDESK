@@ -1,7 +1,16 @@
-import { Day, Role, type HistoryEvent } from '@sentineldesk/contracts';
+import { ClosureKind, Day, Role, type HistoryEvent } from '@sentineldesk/contracts';
 import { dayText } from '@/lib/days';
 import { roleName, withArticle } from '@/lib/format';
-import { priorityName, projectStatusName, taskStatusName } from '@/lib/words';
+import {
+  assessmentStatusName,
+  environmentName,
+  findingStatusName,
+  priorityName,
+  projectStatusName,
+  severityName,
+  systemKindName,
+  taskStatusName,
+} from '@/lib/words';
 import { zoneName } from '../settings/time-zone-select';
 
 type Changes = HistoryEvent['changes'];
@@ -10,19 +19,33 @@ const fieldName: Record<string, string> = {
   startsOn: 'the start date',
   endsOn: 'the end date',
   timeZone: 'the time zone',
+  dueOn: 'the due date',
+  asvsRef: 'the ASVS reference',
+  authorizedBy: 'who authorized it',
+  authorizationNote: 'the note about the authorization',
 };
 const valueName: Record<string, Record<string, string>> = {
-  status: { ...taskStatusName, ...projectStatusName },
+  status: {
+    ...assessmentStatusName,
+    ...findingStatusName,
+    ...taskStatusName,
+    ...projectStatusName,
+  },
+  severity: severityName,
+  kind: systemKindName,
+  environment: environmentName,
   priority: priorityName,
   role: roleName,
 };
-const quoted = ['title', 'name', 'summary'];
+const quoted = ['title', 'name', 'summary', 'scope', 'authorizationNote', 'task'];
 const list = new Intl.ListFormat('en-GB');
 
 /** Sentences for lists of people and teams, which hold only who came and who went. */
 const lists: Record<string, { to: string; from: string }> = {
   members: { to: 'added', from: 'removed' },
   teams: { to: 'added team access for', from: 'removed team access for' },
+  participants: { to: 'added', from: 'removed' },
+  systems: { to: 'added the system', from: 'removed the system' },
 };
 
 function valueText(field: string, value: string | null): string {
@@ -56,6 +79,12 @@ function changesText(changes: Changes): string {
 const always = (text: string) => () => text;
 /** For events about fields. The text is for a reader who may not see their values. */
 const fieldsOr = (text: string) => (changes: Changes) => changesText(changes) || text;
+
+const closureAs: Record<ClosureKind, string> = {
+  false_alarm: 'a false alarm',
+  duplicate: 'a duplicate',
+  accepted_risk: 'an accepted risk',
+};
 
 const roleIn = ({ role }: Changes) => Role.safeParse(role?.to).data;
 
@@ -95,6 +124,35 @@ const actions: Record<string, (changes: Changes) => string> = {
   'comment.added': always('added a comment'),
   'comment.edited': always('edited a comment'),
   'comment.deleted': always('deleted a comment'),
+  'system.created': always('added the system'),
+  'system.updated': fieldsOr('changed the system'),
+  'assessment.created': always('created the assessment'),
+  'assessment.updated': fieldsOr('changed the assessment'),
+  'assessment.participants_changed': fieldsOr('changed who takes part'),
+  'assessment.status_changed': fieldsOr('changed the status'),
+  'finding.created': always('recorded the finding'),
+  'finding.updated': fieldsOr('changed the finding'),
+  // The task is named only to those who can open it.
+  'finding.planned': ({ task }) =>
+    task?.to ? `planned the fix in the task ${valueText('task', task.to)}` : 'planned the fix',
+  'finding.moved': ({ task }) =>
+    task?.to
+      ? `moved the fix from ${valueText('task', task.from)} to ${valueText('task', task.to)}`
+      : 'moved the fix to another task',
+  'finding.unplanned': ({ task }) =>
+    `took the fix out of ${task?.from ? `the task ${valueText('task', task.from)}` : 'its task'}`,
+  'finding.status_changed': ({ status }) =>
+    status?.to === 'retest' ? 'sent the fix to retest' : 'started the fix',
+  'finding.retest_passed': always('retested the fix: it passed, and the finding is closed'),
+  'finding.retest_failed': always('retested the fix: it failed'),
+  'finding.closed_without_fix': ({ closure, reviewOn }) => {
+    const kind = ClosureKind.safeParse(closure?.to).data;
+    const review = reviewOn?.to ? `, to be reviewed on ${dayText(reviewOn.to)}` : '';
+    return `closed it without a fix${kind ? ` as ${closureAs[kind]}` : ''}${review}`;
+  },
+  'finding.reopened': always('reopened the finding'),
+  'finding.evidence_added': always('added evidence'),
+  'finding.evidence_removed': always('removed evidence'),
 };
 
 /** What happened, as the rest of a sentence that starts with a name. */

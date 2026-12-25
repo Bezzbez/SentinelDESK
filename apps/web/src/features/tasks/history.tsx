@@ -5,14 +5,15 @@ import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { moment } from '@/lib/format';
-import { useOrganization } from '../shell/organization';
 import { Actor } from './actor';
 import { historyWords } from './history-words';
-import { historyQuery } from './queries';
+import type { historyQuery } from './queries';
 
-export function History({ taskId }: { taskId: string }) {
-  const { slug: org } = useOrganization();
-  const history = useInfiniteQuery(historyQuery(org, taskId));
+export type HistoryQuery = ReturnType<typeof historyQuery>;
+
+/** Of a task or a finding, newest first. */
+export function History({ query }: { query: HistoryQuery }) {
+  const history = useInfiniteQuery(query);
   return (
     <section aria-labelledby="history" className="grid content-start gap-4 lg:col-start-2">
       <h2 id="history" className="text-xl">
@@ -25,6 +26,9 @@ export function History({ taskId }: { taskId: string }) {
               {history.data.map((event) => (
                 <li key={event.id} className="leading-snug wrap-anywhere">
                   <Actor event={event} /> {historyWords(event)}.
+                  {event.reason && (
+                    <span className="block text-sm text-soft">Reason: {event.reason}</span>
+                  )}
                   <time dateTime={event.at} className="block text-sm text-soft">
                     {moment(event.at)}
                   </time>

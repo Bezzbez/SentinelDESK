@@ -4,7 +4,7 @@ import { Cell, Row, Table } from '@/components/ui/table';
 import { taskPath } from '@/lib/paths';
 import { priorityName, projectStatusName, taskStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
-import { Ends, Owner } from './task-parts';
+import { Ends, Owner, TaskFindings } from './task-parts';
 
 interface Props {
   tasks: Task[];
@@ -28,6 +28,11 @@ export function TaskTable({ tasks, withProject }: Props) {
             >
               {task.title}
             </Link>
+            {task.findings.worst && (
+              <div className="pb-1.5 text-sm">
+                <TaskFindings task={task} />
+              </div>
+            )}
           </Cell>
           {withProject && (
             <Cell label="Project">

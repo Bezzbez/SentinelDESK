@@ -12,6 +12,11 @@
   --color-soft: #9db0cd;
   --color-blue: #38bdf8;
   --color-violet: #a78bfa;
+  /* Severity and nothing else. The name of the severity is always there too. */
+  --color-critical: #ff6b6b;
+  --color-high: #ff9f5a;
+  --color-medium: #f5d063;
+  --color-low: #9fb3d1;
 
   --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
   --font-head: 'Montserrat Variable', 'Segoe UI', sans-serif;
@@ -63,6 +68,29 @@
       transition: none !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Reports go on white paper. The same names stay, and every pair keeps its contrast. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  :root {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    --color-panel: #ffffff;
+    --color-navy: #ffffff;
+    --color-line: #c9d1de;
+    --color-field: #7a879c;
+    --color-ink: #10192b;
+    --color-soft: #4a5871;
+    --color-blue: #0b5f8a;
+    --color-violet: #5b3fc4;
+    --color-critical: #b3202a;
+    --color-high: #a3470a;
+    --color-medium: #7a5b00;
+    --color-low: #46587a;
   }
 }
 

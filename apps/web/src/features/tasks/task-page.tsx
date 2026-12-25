@@ -17,12 +17,13 @@ import { moment } from '@/lib/format';
 import { projectPath } from '@/lib/paths';
 import { priorityName } from '@/lib/words';
 import { useTabTitle } from '@/lib/use-tab-title';
+import { LinkedFindings } from '../findings/linked-findings';
 import { refreshWork } from '../projects/queries';
 import { useOrganization } from '../shell/organization';
 import { Comments } from './comments';
 import { EditTaskDialog } from './edit-task-dialog';
 import { History } from './history';
-import { taskQuery } from './queries';
+import { historyQuery, taskQuery } from './queries';
 import { StatusSteps } from './status-steps';
 import { Ends, Owner } from './task-parts';
 
@@ -132,9 +133,14 @@ function LoadedTask({ task }: { task: TaskDetails }) {
               {task.description || <span className="text-soft">No description.</span>}
             </p>
           </section>
+          <LinkedFindings
+            filters={{ task: task.id }}
+            title="Findings this task fixes"
+            none={null}
+          />
           <Comments taskId={task.id} open={active} />
         </div>
-        <History taskId={task.id} />
+        <History query={historyQuery(org, task.id)} />
       </div>
 
       {editing && (

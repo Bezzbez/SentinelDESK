@@ -18,6 +18,7 @@ import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { projectsPath } from '@/lib/paths';
 import { useTabTitle } from '@/lib/use-tab-title';
+import { LinkedFindings } from '../findings/linked-findings';
 import { useOrganization } from '../shell/organization';
 import { NewTaskDialog } from '../tasks/new-task-dialog';
 import { AccessDialog } from './access-dialog';
@@ -155,6 +156,11 @@ function LoadedProject({ project }: { project: ProjectDetails }) {
       </dl>
       <ProjectPeople project={project} />
       <ProjectTasks project={project} />
+      <LinkedFindings
+        filters={{ project: project.slug }}
+        title="Findings"
+        none="None of its tasks fixes a finding."
+      />
 
       {open === 'task' && <NewTaskDialog {...shared} />}
       {open === 'edit' && <EditProjectDialog {...shared} />}

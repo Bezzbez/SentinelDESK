@@ -8,8 +8,10 @@ export const inPages = {
 };
 
 /** One list out of its pages. A row that moved while they were loading can be in two of them. */
-export const joinPages = <Row extends { id: string }>(pages: Row[][]): Row[] => [
-  ...new Map(pages.flat().map((row) => [row.id, row])).values(),
+export const joinPages = <Row extends { id: string } | { number: number }>(
+  pages: Row[][],
+): Row[] => [
+  ...new Map(pages.flat().map((row) => ['number' in row ? row.number : row.id, row])).values(),
 ];
 
 type Pages = Pick<

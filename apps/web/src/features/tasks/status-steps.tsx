@@ -3,7 +3,7 @@
 import { TaskStatus, type Task } from '@sentineldesk/contracts';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
-import { taskStatusName } from '@/lib/words';
+import { count, taskStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { canMove, movesFrom, useMoveTask } from './moves';
 
@@ -11,6 +11,7 @@ import { canMove, movesFrom, useMoveTask } from './moves';
 export function StatusSteps({ task }: { task: Task }) {
   const organization = useOrganization();
   const { move, moving, problem } = useMoveTask();
+  const waits = task.status === 'in_review' && task.findings.open > 0;
   const place = TaskStatus.options.indexOf(task.status);
 
   return (
@@ -28,13 +29,19 @@ export function StatusSteps({ task }: { task: Task }) {
         ))}
       </ol>
       <Problem>{problem}</Problem>
+      {waits && (
+        <p>
+          This task fixes {count(task.findings.open, 'open finding')}. It can be marked as done once{' '}
+          {task.findings.open === 1 ? 'that is' : 'they are'} closed.
+        </p>
+      )}
       {canMove(task, organization) ? (
         <div className="flex flex-wrap gap-3">
-          {movesFrom(task.status).map(({ to, name }, index) => (
+          {movesFrom(task).map(({ to, name }, index) => (
             <Button
               // By place, so that focus stays on the button when the task has moved.
               key={index}
-              look={index === 0 && task.status !== 'done' ? 'main' : 'quiet'}
+              look={index === 0 && task.status !== 'done' && !waits ? 'main' : 'quiet'}
               busy={Boolean(moving)}
               onClick={() => move({ task, to })}
             >

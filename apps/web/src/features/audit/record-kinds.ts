@@ -7,6 +7,9 @@ const names: Record<RecordKind, string> = {
   team: 'Team',
   project: 'Project',
   task: 'Task',
+  system: 'System',
+  assessment: 'Assessment',
+  finding: 'Finding',
 };
 
 /** Events are kept for ever, so a kind can be one that this page does not know. */
@@ -15,6 +18,6 @@ export const recordKindName = (kind: string): string => {
   return known ? names[known] : kind;
 };
 
-/** Managers see the events of projects and nothing else: docs/decisions.md, D33. */
+/** Managers see the events of the work they can see and nothing else: docs/decisions.md, D33. */
 export const kindsFor = (role: Role): readonly RecordKind[] =>
-  role === 'manager' ? ['project', 'task'] : RecordKind.options;
+  role === 'manager' ? ['project', 'task', 'finding', 'assessment'] : RecordKind.options;

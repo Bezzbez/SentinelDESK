@@ -1,4 +1,14 @@
-import type { Priority, ProjectStatus, TaskStatus } from '@sentineldesk/contracts';
+import type {
+  AssessmentStatus,
+  ClosureKind,
+  Environment,
+  FindingStatus,
+  Priority,
+  ProjectStatus,
+  Severity,
+  SystemKind,
+  TaskStatus,
+} from '@sentineldesk/contracts';
 
 export const projectStatusName: Record<ProjectStatus, string> = {
   active: 'Active',
@@ -17,6 +27,45 @@ export const priorityName: Record<Priority, string> = {
   high: 'High',
   urgent: 'Urgent',
 };
+
+export const severityName: Record<Severity, string> = {
+  critical: 'Critical',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
+export const findingStatusName: Record<FindingStatus, string> = {
+  open: 'Open',
+  in_progress: 'In progress',
+  retest: 'Retest',
+  closed: 'Closed',
+};
+export const closureName: Record<ClosureKind, string> = {
+  false_alarm: 'False alarm',
+  duplicate: 'Duplicate',
+  accepted_risk: 'Accepted risk',
+};
+export const assessmentStatusName: Record<AssessmentStatus, string> = {
+  draft: 'Draft',
+  active: 'Active',
+  completed: 'Completed',
+};
+export const systemKindName: Record<SystemKind, string> = {
+  web: 'Web app',
+  api: 'API',
+  service: 'Service',
+  mobile: 'Mobile app',
+  infrastructure: 'Infrastructure',
+  other: 'Other',
+};
+export const environmentName: Record<Environment, string> = {
+  production: 'Production',
+  staging: 'Staging',
+  test: 'Test',
+};
+
+/** How people talk about a finding: SD-106. */
+export const sd = (number: number) => `SD-${number}`;
 
 /** The word that goes with a number: "task" for 1, "tasks" for the others. */
 export const noun = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);

@@ -28,7 +28,7 @@ const event = (n: number, more: Partial<AuditEvent> = {}): AuditEvent => ({
   actorNow: null,
   action: 'task.created',
   changes: {},
-  record: { kind: 'task', id: id(200 + n), name: `Task ${n}`, project: portal },
+  record: { kind: 'task', id: id(200 + n), name: `Task ${n}`, project: portal, number: null },
   reason: null,
   ...more,
 });
@@ -42,11 +42,24 @@ const {
   lead,
   status,
   endsOn,
-  atRisk,
+  health,
+  findings,
   tasks,
   version,
 } = project();
-const listed = { id: projectId, slug, name, summary, lead, status, endsOn, atRisk, tasks, version };
+const listed = {
+  id: projectId,
+  slug,
+  name,
+  summary,
+  lead,
+  status,
+  endsOn,
+  health,
+  findings,
+  tasks,
+  version,
+};
 
 const render = (role: Role, answers: Record<string, () => Response>) =>
   renderPage(
@@ -82,7 +95,7 @@ test('filters go to the address and back, and nonsense in it is ignored', () => 
   expect(readFilters(new URLSearchParams(address))).toEqual(filters);
   expect(toQuery(filters)).toEqual(filters);
   expect(
-    readFilters(new URLSearchParams('actor=x&kind=finding&project=../a&from=2026-02-30&to=x')),
+    readFilters(new URLSearchParams('actor=x&kind=cat&project=../a&from=2026-02-30&to=x')),
   ).toEqual(startFilters);
 });
 
@@ -92,15 +105,19 @@ test('a row tells who, what, which record, when and why', async () => {
       event(1, { actorNow: 'Mara Berg', reason: 'Sample data' }),
       event(2, {
         action: 'member.suspended',
-        record: { kind: 'member', id: priya.id, name: 'Priya Nair', project: null },
+        record: { kind: 'member', id: priya.id, name: 'Priya Nair', project: null, number: null },
       }),
       event(3, {
         action: 'project.created',
-        record: { kind: 'project', id: id(100), name: portal.name, project: portal },
+        record: { kind: 'project', id: id(100), name: portal.name, project: portal, number: null },
       }),
       event(4, {
         action: 'team.renamed',
-        record: { kind: 'team', id: id(50), name: 'Security', project: null },
+        record: { kind: 'team', id: id(50), name: 'Security', project: null, number: null },
+      }),
+      event(5, {
+        action: 'finding.reopened',
+        record: { kind: 'finding', id: id(51), name: 'Open door', project: null, number: 6 },
       }),
     ]),
   });
@@ -109,6 +126,9 @@ test('a row tells who, what, which record, when and why', async () => {
   const first = (await screen.findByRole('link', { name: 'Task 1' })).closest('tr')!;
   within(first).getByText(/now called Mara Berg/);
   within(first).getByText('created the task');
+  const finding = screen.getByRole('link', { name: 'Open door' });
+  expect(finding.getAttribute('href')).toBe('/o/halden/findings/6');
+  within(finding.closest('tr')!).getByText(/SD-6/);
   within(first).getByText('Task in Customer portal');
   within(first).getByText('Reason: Sample data');
   within(first).getByText('24 Dec 2026, 00:01');
@@ -120,16 +140,16 @@ test('a row tells who, what, which record, when and why', async () => {
 });
 
 test('a hidden record has no link and no guess, and an unknown kind keeps its name', async () => {
-  const hidden = { id: id(9), name: null, project: null };
+  const hidden = { id: id(9), name: null, project: null, number: null };
   render('member', {
     [route]: list([
       event(1, { action: 'task.updated', record: { kind: 'task', ...hidden } }),
-      event(2, { action: 'finding.closed', record: { kind: 'finding', ...hidden } }),
+      event(2, { action: 'finding.eaten', record: { kind: 'finding', ...hidden } }),
     ]),
   });
   await screen.findByText('changed the task');
-  screen.getByText("did something that this page can't describe (finding.closed)");
-  screen.getByText('finding');
+  screen.getByText("did something that this page can't describe (finding.eaten)");
+  expect(screen.getAllByRole('cell', { name: /^Finding/ })).toHaveLength(1);
   expect(screen.getAllByText('Deleted, or not open to you')).toHaveLength(2);
   expect(screen.queryAllByRole('link')).toEqual([]);
 });
@@ -175,9 +195,17 @@ test('a last day before the first is explained at once, without asking the API',
 
 test('each role is told what the trail holds and gets only filters that fit', async () => {
   render('manager', { [route]: list([]) });
-  await screen.findByText(/What changed in the projects you can see/);
+  await screen.findByText(
+    /What changed in the projects, tasks, findings and assessments you can see/,
+  );
   await screen.findByRole('heading', { name: 'Nothing has changed yet' });
-  expect(options('Kind of record')).toEqual(['Every kind', 'Project', 'Task']);
+  expect(options('Kind of record')).toEqual([
+    'Every kind',
+    'Project',
+    'Task',
+    'Finding',
+    'Assessment',
+  ]);
   await waitFor(() => expect(options('Person')).toContain('Priya Nair'));
   cleanup();
 

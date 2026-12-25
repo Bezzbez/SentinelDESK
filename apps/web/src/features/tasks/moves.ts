@@ -20,11 +20,15 @@ const forward: Record<TaskStatus, string> = {
 };
 
 /** The steps the API accepts from here, the forward one first. */
-export const movesFrom = (from: TaskStatus) =>
-  nextStatuses[from].map((to, index) => ({
-    to,
-    name: index === 0 ? forward[from] : `Move back to ${taskStatusName[to]}`,
-  }));
+export const movesFrom = ({ status, findings }: Pick<Task, 'status' | 'findings'>) =>
+  nextStatuses[status]
+    .map((to) => ({
+      to,
+      // The first one goes forward.
+      name: to === nextStatuses[status][0] ? forward[status] : `Move back to ${taskStatusName[to]}`,
+    }))
+    // R3: a task waits for the findings it fixes.
+    .filter(({ to }) => to !== 'done' || !findings.open);
 
 export function useMoveTask() {
   const { slug: org } = useOrganization();

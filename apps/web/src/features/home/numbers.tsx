@@ -1,20 +1,22 @@
-import type { Home } from '@sentineldesk/contracts';
+import { Severity, type Home } from '@sentineldesk/contracts';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { peoplePath, projectsPath, tasksPath } from '@/lib/paths';
+import type { ReactNode } from 'react';
+import { SeverityName } from '@/components/severity';
+import { findingsPath, peoplePath, projectsPath, tasksPath } from '@/lib/paths';
 import { noun } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { startFilters, toAddress, type Filters } from '../tasks/filters';
 
 interface Figure {
   n: number;
-  name: string;
+  name: ReactNode;
   /** The list that shows exactly these. */
   href: string;
 }
 
 /** Single numbers, each leading to the list that it counts. */
-export function Numbers({ home: { mine, projects, people } }: { home: Home }) {
+export function Numbers({ home: { mine, projects, people, findings } }: { home: Home }) {
   const { slug: org } = useOrganization();
   const tasks = (filters: Partial<Filters>) =>
     tasksPath(org) + toAddress({ ...startFilters, ...filters });
@@ -31,6 +33,14 @@ export function Numbers({ home: { mine, projects, people } }: { home: Home }) {
           { n: mine.dueSoon, name: 'ending soon', href: tasks({ dueSoon: 'true' }) },
         ]}
       />
+      <Group
+        name="Open findings"
+        figures={Severity.options.map((severity) => ({
+          n: findings[severity],
+          name: <SeverityName severity={severity} />,
+          href: `${findingsPath(org)}?severity=${severity}`,
+        }))}
+      />
       {projects && (
         <Group
           name="Projects"
@@ -40,6 +50,7 @@ export function Numbers({ home: { mine, projects, people } }: { home: Home }) {
               name: noun(projects.active, 'active project'),
               href: projectsPath(org),
             },
+            { n: projects.blocked, name: 'blocked', href: `${projectsPath(org)}?status=blocked` },
             { n: projects.atRisk, name: 'at risk', href: `${projectsPath(org)}?status=at-risk` },
             // Without the late ones, which the page starts with.
             {
@@ -79,7 +90,7 @@ function Group({ name, figures }: { name: string; figures: Figure[] }) {
       <h2 className="px-3 pt-2 pb-1 text-xl">{name}</h2>
       <ul>
         {figures.map(({ n, name: what, href }) => (
-          <li key={what}>
+          <li key={href}>
             <Link
               href={href}
               className="group flex min-h-11 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-line"

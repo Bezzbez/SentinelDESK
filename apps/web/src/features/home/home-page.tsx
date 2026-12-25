@@ -9,23 +9,24 @@ import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
 import { buttonStyle } from '@/components/ui/button';
-import { projectsPath, tasksPath } from '@/lib/paths';
+import { findingsPath, projectsPath, tasksPath } from '@/lib/paths';
 import { useOrganization } from '../shell/organization';
 import { startFilters, toAddress } from '../tasks/filters';
+import { AttentionRow, FindingRow } from './attention';
 import { Numbers } from './numbers';
 import { homeQuery } from './queries';
 import { TaskRows } from './task-rows';
 
 /** docs/decisions.md, D34. */
 const about: Record<Role, string> = {
-  admin: 'Late tasks in every active project',
-  manager: 'Late tasks in the projects you can see',
-  member: 'Your late tasks',
+  admin: 'Critical findings, late tasks and waiting retests in the whole organization',
+  manager: 'Critical findings, late tasks and waiting retests that you can see',
+  member: 'Your late tasks, and the findings that you can see',
 };
 const calm: Record<Role, string> = {
-  admin: 'No task is past its end date.',
-  manager: 'No task in your projects is past its end date.',
-  member: 'None of your tasks is past its end date.',
+  admin: 'No critical finding is open, no task is late, and no fix waits for a retest.',
+  manager: 'No critical finding is open, no task is late, and no fix waits for a retest.',
+  member: 'None of your tasks is late, and no critical finding or retest waits.',
 };
 
 /** Where an organization opens: what needs this person now, then what comes next. */
@@ -53,7 +54,7 @@ function LoadedHome({ home }: { home: Home }) {
   const { slug: org } = useOrganization();
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
-      {home.projects?.active === 0 ? (
+      {home.projects?.active === 0 && !home.attention.total ? (
         <Empty
           title="No active projects"
           action={
@@ -62,11 +63,13 @@ function LoadedHome({ home }: { home: Home }) {
             </Link>
           }
         >
-          Create a project, choose who works on it, then add its tasks. Late tasks show up here.
+          Create a project, choose who works on it, then add its tasks. Late tasks and critical
+          findings show up here.
         </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-8">
-          <Attention attention={home.attention} />
+          <AttentionList attention={home.attention} />
+          <Conflicts conflicts={home.conflicts} />
           <NextTasks home={home} />
         </div>
       )}
@@ -75,14 +78,14 @@ function LoadedHome({ home }: { home: Home }) {
   );
 }
 
-function Attention({ attention: { total, tasks } }: Pick<Home, 'attention'>) {
+function AttentionList({ attention: { total, items } }: Pick<Home, 'attention'>) {
   const { slug: org, role } = useOrganization();
   if (!total)
     return (
       <div className="lit animate-rise flex items-center gap-4 rounded-xl p-5">
         <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-8 shrink-0 text-blue" />
         <div>
-          <h2 className="text-xl">Nothing is late</h2>
+          <h2 className="text-xl">Nothing needs attention</h2>
           <p className="mt-0.5 text-soft">{calm[role]}</p>
         </div>
       </div>
@@ -90,23 +93,74 @@ function Attention({ attention: { total, tasks } }: Pick<Home, 'attention'>) {
   const owner = role === 'member' ? 'me' : 'everyone';
   return (
     <div className="lit animate-rise rounded-xl">
-      <TaskRows label="Late tasks" tasks={tasks} withOwner={role !== 'member'} />
-      {total > tasks.length && (
-        <Link
-          href={tasksPath(org) + toAddress({ ...startFilters, owner, late: 'true' })}
-          className="flex min-h-13 items-center border-t border-line px-5 font-medium text-blue hover:underline"
-        >
-          See all {total} late tasks
-        </Link>
+      <ul aria-label="Needs attention today">
+        {items.map((item, index) => (
+          <AttentionRow
+            key={item.why === 'late' ? item.task.id : item.finding.number}
+            item={item}
+            first={index === 0}
+          />
+        ))}
+      </ul>
+      {total > items.length && (
+        <p className="flex min-h-13 flex-wrap items-center gap-x-5 border-t border-line px-5 text-soft">
+          {total - items.length} more.
+          <Link
+            href={tasksPath(org) + toAddress({ ...startFilters, owner, late: 'true' })}
+            className="flex min-h-11 items-center font-medium text-blue hover:underline"
+          >
+            All late tasks
+          </Link>
+          <Link
+            href={findingsPath(org)}
+            className="flex min-h-11 items-center font-medium text-blue hover:underline"
+          >
+            All open findings
+          </Link>
+        </p>
       )}
     </div>
+  );
+}
+
+/** R8: what a project tool or a scanner alone cannot see. */
+function Conflicts({ conflicts: { total, findings } }: Pick<Home, 'conflicts'>) {
+  const { slug: org } = useOrganization();
+  if (!total) return null;
+  return (
+    <section aria-labelledby="conflicts" className="animate-rise after-40 grid grid-cols-1 gap-4">
+      <div>
+        <h2 id="conflicts" className="text-xl">
+          Dates that don&apos;t fit
+        </h2>
+        <p className="mt-0.5 text-soft">
+          {total === 1 ? 'This finding is' : 'These findings are'} due before the task that fixes{' '}
+          {total === 1 ? 'it' : 'them'} ends.
+        </p>
+      </div>
+      <div className="rounded-xl border border-line bg-panel">
+        <ul aria-label="Dates that don't fit">
+          {findings.map((finding) => (
+            <FindingRow key={finding.number} finding={finding} />
+          ))}
+        </ul>
+        {total > findings.length && (
+          <Link
+            href={`${findingsPath(org)}?plan=conflict`}
+            className="flex min-h-13 items-center border-t border-line px-5 font-medium text-blue hover:underline"
+          >
+            See all {total} of them
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }
 
 function NextTasks({ home: { next, mine } }: { home: Home }) {
   const { slug: org } = useOrganization();
   return (
-    <section aria-labelledby="next" className="animate-rise after-40 grid grid-cols-1 gap-4">
+    <section aria-labelledby="next" className="animate-rise after-80 grid grid-cols-1 gap-4">
       <h2 id="next" className="text-xl">
         Your next tasks
       </h2>

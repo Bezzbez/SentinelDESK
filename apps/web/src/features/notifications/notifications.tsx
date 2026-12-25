@@ -2,7 +2,16 @@
 
 import type { Notification, NotificationKind } from '@sentineldesk/contracts';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, MessageSquare, UserRoundCheck, type LucideIcon } from 'lucide-react';
+import {
+  Clock,
+  MessageSquare,
+  ScanSearch,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldX,
+  UserRoundCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -17,8 +26,8 @@ import { Button, buttonStyle } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { dayText } from '@/lib/days';
 import { moment } from '@/lib/format';
-import { notificationsPath, taskPath } from '@/lib/paths';
-import { count } from '@/lib/words';
+import { findingPath, notificationsPath, taskPath } from '@/lib/paths';
+import { count, sd, severityName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { useToday } from '../shell/queries';
 import { notificationWords } from './notification-words';
@@ -131,8 +140,8 @@ function Nothing({ show }: { show: 'all' | 'unread' }) {
     );
   return (
     <Empty title="No notifications">
-      You are told here when someone gives you a task or comments on one of yours, and when one of
-      them ends soon or is late. Most are removed after 90 days.
+      You are told here when someone gives you a task or a finding, when a task of yours gets a
+      comment, ends soon or is late, and when a fix needs a retest. Most are removed after 90 days.
     </Empty>
   );
 }
@@ -142,13 +151,29 @@ const icons: Record<NotificationKind, LucideIcon> = {
   comment: MessageSquare,
   due_soon: Clock,
   late: Clock,
+  finding_assigned: ShieldAlert,
+  retest_wanted: ScanSearch,
+  retest_failed: ShieldX,
+  finding_closed: ShieldCheck,
+  finding_reopened: ShieldAlert,
 };
 
 function NotificationRow({ notification }: { notification: Notification }) {
   const { slug: org } = useOrganization();
   const today = useToday();
   const { mutate: markRead } = useRead(org);
-  const { id, kind, at, read, task } = notification;
+  const { id, kind, at, read, task, finding } = notification;
+  const about = finding
+    ? {
+        href: findingPath(org, finding.number),
+        title: finding.title,
+        more: `${sd(finding.number)}, ${severityName[finding.severity]}, due ${dayText(finding.dueOn)}`,
+      }
+    : task && {
+        href: taskPath(org, task.id),
+        title: task.title,
+        more: `${task.project.name}, end date ${dayText(task.endsOn)}`,
+      };
   const Icon = icons[kind];
   return (
     <li className="relative flex gap-3.5 px-4 py-3.5 not-first:border-t not-first:border-line focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-blue transition-colors duration-150 hover:bg-navy sm:px-5">
@@ -167,16 +192,18 @@ function NotificationRow({ notification }: { notification: Notification }) {
           {notificationWords(notification, today)}
         </p>
         {/* The link covers the row, and the row shows its focus. */}
-        <Link
-          href={taskPath(org, task.id)}
-          onClick={() => !read && markRead(id)}
-          className="mt-0.5 block font-medium outline-none after:absolute after:inset-0"
-        >
-          {task.title}
-        </Link>
-        <p className="mt-0.5 text-sm text-soft">
-          {task.project.name}, end date {dayText(task.endsOn)}
-        </p>
+        {about && (
+          <>
+            <Link
+              href={about.href}
+              onClick={() => !read && markRead(id)}
+              className="mt-0.5 block font-medium outline-none after:absolute after:inset-0"
+            >
+              {about.title}
+            </Link>
+            <p className="mt-0.5 text-sm text-soft">{about.more}</p>
+          </>
+        )}
         <time dateTime={at} className="mt-0.5 block text-sm text-soft">
           {moment(at)}
         </time>

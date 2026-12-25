@@ -11,7 +11,7 @@ import { taskStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { useToday } from '../shell/queries';
 import { scaleFor } from './scale';
-import { Ends } from './task-parts';
+import { Ends, TaskFindings } from './task-parts';
 
 const barStyle: Record<TaskStatus, string> = {
   todo: 'border-field bg-navy',
@@ -129,10 +129,20 @@ export function Timeline({ tasks }: { tasks: Task[] }) {
                       </span>
                     )}
                   </p>
+                  <p className="text-sm empty:hidden">
+                    <TaskFindings task={task} />
+                  </p>
                 </div>
                 {scale && (
                   <div aria-hidden="true" className={lane}>
                     <Bar task={task} from={scale.at(task.startsOn)} to={scale.at(task.endsOn, 1)} />
+                    {task.findings.conflictOn && (
+                      // R8: the day a finding is due, before the task that fixes it ends.
+                      <span
+                        className="absolute top-1/2 h-9 -translate-y-1/2 border-l-2 border-dashed border-ink"
+                        style={{ left: `${scale.at(task.findings.conflictOn, 1)}%` }}
+                      />
+                    )}
                   </div>
                 )}
               </li>

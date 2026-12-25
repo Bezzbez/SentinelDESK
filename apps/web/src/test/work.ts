@@ -1,4 +1,12 @@
-import { Task, type ProjectDetails, type Role, type TaskDetails } from '@sentineldesk/contracts';
+import {
+  Finding,
+  Task,
+  type AssessmentDetails,
+  type FindingDetails,
+  type ProjectDetails,
+  type Role,
+  type TaskDetails,
+} from '@sentineldesk/contracts';
 import { useSyncExternalStore } from 'react';
 import { json } from './render';
 
@@ -21,6 +29,13 @@ export const signedIn = (role: Role) => ({
     timeZone: 'Europe/Stockholm',
     version: 1,
   }),
+  // The pages of a project and a task also ask for the findings there.
+  ...Object.fromEntries(
+    ['project=portal', ...[1, 2, 3, 4].map((n) => `task=${id(200 + n)}`)].map((query) => [
+      `GET /orgs/halden/findings?${query}`,
+      json({ findings: [], next: null }),
+    ]),
+  ),
   'GET /orgs/halden/members': json({
     members: [mara, jun, priya].map(({ id, name }) => ({ id, name, role: 'member' })),
   }),
@@ -34,8 +49,9 @@ export const project = (more: Partial<ProjectDetails> = {}): ProjectDetails => (
   lead: mara,
   status: 'active',
   endsOn: '2027-01-22',
-  atRisk: false,
+  health: null,
   tasks: { total: 2, done: 1, late: 0 },
+  findings: { open: 0, critical: 0, conflicts: 0 },
   version: 3,
   members: [mara, jun],
   teams: [],
@@ -53,6 +69,7 @@ export const task = (n: number, more: Partial<TaskDetails> = {}): TaskDetails =>
   startsOn: '2026-12-01',
   endsOn: '2026-12-20',
   late: false,
+  findings: { open: 0, worst: null, conflictOn: null },
   version: 1,
   description: '',
   doneAt: null,
@@ -62,6 +79,78 @@ export const task = (n: number, more: Partial<TaskDetails> = {}): TaskDetails =>
 /** As lists have it: without what only the task's own page shows. */
 export const listedTask = (n: number, more: Partial<TaskDetails> = {}): Task =>
   Task.strip().parse(task(n, more));
+
+const nothing = {
+  edit: false,
+  relax: false,
+  plan: false,
+  advance: false,
+  retest: false,
+  finishTask: false,
+  closeWithoutFix: false,
+  reopen: false,
+  addEvidence: false,
+};
+/** Planned in Task 1 and open. `may` says only what the person can do. */
+export const finding = (
+  n: number,
+  { may, ...more }: Partial<Omit<FindingDetails, 'may'>> & { may?: Partial<typeof nothing> } = {},
+): FindingDetails => ({
+  number: n,
+  title: `Finding ${n}`,
+  severity: 'high',
+  status: 'open',
+  owner: jun,
+  dueOn: '2026-12-22',
+  overdue: false,
+  system: { id: id(700), name: 'Billing API', kind: 'api' },
+  assessment: { id: id(800), name: 'Winter test' },
+  planned: true,
+  task: {
+    id: id(201),
+    title: 'Task 1',
+    status: 'todo',
+    startsOn: '2026-12-01',
+    endsOn: '2026-12-20',
+    late: false,
+    project: { slug: 'portal', name: 'Customer portal', status: 'active' },
+  },
+  daysShort: null,
+  version: 4,
+  description: '',
+  fix: '',
+  asvsRef: '',
+  cycle: 1,
+  createdAt: '2026-12-10T10:00:00.000Z',
+  retests: [],
+  closures: [],
+  evidence: [],
+  taskAlsoFixes: [],
+  involvedAs: null,
+  ...more,
+  may: { ...nothing, ...may },
+});
+export const unplanned = { planned: false, task: null } as const;
+
+export const listedFinding = (n: number, more: Parameters<typeof finding>[1] = {}): Finding =>
+  Finding.strip().parse(finding(n, more));
+
+export const assessment = (more: Partial<AssessmentDetails> = {}): AssessmentDetails => ({
+  id: id(800),
+  name: 'Winter test',
+  status: 'active',
+  startsOn: '2026-12-01',
+  endsOn: '2027-01-15',
+  systems: [{ id: id(700), name: 'Billing API', kind: 'api' }],
+  findings: { open: 1, total: 2 },
+  version: 2,
+  scope: 'Only the staging copy.',
+  authorizedBy: 'Dana Holm',
+  authorizationNote: '',
+  participants: [mara],
+  may: { manage: true, addFinding: true, report: true },
+  ...more,
+});
 
 const watchers = new Set<() => void>();
 /** The part of next/navigation that follows window.history.replaceState, as Next does itself. */

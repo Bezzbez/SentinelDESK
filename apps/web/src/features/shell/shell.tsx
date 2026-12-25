@@ -38,7 +38,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   const unread = useUnread(current?.slug);
 
   return (
-    <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0">
+    <div className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0">
       <a
         href="#content"
         className="sr-only z-30 rounded-lg bg-ink px-4 py-3 font-semibold text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -51,7 +51,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       <main
         id="content"
         tabIndex={-1}
-        className="*:not-[.animate-late]:animate-rise min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 md:px-9"
+        className="*:not-[.animate-late]:animate-rise min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 md:px-9 print:p-0"
       >
         {children}
       </main>

@@ -9,6 +9,7 @@ import {
   House,
   ListChecks,
   ScrollText,
+  ShieldAlert,
   SlidersHorizontal,
   UsersRound,
   type LucideIcon,
@@ -22,6 +23,7 @@ import { cn } from '@/lib/cn';
 import { roleName } from '@/lib/format';
 import {
   auditPath,
+  findingsPath,
   homePath,
   peoplePath,
   platformPath,
@@ -55,6 +57,7 @@ function placesFor({ me, current }: Props): Place[] {
       { href: homePath(current.slug), name: 'Home', Icon: House, exact: true },
       { href: projectsPath(current.slug), name: 'Projects', Icon: Folder },
       { href: tasksPath(current.slug), name: 'Tasks', Icon: ListChecks },
+      { href: findingsPath(current.slug), name: 'Findings', Icon: ShieldAlert },
       { href: peoplePath(current.slug), name: 'People', Icon: UsersRound },
       { href: auditPath(current.slug), name: 'Audit trail', Icon: ScrollText },
       { href: settingsPath(current.slug), name: 'Settings', Icon: SlidersHorizontal },
@@ -108,7 +111,7 @@ export function Sidebar({ me, current, unread }: WithUnread) {
   const path = usePathname();
   const places = placesFor({ me, current });
   return (
-    <div className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex">
+    <div className="sticky top-0 hidden h-dvh flex-col gap-5 overflow-y-auto border-r border-line bg-panel px-3.5 py-5 md:flex md:print:hidden">
       <p className="flex items-center gap-2.5 px-2 font-head font-bold">
         <Hexagon />
         SentinelDesk
@@ -148,7 +151,7 @@ export function Sidebar({ me, current, unread }: WithUnread) {
 /** Phones and small tablets: who and where above, places below. */
 export function TopBar({ me, current, unread }: WithUnread) {
   return (
-    <header className="flex items-center gap-1 border-b border-line bg-panel px-4 py-2 md:hidden">
+    <header className="flex items-center gap-1 border-b border-line bg-panel px-4 py-2 md:hidden print:hidden">
       <Hexagon />
       <div className="min-w-0 flex-1">
         {current ? (
@@ -182,7 +185,7 @@ export function BottomBar(props: Props) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden print:hidden"
     >
       {shown.map((place) => (
         <PlaceLink key={place.href} place={place} className={inBarStyle} />

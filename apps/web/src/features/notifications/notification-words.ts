@@ -2,16 +2,28 @@ import { dueSoonDays, type Notification } from '@sentineldesk/contracts';
 import { dayNumber } from '@/lib/days';
 
 /**
- * Why someone is told about a task. A reminder speaks about the task as it is now: it must not
+ * Why someone is told about a task or finding. A reminder speaks about the task as it is now: it must not
  * call a task late that was finished or moved since.
  */
 export function notificationWords(
-  { kind, actor, task }: Pick<Notification, 'kind' | 'actor' | 'task'>,
+  { kind, actor, task, finding }: Pick<Notification, 'kind' | 'actor' | 'task' | 'finding'>,
   today: string | undefined,
 ): string {
   if (kind === 'assigned') return actor ? `${actor} assigned this to you` : 'Assigned to you';
   if (kind === 'comment') return `${actor ?? 'Someone'} commented`;
 
+  const who = actor ?? 'Someone';
+  if (kind === 'finding_assigned') return `${who} gave this finding to you`;
+  // Only while it still waits: someone else may have done it.
+  if (kind === 'retest_wanted')
+    return finding?.status === 'retest'
+      ? `${who} asks for a retest`
+      : `${who} asked for a retest, and it no longer waits for one`;
+  if (kind === 'retest_failed') return `${who} retested the fix: it failed`;
+  if (kind === 'finding_closed') return `${who} closed this finding`;
+  if (kind === 'finding_reopened') return `${who} reopened this finding`;
+
+  if (!task) return 'Reminder';
   if (task.status === 'done') return 'Reminder: this task is done now';
   if (task.project.status !== 'active') return 'Reminder: this project has ended';
   if (task.late) return 'Late';

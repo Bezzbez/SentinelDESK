@@ -1,5 +1,5 @@
 import type { Project } from '@sentineldesk/contracts';
-import { Archive, CircleCheck, TriangleAlert } from 'lucide-react';
+import { Archive, Ban, CircleCheck, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Flag } from '@/components/flag';
 import { Progress } from '@/components/progress';
@@ -8,17 +8,23 @@ import { dayText } from '@/lib/days';
 import { count, projectStatusName } from '@/lib/words';
 
 /** What needs attention about a project, or that it has ended. Nothing when it simply goes on. */
-export function ProjectState({ project: { status, atRisk, tasks } }: { project: Project }) {
+export function ProjectState({
+  project: { status, health, tasks, findings },
+}: {
+  project: Project;
+}) {
   if (status !== 'active')
     return (
       <Flag Icon={status === 'archived' ? Archive : CircleCheck}>{projectStatusName[status]}</Flag>
     );
-  if (!atRisk) return null;
-  return (
-    <Flag Icon={TriangleAlert}>
-      At risk{tasks.late > 0 && `, ${count(tasks.late, 'late task')}`}
-    </Flag>
-  );
+  if (health === 'blocked')
+    return <Flag Icon={Ban}>Blocked by {count(findings.critical, 'critical finding')}</Flag>;
+  if (!health) return null;
+  const reasons = [
+    ...(tasks.late ? [count(tasks.late, 'late task')] : []),
+    ...(findings.conflicts ? [count(findings.conflicts, 'date conflict')] : []),
+  ];
+  return <Flag Icon={TriangleAlert}>{['At risk', ...reasons].join(', ')}</Flag>;
 }
 
 /** Progress, lead and end date: the same on a card and on the project's own page. */

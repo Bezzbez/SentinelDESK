@@ -34,11 +34,11 @@ import { AuditRecord } from './record';
 const about: Record<Role, string> = {
   admin: 'Everything that changed in this organization.',
   manager:
-    'What changed in the projects you can see and in their tasks. Other things you did, such as changing a team, are not listed.',
+    'What changed in the projects, tasks, findings and assessments you can see. Other things you did, such as changing a team, are not listed.',
   member: 'What you did yourself. An admin can see what others did.',
 };
 const nothing: Record<Role, string> = {
-  admin: 'Every change to people, teams, projects and tasks is recorded here.',
+  admin: 'Every change to people, projects, tasks and findings is recorded here.',
   manager: 'Changes appear here as soon as someone works in a project you can see.',
   member: 'Changes you make appear here, such as moving a task or adding a comment.',
 };

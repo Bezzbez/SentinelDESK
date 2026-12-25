@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn';
 import { priorityName, taskStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { canMove, movesFrom, useMoveTask } from './moves';
-import { Ends, Owner } from './task-parts';
+import { Ends, Owner, TaskFindings } from './task-parts';
 
 /** Long columns start with this many cards. */
 const firstCards = 20;
@@ -122,6 +122,7 @@ function Card({ task, busy, onMove }: CardProps) {
         <span className="flex gap-1.5">
           Ends <Ends task={task} />
         </span>
+        <TaskFindings task={task} />
       </div>
       {canMove(task, organization) && (
         <Menu>
@@ -135,7 +136,7 @@ function Card({ task, busy, onMove }: CardProps) {
             {busy ? 'Moving' : 'Move'}
           </MenuTrigger>
           <MenuContent align="start">
-            {movesFrom(task.status).map(({ to, name }) => (
+            {movesFrom(task).map(({ to, name }) => (
               <MenuItem key={to} onSelect={() => !busy && onMove(to)}>
                 {name}
               </MenuItem>

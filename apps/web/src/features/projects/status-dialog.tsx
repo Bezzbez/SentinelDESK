@@ -23,7 +23,7 @@ export function StatusDialog({ project, to, ...shared }: Props) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
-  const { name, slug, version, tasks } = project;
+  const { name, slug, version, tasks, findings } = project;
   const unfinished = tasks.total - tasks.done;
 
   const send = () =>
@@ -50,6 +50,13 @@ export function StatusDialog({ project, to, ...shared }: Props) {
                 ? 'All of its tasks are done.'
                 : 'It has no tasks.'}
           </p>
+          {findings.open > 0 && (
+            <p className="font-medium text-ink">
+              {findings.critical
+                ? `${count(findings.critical, 'critical finding is', 'critical findings are')} still open. That has to be closed first.`
+                : `${count(findings.open, 'finding is', 'findings are')} still open.`}
+            </p>
+          )}
           <p>Nothing in the project can change after this, until someone reopens it.</p>
         </ConfirmDialog>
       );
@@ -62,6 +69,12 @@ export function StatusDialog({ project, to, ...shared }: Props) {
           onDone={done(`${name} is in the archive.`)}
           {...shared}
         >
+          {findings.open > 0 && (
+            <p className="font-medium text-ink">
+              {count(findings.open, 'finding is', 'findings are')} still open. All of them have to
+              be closed first.
+            </p>
+          )}
           <p>It moves to the archive with its tasks and history. You can reopen it later.</p>
         </ConfirmDialog>
       );

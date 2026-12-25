@@ -2,7 +2,7 @@ import type { Notification, TaskDetails } from '@sentineldesk/contracts';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
-import { goTo, id, listedTask, signedIn, task, useAddress } from '@/test/work';
+import { goTo, id, listedFinding, listedTask, signedIn, task, useAddress } from '@/test/work';
 import { OrganizationGate } from '../shell/organization';
 import { Shell } from '../shell/shell';
 import { notificationWords } from './notification-words';
@@ -27,6 +27,7 @@ const notification = (n: number, more: Partial<Notification> = {}): Notification
   read: false,
   actor: 'Mara Lindqvist',
   task: listedTask(n),
+  finding: null,
   ...more,
 });
 
@@ -53,7 +54,10 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 
 test('a reminder never calls a task late that is not late now', () => {
   const words = (kind: Notification['kind'], more: Partial<TaskDetails> = {}) =>
-    notificationWords({ kind, actor: null, task: listedTask(1, more) }, '2026-12-18');
+    notificationWords(
+      { kind, actor: null, task: listedTask(1, more), finding: null },
+      '2026-12-18',
+    );
   expect(words('due_soon')).toBe('Ends soon');
   expect(words('due_soon', { late: true })).toBe('Late');
   expect(words('due_soon', { endsOn: '2026-12-21' })).toBe('Reminder: no longer ending soon');
@@ -65,6 +69,20 @@ test('a reminder never calls a task late that is not late now', () => {
   // The time zone is not loaded yet, or could not be.
   expect(notificationWords(notification(1, { kind: 'due_soon' }), undefined)).toBe('Reminder');
   expect(words('comment')).toBe('Someone commented');
+});
+
+test('a finding is told by its number, and a retest that is over is not asked for', async () => {
+  const about = (kind: Notification['kind'], more: Parameters<typeof listedFinding>[1] = {}) =>
+    notification(1, { kind, task: null, finding: listedFinding(6, more) });
+  const words = (...of: Parameters<typeof about>) => notificationWords(about(...of), '2026-12-18');
+  expect(words('retest_wanted', { status: 'retest' })).toBe('Mara Lindqvist asks for a retest');
+  expect(words('retest_wanted', { status: 'closed' })).toMatch(/no longer waits for one$/);
+  expect(words('retest_failed')).toBe('Mara Lindqvist retested the fix: it failed');
+  render({ [listRoute]: list([about('finding_assigned')]), [countRoute]: counted(1) });
+  const link = await screen.findByRole('link', { name: 'Finding 6' });
+  expect(link.getAttribute('href')).toBe('/o/halden/findings/6');
+  screen.getByText('Mara Lindqvist gave this finding to you');
+  screen.getByText(/^SD-6, High, due/);
 });
 
 test('the list says who and what, shows more, and the bell says how many', async () => {
