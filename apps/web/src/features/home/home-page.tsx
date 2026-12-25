@@ -90,7 +90,7 @@ function Attention({ attention: { total, tasks } }: Pick<Home, 'attention'>) {
   const owner = role === 'member' ? 'me' : 'everyone';
   return (
     <div className="lit rounded-xl">
-      <TaskRows label="Late tasks" tasks={tasks} withOwner />
+      <TaskRows label="Late tasks" tasks={tasks} withOwner={role !== 'member'} />
       {total > tasks.length && (
         <Link
           href={tasksPath(org) + toAddress({ ...startFilters, owner, late: 'true' })}

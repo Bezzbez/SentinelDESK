@@ -55,7 +55,7 @@ test('a member sees their own work, and each number leads to its list', async ()
   expect(row.getByRole('link', { name: 'Task 1' }).getAttribute('href')).toBe(
     `/o/halden/tasks/${late.id}`,
   );
-  row.getByText('Customer portal, owned by Mara Lindqvist');
+  row.getByText('Customer portal');
   row.getByText('Late');
   within(screen.getByRole('list', { name: 'Your next tasks' })).getByRole('link', {
     name: 'Task 2',
@@ -71,6 +71,7 @@ test('a manager also sees the projects, without a link where no list shows the n
   render('manager', json(home({ projects, attention: { total: 12, tasks: [late] } })));
   const all = await screen.findByRole('link', { name: 'See all 12 late tasks' });
   expect(all.getAttribute('href')).toBe('/o/halden/tasks?owner=everyone&late=true');
+  screen.getByText('Customer portal, owned by Mara Lindqvist');
   expect(numbers()).toEqual([
     ['7 unfinished', '/o/halden/tasks'],
     ['1 late', '/o/halden/tasks?late=true'],
