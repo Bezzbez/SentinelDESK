@@ -1,3 +1,4 @@
+import { searchPause } from '@sentineldesk/contracts';
 import pg from 'pg';
 import { RateLimiterPostgres, RateLimiterRes } from 'rate-limiter-flexible';
 import { tooMany } from './errors';
@@ -27,6 +28,11 @@ const rules = {
   inviteOrganization: { points: 50, duration: 24 * hour },
   /** Faults that browsers report by themselves. */
   problemIp: { points: 20, duration: hour },
+  /**
+   * One answer looks through every list. The interface waits a quarter of a second after each key
+   * (searchPause), so nobody can type faster than this.
+   */
+  search: { points: (60 * 1000) / searchPause, duration: minute },
   write: { points: 120, duration: minute },
   read: { points: 600, duration: minute },
 } as const;

@@ -22,6 +22,12 @@ export interface FindingFilters {
   and?: Prisma.FindingWhereInput | undefined;
 }
 
+/** The number in "SD-4821", "sd 4821" or "4821", when the text is nothing else. */
+export const numberIn = (text = ''): number | undefined => {
+  const digits = /^\s*(?:sd[-\s]?)?(\d{1,9})\s*$/i.exec(text)?.[1];
+  return digits === undefined ? undefined : Number(digits);
+};
+
 /** Every number and list of findings goes through here, so that they always agree. */
 export const matching = (
   db: TenantDb,
@@ -31,7 +37,7 @@ export const matching = (
 ): Prisma.FindingWhereInput => {
   // Filters about the task or its project say nothing about those the caller cannot see.
   const seenTask = { task: { project: visibleTo(caller) } };
-  const number = /^\s*(?:sd-?)?(\d{1,9})\s*$/i.exec(filters.search ?? '')?.[1];
+  const number = numberIn(filters.search);
   return {
     organizationId,
     ownerId: filters.ownerId,
@@ -56,7 +62,7 @@ export const matching = (
       filters.search
         ? {
             OR: [
-              ...(number ? [{ number: Number(number) }] : []),
+              ...(number === undefined ? [] : [{ number }]),
               // Prisma leaves the wildcards of LIKE as they are.
               {
                 title: {

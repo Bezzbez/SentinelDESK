@@ -10,6 +10,7 @@ import { organizationRoutes } from './modules/organizations/routes';
 import { platformRoutes } from './modules/platform/routes';
 import { problemRoutes } from './modules/problems/routes';
 import { projectRoutes } from './modules/projects/routes';
+import { searchRoutes } from './modules/search/routes';
 import { systemRoutes } from './modules/systems/routes';
 import { taskRoutes } from './modules/tasks/routes';
 import { teamRoutes } from './modules/teams/routes';
@@ -27,6 +28,7 @@ export const routes: Route[] = [
   ...assessmentRoutes,
   ...findingRoutes,
   ...homeRoutes,
+  ...searchRoutes,
   ...notificationRoutes,
   ...auditRoutes,
   ...problemRoutes,
