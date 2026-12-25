@@ -35,7 +35,7 @@ A person has one role in each organization and may differ between organizations.
 | Audit trail | all | events of the projects, tasks, findings and assessments they can see | their own events |
 | Notifications | their own | their own | their own |
 
-Membership in a project comes from being added directly or through a team.
+Membership in a project comes from being added directly or through a team. Whoever becomes the lead is added directly in the same step.
 
 A finding connects an assessment and a project, and its reader may see only one of them. The name of the other is left out, on every page and in the history (D38). A project with a finding shows its number, title, severity, status, description and retest notes to all of its people.
 

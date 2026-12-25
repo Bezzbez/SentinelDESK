@@ -119,6 +119,32 @@ test('a manager creates a project and lands on its page', async () => {
   });
 });
 
+test('someone who cannot see the project yet can become its lead', async () => {
+  const { requests } = renderPages('one', 'manager', {
+    'GET /orgs/halden/projects/portal': json(project({ people: [mara, jun] })),
+    'PATCH /orgs/halden/projects/portal': json(project({ lead: priya, version: 4 })),
+  });
+  await openMenu('Edit the project');
+  const lead = await screen.findByLabelText<HTMLSelectElement>('Lead');
+  expect([...lead.options].map(({ text }) => text)).toEqual([mara.name, jun.name, priya.name]);
+  expect(lead.value).toBe(mara.id);
+  screen.getByText('Gets access to the project, if they have none yet.');
+  fireEvent.change(lead, { target: { value: priya.id } });
+  press('Save the project');
+  await screen.findByText('Project saved.');
+  expect(requests.find(({ body }) => body)?.body).toMatchObject({ leadId: priya.id, version: 3 });
+});
+
+test('a lead who was suspended stays in the list until someone replaces them', async () => {
+  const former = { id: id(9), name: 'Sofia Reyes', active: false };
+  renderPages('one', 'manager', {
+    'GET /orgs/halden/projects/portal': json(project({ lead: former })),
+  });
+  await openMenu('Edit the project');
+  const lead = await screen.findByLabelText<HTMLSelectElement>('Lead');
+  expect([lead.value, lead.options.length]).toEqual([former.id, 4]);
+});
+
 test('access sends only what changed, and leads me away after I lock myself out', async () => {
   const { requests } = renderPages('one', 'manager', {
     'POST /orgs/halden/projects/portal/access': json(project({ members: [mara, priya] })),

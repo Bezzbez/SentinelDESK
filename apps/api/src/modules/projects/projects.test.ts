@@ -189,6 +189,37 @@ describe('changing details', () => {
     expect((await update(all.manager, { endsOn })).body.endsOn).toBe(endsOn);
   });
 
+  it('opens the project to a new lead who could not see it, for good', async () => {
+    const outsider = await h.createPerson(all.org);
+    const teammate = await h.createPerson(all.org);
+    const team = await createTeamOf(h, all.org, [teammate]);
+    await giveTeam(h, all.org, project.id, team.id);
+    expect((await get(outsider)).status).toBe(404);
+    expect((await update(all.manager, { leadId: outsider.membershipId })).status).toBe(200);
+    expect((await get(outsider)).body.lead).toEqual(shown(outsider));
+
+    // Someone who sees it only through a team is added too, or they could lose it with the team.
+    expect((await update(all.manager, { leadId: teammate.membershipId }, 2)).status).toBe(200);
+    await access(all.manager, { removeTeams: [team.id] });
+    expect((await get(teammate)).status).toBe(200);
+    expect((await events()).slice(0, 2).map(({ changes }) => changes)).toEqual([
+      { lead: replaced([all.manager], [outsider]), members: replaced([], [outsider]) },
+      { lead: replaced([outsider], [teammate]), members: replaced([], [teammate]) },
+    ]);
+  });
+
+  it('does not make someone the lead who is suspended at that moment', async () => {
+    const [res] = await allAtOnce(
+      h,
+      all.org,
+      [() => update(all.manager, { leadId: other.membershipId })],
+      (t) =>
+        t.membership.update({ where: { id: other.membershipId }, data: { status: 'suspended' } }),
+    );
+    expect(fieldsOf(res!)).toEqual([400, ['leadId']]);
+    expect(ids((await get(all.admin)).body.members)).toEqual(idsOf(all.manager, all.member));
+  });
+
   it('does not add a new lead twice', async () => {
     const res = await update(all.manager, { leadId: all.member.membershipId });
     expect(ids(res.body.members)).toEqual(idsOf(all.manager, all.member));
