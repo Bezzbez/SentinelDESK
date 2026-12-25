@@ -112,6 +112,8 @@ test('work is not lost, and signing in leads back to the page someone wanted', a
     const page = await mara.context().newPage();
     await page.goto(home);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Times appear once the page's own code runs. Before that, this page would break and not the next.
+    await expect(page.locator('time').filter({ visible: true }).first()).toBeVisible();
     const told = page.waitForRequest((request) => request.url().endsWith('/api/v1/problems'));
     await page.evaluate(() => {
       Object.assign(Intl, {
