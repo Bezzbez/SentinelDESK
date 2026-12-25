@@ -137,6 +137,36 @@ export const me = {
     body: z.strictObject({ password: Password }),
     response: z.strictObject({ recoveryCodes: z.array(z.string()) }),
   }),
+  /**
+   * Sends a link to the new address. Nothing changes until it is opened. The answer is the same
+   * when that address already has an account.
+   */
+  requestEmail: endpoint({
+    method: 'POST',
+    path: '/me/email',
+    body: z.strictObject({ email: Email, password: Password }),
+  }),
+  /** The link from that email, in a browser where the same person is signed in. */
+  confirmEmail: endpoint({
+    method: 'POST',
+    path: '/me/email/confirm',
+    body: z.strictObject({ token: Token }),
+    response: Me,
+  }),
+  /** Starts moving to another authenticator app. The current one works until that is finished. */
+  startAuthenticator: endpoint({
+    method: 'POST',
+    path: '/me/authenticator',
+    body: z.strictObject({ password: Password, code: FactorCode }),
+    response: z.strictObject({ secret: z.string(), uri: z.string() }),
+  }),
+  /** Finishes it with a code from the new app. The recovery codes are shown this one time. */
+  confirmAuthenticator: endpoint({
+    method: 'POST',
+    path: '/me/authenticator/confirm',
+    body: z.strictObject({ code: AppCode }),
+    response: z.strictObject({ recoveryCodes: z.array(z.string()) }),
+  }),
   sessions: endpoint({
     method: 'GET',
     path: '/me/sessions',

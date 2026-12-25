@@ -40,7 +40,7 @@ export async function rename({ db, session, body, security }: WithSession<typeof
 }
 
 /** Asks for the current password again. Returns its hash, to notice a change made meanwhile. */
-async function confirmPassword(
+export async function confirmPassword(
   { db, limits, session, security }: Omit<WithSession<unknown>, 'body'>,
   plain: string,
   field: string,

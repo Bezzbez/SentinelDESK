@@ -16,12 +16,14 @@ export async function issueToken(
   db: AccountDb,
   userId: string,
   purpose: TokenPurpose,
+  newEmail?: string,
 ): Promise<string> {
   const token = newToken();
   await db.oneTimeToken.create({
     data: {
       userId,
       purpose,
+      newEmail,
       tokenHash: hashToken(token),
       expiresAt: new Date(Date.now() + lifetime),
     },

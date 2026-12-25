@@ -187,6 +187,33 @@ describe('ids in a request', () => {
   });
 });
 
+describe('two teams with one name', () => {
+  it('are refused when one is made or renamed, in any capitals, but not across organizations', async () => {
+    const make = (name: string) => all.admin.client.call('post', url(), { name });
+    const taken = await make(' platform ');
+    expect(refusal(taken)).toEqual([409, 'NAME_TAKEN']);
+    expect(Object.keys(taken.body.error.fields)).toEqual(['name']);
+    expect((await make('Plat_orm')).status, 'no wildcards').toBe(200);
+    expect(refusal(await rename(all.admin, { name: 'PLAT_ORM', version: 1 }))).toEqual([
+      409,
+      'NAME_TAKEN',
+    ]);
+    expect((await rename(all.admin, { name: 'PLATFORM', version: 1 })).status).toBe(200);
+    const elsewhere = await createPeople(h);
+    const theirs = `/orgs/${elsewhere.org.slug}/teams`;
+    expect((await elsewhere.admin.client.call('post', theirs, { name: 'Platform' })).status).toBe(
+      200,
+    );
+  });
+
+  it('are refused when both are made at once', async () => {
+    const answers = await Promise.all(
+      [1, 2].map(() => all.admin.client.call('post', url(), { name: 'Twins' })),
+    );
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 409]);
+  });
+});
+
 describe('renaming a team', () => {
   it('saves the name, raises the version and records both names', async () => {
     const res = await rename(all.manager);

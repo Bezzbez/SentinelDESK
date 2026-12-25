@@ -5,6 +5,8 @@ import { isIP } from 'node:net';
 import next from 'next';
 
 const port = Number(process.env.PORT ?? 3000);
+/** In production 127.0.0.1, so that visitors can only come through the proxy with HTTPS. */
+const host = process.env.HOST;
 /** How many proxies of yours stand in front of this server, such as a load balancer. */
 const proxies = Number(process.env.TRUSTED_PROXIES ?? 0);
 if (!Number.isInteger(proxies) || proxies < 0)
@@ -48,5 +50,7 @@ if (import.meta.main) {
   });
   // Next answers these itself, so the headers must be clean before it sees them.
   server.prependListener('upgrade', cleanHeaders);
-  server.listen(port, () => process.stdout.write(`Web app ready on http://localhost:${port}\n`));
+  server.listen({ port, host }, () =>
+    process.stdout.write(`Web app ready on http://localhost:${port}\n`),
+  );
 }

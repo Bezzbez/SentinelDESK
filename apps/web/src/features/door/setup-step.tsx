@@ -4,7 +4,6 @@ import { auth } from '@sentineldesk/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CopyButton } from '@/components/copy-button';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
@@ -14,7 +13,7 @@ import { useApiForm } from '@/lib/use-api-form';
 import { AppCodeField } from './app-code-field';
 import { AskForSetupLink } from './ask-for-setup-link';
 import { DoorForm } from './door-form';
-import { QrCode } from './qr-code';
+import { ScanKey } from './scan-key';
 import { StageGate } from './stage-gate';
 import { StartOver } from './start-over';
 
@@ -85,31 +84,7 @@ function AddApp({ email, onDone }: AddAppProps) {
           Authenticator, Microsoft Authenticator or 1Password.
         </p>
       </div>
-      <div className="grid gap-4">
-        <h2 className="text-xl">1. Scan this with the app</h2>
-        <QrCode
-          text={uri}
-          label="QR code for your authenticator app. The same key is written below."
-        />
-        <a
-          href={uri}
-          className="inline-flex min-h-11 items-center justify-self-start text-blue underline-offset-4 hover:underline md:hidden"
-        >
-          Open your authenticator app on this phone
-        </a>
-        <div className="grid justify-items-start gap-2">
-          <p id="setup-key" className="text-soft">
-            Can&apos;t scan it? Type this key in the app:
-          </p>
-          <code
-            aria-labelledby="setup-key"
-            className="font-sans tracking-wider wrap-anywhere select-all"
-          >
-            {secret.match(/.{1,4}/g)?.join(' ')}
-          </code>
-          <CopyButton text={secret} label="Copy the key" />
-        </div>
-      </div>
+      <ScanKey secret={secret} uri={uri} />
       <div className="grid gap-4">
         <h2 className="text-xl">2. Enter the code it shows</h2>
         <ConfirmApp onDone={onDone} />

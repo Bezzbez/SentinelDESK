@@ -45,6 +45,10 @@ export async function listTeams(db: TenantDb, organizationId: string): Promise<T
 export const countTeams = (db: TenantDb, organizationId: string) =>
   db.team.count({ where: { organizationId } });
 
+/** Read whole, because a search that ignores capitals would treat _ and % in a name as wildcards. */
+export const namesOf = (db: TenantDb, organizationId: string) =>
+  db.team.findMany({ where: { organizationId }, select: { id: true, name: true } });
+
 /** Teams decide who sees which project. See holdAccess in projects/access.ts. */
 export const lockAccess = (db: TenantDb, organizationId: string) =>
   db.$queryRaw`select id from organization where id = ${organizationId}::uuid for update`;

@@ -1,4 +1,5 @@
 import type { auth, SessionStage } from '@sentineldesk/contracts';
+import type { AccountDb } from '@sentineldesk/database';
 import { conflict, invalid } from '../../core/errors';
 import type { WithSession } from '../../core/route';
 import { endSessions } from '../../core/sessions';
@@ -9,17 +10,17 @@ import { newRecoveryCodes, redeemRecoveryCode, saveRecoveryCodes } from './recov
 import { lockPerson, replaceSession } from './replace-session';
 import { confirmAuthenticator, redeemAppCode, startAuthenticator } from './totp';
 
-const wrongCode = (message: string) => invalid(message, { code: message }, 'WRONG_CODE');
+export const wrongCode = (message: string) => invalid(message, { code: message }, 'WRONG_CODE');
 
 type Tries = Pick<WithSession<unknown>, 'limits' | 'session'>;
 /** Counted before the code is checked, so parallel guesses cannot slip past the limit. */
-async function countTry({ limits, session }: Tries) {
+export async function countTry({ limits, session }: Tries) {
   const left = await limits.use('code', session.user.id);
   const leftToday = await limits.use('codeDay', session.user.id);
   return Math.min(left, leftToday);
 }
 
-async function forgetTries({ limits, session }: Tries) {
+export async function forgetTries({ limits, session }: Tries) {
   await limits.clear('code', session.user.id);
   // Earlier wrong codes stay counted for the day: the owner signing in must not help a guesser.
   await limits.giveBack('codeDay', session.user.id);
@@ -58,6 +59,17 @@ export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
   return { recoveryCodes: recovery.codes };
 }
 
+/** From the app or from the list of recovery codes. Either one works once. */
+export function readCode(typed: string, userId: string, key: Buffer) {
+  const code = typed.toUpperCase().replace(/[\s-]/g, '');
+  const fromApp = /^\d{6}$/.test(code);
+  return {
+    fromApp,
+    redeem: (tx: AccountDb) =>
+      fromApp ? redeemAppCode(tx, key, userId, code) : redeemRecoveryCode(tx, userId, code),
+  };
+}
+
 export async function verifyCode(ctx: WithSession<typeof auth.verifyCode>) {
   const { db, config, session, security, mail } = ctx;
   if (session.stage !== 'code')
@@ -68,14 +80,10 @@ export async function verifyCode(ctx: WithSession<typeof auth.verifyCode>) {
   const userId = session.user.id;
   const left = await countTry(ctx);
 
-  const code = ctx.body.code.toUpperCase().replace(/[\s-]/g, '');
-  const fromApp = /^\d{6}$/.test(code);
+  const { fromApp, redeem } = readCode(ctx.body.code, userId, config.SECRET_KEY);
   const token = await db.accountsTransaction(async (tx) => {
     await lockPerson(tx, userId);
-    const accepted = fromApp
-      ? await redeemAppCode(tx, config.SECRET_KEY, userId, code)
-      : await redeemRecoveryCode(tx, userId, code);
-    return accepted ? replaceSession(tx, session, 'full', ctx.userAgent) : null;
+    return (await redeem(tx)) ? replaceSession(tx, session, 'full', ctx.userAgent) : null;
   });
   if (!token) {
     await security('code_failed', userId);

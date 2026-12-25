@@ -60,6 +60,7 @@ enum TokenPurpose {
   password_reset
   first_app // the link that lets someone add their first authenticator app
   email_proof // kept by the browser that just used a link or an invitation
+  new_email // the link that moves an account to another address
 
   @@map("token_purpose")
 }
@@ -105,6 +106,7 @@ model OneTimeToken {
   id        String       @id @default(uuid(7)) @db.Uuid
   tokenHash Bytes        @unique @map("token_hash")
   purpose   TokenPurpose
+  newEmail  String?      @map("new_email") // only for purpose new_email
   userId    String       @map("user_id") @db.Uuid
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   expiresAt DateTime     @map("expires_at") @db.Timestamptz(3)
@@ -120,6 +122,8 @@ model TotpCredential {
   secret       Bytes // AES-256-GCM
   confirmedAt  DateTime? @map("confirmed_at") @db.Timestamptz(3)
   lastUsedStep BigInt    @default(0) @map("last_used_step")
+  nextSecret   Bytes?    @map("next_secret") // another app that is being added in place of this one
+  nextUntil    DateTime? @map("next_until") @db.Timestamptz(3)
   user         User      @relation(fields: [userId], references: [id])
 
   @@map("totp_credential")

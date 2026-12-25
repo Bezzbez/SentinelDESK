@@ -21,6 +21,8 @@ const rules = {
   /** The link that lets someone add their first authenticator app. */
   setupLinkAccountIp: { points: 3, duration: hour },
   setupLinkAccount: { points: 10, duration: hour },
+  /** Links to addresses that somebody typed: this must not become a way to send mail to strangers. */
+  newEmail: { points: 5, duration: hour },
   tokenIp: { points: 30, duration: 15 * minute },
   inviteOrganization: { points: 50, duration: 24 * hour },
   /** Faults that browsers report by themselves. */

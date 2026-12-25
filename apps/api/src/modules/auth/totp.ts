@@ -87,3 +87,45 @@ export async function redeemAppCode(
   });
   return count === 1;
 }
+
+/** How long someone has to scan the new code and type what the app shows. */
+const changeTime = 10 * 60_000;
+
+/** Prepares another app next to the one in use, which goes on working. */
+export async function startNextAuthenticator(
+  db: AccountDb,
+  key: Buffer,
+  user: { id: string; email: string },
+) {
+  const secret = new Secret({ size: 20 }).base32;
+  await db.totpCredential.update({
+    where: { userId: user.id, confirmedAt: { not: null } },
+    data: { nextSecret: seal(key, secret, user.id), nextUntil: new Date(Date.now() + changeTime) },
+  });
+  return { secret, uri: authenticator(secret, user.email).toString() };
+}
+
+/** Puts the prepared app in the place of the old one. False means the code is wrong. */
+export async function confirmNextAuthenticator(
+  db: AccountDb,
+  key: Buffer,
+  userId: string,
+  code: string,
+): Promise<boolean> {
+  const found = await db.totpCredential.findUnique({ where: { userId } });
+  if (!found?.nextSecret || !found.nextUntil || found.nextUntil <= new Date())
+    throw conflict('START_AGAIN', 'This took too long. Start again with your password.');
+  const step = stepOf(unseal(key, found.nextSecret, userId), code);
+  if (step === null) return false;
+  const { count } = await db.totpCredential.updateMany({
+    where: { userId, nextSecret: found.nextSecret },
+    data: {
+      secret: found.nextSecret,
+      confirmedAt: new Date(),
+      lastUsedStep: step,
+      nextSecret: null,
+      nextUntil: null,
+    },
+  });
+  return count === 1;
+}

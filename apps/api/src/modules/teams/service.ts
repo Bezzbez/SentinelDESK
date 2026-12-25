@@ -1,5 +1,5 @@
 import type { BodyOf, Team, teams } from '@sentineldesk/contracts';
-import { conflict, notAllowed, notFound, stale } from '../../core/errors';
+import { AppError, conflict, notAllowed, notFound, stale } from '../../core/errors';
 import { can } from '../../core/permissions';
 import { type Context, currentCaller } from '../projects/access';
 import { type Changes, difference, findPeople, replaced, shownTo, toPerson } from './people';
@@ -25,6 +25,19 @@ export async function listTeams(c: Context): Promise<{ teams: Team[] }> {
 /** Enough for any real organization, and few enough to send as one list. */
 const most = { teams: 200, people: 200 };
 
+/**
+ * People pick a team by its name to give it access, so two must not look the same. Everyone sees
+ * the teams, so the refusal tells nothing new. Call after lockAccess.
+ */
+async function refuseSameName(c: Context, name: string, except?: string) {
+  const plain = (text: string) => text.normalize('NFKC').toLocaleLowerCase('en');
+  const names = await repo.namesOf(c.tenant, c.organization.id);
+  if (names.some((team) => team.id !== except && plain(team.name) === plain(name))) {
+    const message = 'There is already a team with this name. Choose another one.';
+    throw new AppError(409, 'NAME_TAKEN', message, { name: message });
+  }
+}
+
 export async function createTeam(
   c: Context,
   { name, memberIds }: BodyOf<typeof teams.create>,
@@ -37,6 +50,7 @@ export async function createTeam(
       'TOO_MANY_TEAMS',
       `An organization can have ${most.teams} teams. Delete one that nobody needs first.`,
     );
+  await refuseSameName(c, name);
   const people = await findPeople(c, 'memberIds', memberIds);
 
   const { id } = await repo.createTeam(c.tenant, c.organization.id, name);
@@ -74,6 +88,7 @@ export async function renameTeam(
   const team = await openTeam(c, id);
   if (team.version !== version) throw stale();
   if (team.name === name) return present(team);
+  await refuseSameName(c, name, id);
 
   const after = await repo.updateTeam(c.tenant, c.organization.id, id, { name });
   await auditTeam(c, 'team.renamed', id, { name: { from: team.name, to: name } });

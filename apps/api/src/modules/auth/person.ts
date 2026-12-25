@@ -89,3 +89,39 @@ export const resetMail = (to: string, link: string): Mail => ({
     '',
   ].join('\n'),
 });
+
+export const newEmailMail = (to: string, link: string): Mail => ({
+  to,
+  subject: 'Confirm your new email for SentinelDesk',
+  text: [
+    'Someone wants to use this address for their SentinelDesk account. If it was you, open this link in the browser where you are signed in:',
+    '',
+    link,
+    '',
+    'It works once and for 10 minutes. If it was not you, ignore this email. Nothing changes.',
+    '',
+  ].join('\n'),
+});
+
+/** To the old address, which cannot reset the password any more. */
+export const emailChangedMail = (to: string): Mail => ({
+  to,
+  subject: 'Your SentinelDesk account has a new email address',
+  text: [
+    'Your account was just moved to another email address, and your other devices were signed out. This address no longer belongs to it.',
+    '',
+    'If it was not you, tell an admin of your organization at once.',
+    '',
+  ].join('\n'),
+});
+
+export const factorChangedMail = (to: string, webOrigin: string): Mail => ({
+  to,
+  subject: 'Your SentinelDesk account has a new authenticator app',
+  text: [
+    'Another authenticator app was just added in place of the one before, and your other devices were signed out. Your old recovery codes no longer work.',
+    '',
+    `If it was not you, tell an admin of your organization at once and choose a new password: ${webOrigin}/reset`,
+    '',
+  ].join('\n'),
+});

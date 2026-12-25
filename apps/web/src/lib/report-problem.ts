@@ -2,7 +2,7 @@ import { problems } from '@sentineldesk/contracts';
 import { call } from './api';
 
 const known = new Set(
-  'o account platform projects tasks findings map assessments report systems people teams audit settings notifications sign-in code setup confirm invitation reset forgot-password'.split(
+  'o account platform projects tasks findings map assessments report systems people teams audit settings notifications sign-in code setup confirm new-email invitation reset forgot-password'.split(
     ' ',
   ),
 );

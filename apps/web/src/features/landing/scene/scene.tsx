@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PerspectiveCamera } from 'three';
 import * as T from 'three';
 import { view } from '../view';
@@ -20,25 +20,51 @@ export interface SceneProps {
 const frameloop = { on: 'always', paused: 'demand', off: 'never' } as const;
 
 export default function Scene({ motion, onReady, onTooSlow }: SceneProps) {
+  const [prepared, setPrepared] = useState(false);
   return (
     <Canvas
       flat
       dpr={[1, 1.5]}
-      frameloop={frameloop[motion]}
+      // Nothing is drawn before the graphics card is ready, or the first scroll would wait for it.
+      frameloop={prepared ? frameloop[motion] : 'never'}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
       camera={{ fov: 45, near: 0.1, far: 120, position: [0, 0.5, 15.5] }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', onTooSlow, { once: true });
-        onReady();
       }}
     >
       <hemisphereLight args={[0xbcdcff, 0x10182c, 1.5]} />
       <directionalLight intensity={2.4} position={[-4, 7, 9]} />
       <pointLight color={violet} intensity={60} distance={30} position={[5, -2, 4]} />
       <Hall moving={motion === 'on'} />
+      <Prepare
+        onReady={() => {
+          setPrepared(true);
+          onReady();
+        }}
+      />
       <Pace onTooSlow={onTooSlow} />
     </Canvas>
   );
+}
+
+/** Builds the shaders in the background, while the picture is still shown. */
+function Prepare({ onReady }: { onReady: () => void }) {
+  const { gl, scene, camera } = useThree();
+  const ready = useRef(onReady);
+  useEffect(() => {
+    ready.current = onReady;
+  });
+  useEffect(() => {
+    let left = false;
+    void gl.compileAsync(scene, camera).then(() => {
+      if (!left) ready.current();
+    });
+    return () => {
+      left = true;
+    };
+  }, [gl, scene, camera]);
+  return null;
 }
 
 function Hall({ moving }: { moving: boolean }) {
