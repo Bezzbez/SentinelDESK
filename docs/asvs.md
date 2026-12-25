@@ -27,7 +27,7 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 | V13.2.5 | Partly | The app itself connects only to the addresses in its settings. The firewall of the server must enforce it, which depends on the hosting (`deployment.md`) |
 | V13.3.1 | Not passed | Secrets are in a file on the server. A vault depends on the hosting |
 | V14.3.1 | Partly | Signing out clears the data in every tab. When a session ends while someone is typing, the page stays behind a dialog so that the text is not lost (D71) |
-| V15.2.1 | Partly | `pnpm audit` found no known hole on 25 December 2026. The system files inside the images were not scanned |
+| V15.2.1 | Partly | Scanned on 25 December 2026 with `pnpm audit` and Grype: the packages, the API, web and migration images and PostgreSQL have no known hole, after the repairs that `deploy/Dockerfile` adds. Caddy 2.11.9 itself has 19 entries, none critical, that only a newer Caddy repairs. The ones we read about need a harmful server behind it or parts we do not use |
 | V16.2.2 | Not checked | All times are in UTC. Whether the clock is synchronized depends on the server (`deployment.md`) |
 | V16.4.2 | Partly | Audit and security events are sealed, and the API cannot change them. The output of the containers is an ordinary file on the server |
 | V16.4.3 | Not passed | Logs stay on the server until a logging driver sends them away, which depends on the hosting |
@@ -285,7 +285,7 @@ Not applicable, no TLS between internal services: V12.3.4.
 | V15.1.1 | 1 | Passed | `security-records.md`, "Updates" and "Work that takes long" |
 | V15.1.2 | 2 | Passed | Seen in the server setup on 25 December 2026: `pnpm sbom` lists 649 packages, all from the npm registry with a hash in `pnpm-lock.yaml` |
 | V15.1.3 | 2 | Passed | `security-records.md`, "Updates" and "Work that takes long" |
-| V15.2.1 | 1 | Partly | `pnpm audit` found no known hole on 25 December 2026. The system files inside the images were not scanned |
+| V15.2.1 | 1 | Partly | Scanned on 25 December 2026 with `pnpm audit` and Grype: the packages, the API, web and migration images and PostgreSQL have no known hole, after the repairs that `deploy/Dockerfile` adds. Caddy 2.11.9 itself has 19 entries, none critical, that only a newer Caddy repairs. The ones we read about need a harmful server behind it or parts we do not use |
 | V15.2.2 | 2 | Passed | Test: `review.test.ts`, "one person cannot keep everyone else waiting" |
 | V15.2.3 | 2 | Passed | Seen in the server setup on 25 December 2026: the three images have no tests, sample data or package manager |
 | V15.3.1 | 1 | Passed | Read: every answer passes a strict contract; an extra field is an error (`core/app.ts`) |

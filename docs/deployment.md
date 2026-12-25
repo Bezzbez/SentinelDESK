@@ -56,9 +56,11 @@ A backup from before `SECRET_KEY` was changed also needs `--key` and the name of
 ```sh
 sh deploy/backup.sh /srv/backups
 git pull
-cd deploy && docker compose build && docker compose up -d --wait
+cd deploy && docker compose build --no-cache && docker compose up -d --wait
 ```
 Migrations run before the new API starts. There is no way back for a migration except the backup.
+
+Do it once a month, also without a new version: `--no-cache` fetches the newest repairs of the system inside the images. The base images are fixed by their digests in `deploy/Dockerfile`; put in newer ones when they exist. Then look for known holes with a scanner such as Grype. Caddy itself is a finished program: only a newer image repairs it (`asvs.md`, V15.2.1).
 
 ## Change the key
 Once a year, and at once after a leak (`security-records.md`, "Keys"). People stay signed in. For about a minute, from step 3 to step 4, changes fail with an error and reading works.

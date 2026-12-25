@@ -1,4 +1,4 @@
-# Three images from one file: --target api, web or migrate. Build from the top folder.
+# Five images from one file: --target api, web, migrate, proxy or db. Build from the top folder.
 # The base image is fixed by its digest. To update the system in it, put in a newer digest.
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /app
@@ -31,7 +31,9 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm pnpm install --store-dir /pnpm/store
 
 # Only Node and the app: no package manager that could fetch something else.
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS run
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+# Repairs of the system that are newer than the base image. Docker keeps this step until it is told
+# to build without its cache: docs/deployment.md, "Update".
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 USER node
@@ -59,3 +61,10 @@ COPY packages/database/prisma.config.ts packages/database/
 COPY packages/database/prisma packages/database/prisma
 WORKDIR /app/packages/database
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+
+# The two finished images, with the same repairs. Caddy needs no curl.
+FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS proxy
+RUN apk upgrade --no-cache && apk del --no-cache curl
+
+FROM postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 AS db
+RUN apk upgrade --no-cache
