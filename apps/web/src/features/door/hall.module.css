@@ -1,0 +1,206 @@
+/*
+ * The crystal hall behind the sign-in pages. The picture is 1344 by 756, and every position below
+ * is in those numbers. The phone picture is its right part, from 591 on.
+ * Without animation each moving part is invisible, which leaves the still picture.
+ */
+.hall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  container-type: size;
+  animation: appear 0.9s ease-out backwards;
+}
+
+/* Keeps the text readable. It lies above everything that moves. */
+.hall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(8 13 24 / 0.35), var(--color-bg) 21rem);
+}
+
+.picture {
+  --crop: max(100cqw, 23rem);
+  position: absolute;
+  top: 0;
+  right: calc(50cqw - var(--crop) / 2);
+  width: calc(var(--crop) * 1344 / 753);
+  aspect-ratio: 16 / 9;
+  transform-origin: 71.7% 50%;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  background: url('/brand/crystal-hall-phone.webp') right / auto 100% no-repeat;
+}
+
+@media (width > 760px) {
+  .hall::after {
+    background: linear-gradient(
+      90deg,
+      var(--color-bg) 18rem,
+      rgb(8 13 24 / 0.82) 32rem,
+      transparent 56rem
+    );
+  }
+  .picture {
+    top: 50%;
+    right: auto;
+    left: 72%;
+    width: max(100cqw, 100cqh * 16 / 9);
+    translate: -72% -50%;
+  }
+  .image {
+    background: url('/brand/crystal-hall.webp') center / 100% 100% no-repeat;
+  }
+}
+
+/* The core at 964, 385. */
+.core {
+  position: absolute;
+  top: 50.9%;
+  left: 71.7%;
+  width: 30%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(214 240 255 / 0.55),
+    rgb(56 189 248 / 0.22) 38%,
+    transparent
+  );
+  opacity: 0;
+  animation: breathe 6s ease-in-out infinite;
+}
+
+/*
+ * A soft window that moves across a brighter copy of the picture. The copy moves back by the same
+ * distance, so only the light travels. Both are transforms, which cost next to nothing.
+ */
+.sheen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 3);
+  overflow: hidden;
+  mask: radial-gradient(closest-side, #000, transparent);
+  opacity: 0;
+  animation: sheen 9s 1.2s linear infinite;
+}
+.sheen > .image {
+  inset: 0 auto 0 0;
+  width: 300%;
+  filter: brightness(1.8) saturate(1.15);
+  animation: sheen-back 9s 1.2s linear infinite;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+/* Every path counts as 100 long, so a pulse of 7 passes once in each round. */
+.pulse {
+  stroke-dasharray: 7 193;
+  stroke-dashoffset: 8;
+  opacity: 0;
+  animation: run 7s linear infinite;
+}
+.pulse > path:first-child {
+  stroke-width: 9;
+  stroke-opacity: 0.35;
+}
+.pulse > path:last-child {
+  stroke: #f2faff;
+  stroke-width: 2.5;
+}
+.star {
+  fill: #dcd0ff;
+  opacity: 0;
+  animation: twinkle 5s ease-in-out infinite;
+}
+.pulse:nth-of-type(2),
+.star:nth-of-type(2n) {
+  animation-delay: 1.6s;
+}
+.pulse:nth-of-type(3),
+.star:nth-of-type(3n) {
+  animation-delay: 3.1s;
+}
+.pulse:nth-of-type(4),
+.star:nth-of-type(5n) {
+  animation-delay: 4.4s;
+}
+
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.05;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translateX(120%);
+    opacity: 1;
+  }
+  45% {
+    transform: translateX(300%);
+    opacity: 1;
+  }
+  45.1%,
+  to {
+    transform: translateX(300%);
+    opacity: 0;
+  }
+}
+@keyframes sheen-back {
+  from {
+    transform: translateX(-40%);
+  }
+  45%,
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes run {
+  from {
+    stroke-dashoffset: 8;
+    opacity: 1;
+  }
+  60% {
+    stroke-dashoffset: -101;
+    opacity: 1;
+  }
+  60.1%,
+  to {
+    stroke-dashoffset: -101;
+    opacity: 0;
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.9;
+  }
+}

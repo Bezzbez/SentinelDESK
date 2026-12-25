@@ -27,6 +27,8 @@
 
   /* The sidebar becomes a bottom bar at 860 px and below. */
   --breakpoint-md: 861px;
+  /* Tables become labelled rows below this. */
+  --breakpoint-wide: 761px;
 }
 
 @layer base {
@@ -76,21 +78,6 @@
         rgb(167 139 250 / 0.7)
       )
       border-box;
-}
-
-/* Sign-in pages: the crystal hall. Beside the text when there is room, above it on phones. */
-@utility hall {
-  background:
-    linear-gradient(rgb(8 13 24 / 0.35), var(--color-bg) 21rem),
-    url('/brand/crystal-hall-phone.webp') 50% 0 / max(100%, 23rem) auto no-repeat,
-    var(--color-bg);
-
-  @media (width > 760px) {
-    background:
-      linear-gradient(90deg, var(--color-bg) 18rem, rgb(8 13 24 / 0.82) 32rem, transparent 56rem),
-      url('/brand/crystal-hall.webp') 72% 50% / cover no-repeat,
-      var(--color-bg);
-  }
 }
 
 @utility empty-art {

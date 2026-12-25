@@ -60,6 +60,7 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 | GSAP | Landing sequence |
 | Lenis | Landing scrolling |
 | React Bits | Two or three landing effects at most |
+| CSS | Sign-in pages: the living picture, with a pause button (D36) |
 | CSS | Work pages: arriving pages, the menu marker and hover colors, up to 200 ms |
 | Motion | Work pages, only for what CSS cannot do. Not needed so far |
 
