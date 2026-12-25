@@ -37,6 +37,7 @@ import { presentFindings } from '../links/present';
 import {
   finishTask,
   involve,
+  involveTaskOwners,
   isLower,
   reopenTask,
   requireProjectGoesOn,
@@ -279,7 +280,7 @@ async function setTask(
     taskId: to?.id ?? null,
     taskEndsOn: to?.endsOn ?? null,
   });
-  if (to) await involve(c, finding, [{ id: to.ownerId, role: 'task_owner' }]);
+  if (to) await involveTaskOwners(c, finding, to.id);
   await auditFinding(
     c,
     !finding.task ? 'finding.planned' : to ? 'finding.moved' : 'finding.unplanned',

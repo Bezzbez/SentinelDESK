@@ -121,6 +121,26 @@ export const involve = (
     skipDuplicates: true,
   });
 
+/**
+ * For a finding that gets this task: everyone who ever owned it, also those who gave it away before
+ * (R5). The task is locked, so its owner cannot change meanwhile.
+ */
+export async function involveTaskOwners(
+  c: Context,
+  finding: { id: string; cycle: number },
+  taskId: string,
+) {
+  const owners = await c.tenant.taskOwnership.findMany({
+    where: { organizationId: c.organization.id, taskId },
+    select: { membershipId: true },
+  });
+  await involve(
+    c,
+    finding,
+    owners.map(({ membershipId }) => ({ id: membershipId, role: 'task_owner' })),
+  );
+}
+
 /** For a task that gets another owner. The task is locked, so none of its findings can change. */
 export async function involveTaskOwner(c: Context, taskId: string, ownerId: string) {
   const findings = await c.tenant.finding.findMany({

@@ -194,6 +194,7 @@ model Membership {
   assessments    AssessmentParticipant[]
   findings       Finding[]
   involvements   FindingInvolvement[]
+  ownedTasks     TaskOwnership[]
   retests        Retest[]
   closures       Closure[]
   evidence       EvidenceLink[]
@@ -341,6 +342,7 @@ model Task {
   comments       Comment[]
   notifications  Notification[]
   findings       Finding[]
+  owners         TaskOwnership[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, id, endsOn]) // for the copy that findings hold
@@ -348,6 +350,19 @@ model Task {
   @@index([organizationId, ownerId, status])
   @@index([organizationId, endsOn, id])
   @@map("task")
+}
+
+/// Everyone who ever owned a task. A trigger adds them, and nothing is changed or removed (R5).
+model TaskOwnership {
+  organizationId String     @map("organization_id") @db.Uuid
+  taskId         String     @map("task_id") @db.Uuid
+  membershipId   String     @map("membership_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  task           Task       @relation(fields: [organizationId, taskId], references: [organizationId, id])
+  membership     Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id])
+
+  @@id([organizationId, taskId, membershipId])
+  @@map("task_ownership")
 }
 
 model Comment {

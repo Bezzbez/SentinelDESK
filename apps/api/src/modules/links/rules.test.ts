@@ -382,6 +382,64 @@ describe('R5: nobody retests their own fix', () => {
     await refused(lab.manager, finding, 'You owned the task');
   });
 
+  const giveTask = async (id: string, to: Person) => {
+    const { version } = await lab.inOrg((t) => t.task.findUniqueOrThrow({ where: { id } }));
+    return lab.admin.client.call('patch', `${lab.base}/tasks/${id}`, {
+      version,
+      ownerId: to.membershipId,
+    });
+  };
+  const sendToRetest = async (finding: Finding) => {
+    for (const status of ['in_progress', 'retest'])
+      expect((await lab.act(lab.owner, finding, 'status', { status })).status).toBe(200);
+  };
+
+  it('refuses everyone who gave the task away before the finding was linked to it', async () => {
+    const finding = await lab.createFinding({ task: null });
+    const task = await h.createTask(lab.org, lab.project, lab.auditor);
+    for (const next of [lab.manager, lab.member])
+      expect((await giveTask(task.id, next)).status).toBe(200);
+    expect((await lab.act(lab.admin, finding, 'task', { taskId: task.id })).status).toBe(200);
+    await sendToRetest(finding);
+    await refused(lab.auditor, finding, 'You owned the task');
+    await refused(lab.manager, finding, 'You owned the task');
+    expect((await retest(lab.tester, finding)).status).toBe(200);
+
+    // Somebody else has tested what they did, so they may test the next fix.
+    await lab.act(lab.admin, finding, 'reopen', { reason });
+    await sendToRetest(finding);
+    expect((await retest(lab.auditor, finding)).status).toBe(200);
+  });
+
+  it('refuses them too when the finding moves to that task from another one', async () => {
+    const finding = await lab.createFinding();
+    const task = await h.createTask(lab.org, lab.project, lab.manager);
+    await giveTask(task.id, lab.member);
+    const moved = await lab.act(lab.admin, finding, 'task', { taskId: task.id, reason });
+    expect(moved.status).toBe(200);
+    await sendToRetest(finding);
+    await refused(lab.manager, finding, 'You owned the task');
+  });
+
+  it('knows them when the task changes hands at the very moment of the link', async () => {
+    for (const linkFirst of [true, false]) {
+      const finding = await lab.createFinding({ task: null });
+      const task = await h.createTask(lab.org, lab.project, lab.manager);
+      const steps = [
+        () => lab.act(lab.admin, finding, 'task', { taskId: task.id }),
+        () => giveTask(task.id, lab.colleague),
+      ];
+      const answers = await lab.allAtOnce(linkFirst ? steps : steps.toReversed());
+      expect(answers.map((res) => res.status)).toEqual([200, 200]);
+      const involved = await lab.inOrg((t) =>
+        t.findingInvolvement.findMany({ where: { findingId: finding.id, role: 'task_owner' } }),
+      );
+      expect(involved.map(({ membershipId }) => membershipId).sort()).toEqual(
+        [lab.manager.membershipId, lab.colleague.membershipId].sort(),
+      );
+    }
+  });
+
   it('refuses the sender after a failed retest too', async () => {
     const finding = await lab.createFinding({ status: 'in_progress' });
     await lab.act(lab.auditor, finding, 'status', { status: 'retest' });
