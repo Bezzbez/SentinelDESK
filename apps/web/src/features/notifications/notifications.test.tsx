@@ -71,6 +71,22 @@ test('a reminder never calls a task late that is not late now', () => {
   expect(words('comment')).toBe('Someone commented');
 });
 
+test('a reminder about a finding speaks about it as it is now', () => {
+  const words = (
+    kind: 'finding_due_soon' | 'finding_overdue',
+    more: Parameters<typeof listedFinding>[1],
+    today: string | undefined = '2026-12-18',
+  ) => notificationWords({ kind, actor: null, task: null, finding: listedFinding(6, more) }, today);
+  expect(words('finding_due_soon', { dueOn: '2026-12-21' })).toBe('Due soon');
+  expect(words('finding_due_soon', { dueOn: '2026-12-17', overdue: true })).toBe('Overdue');
+  expect(words('finding_due_soon', { dueOn: '2026-12-22' })).toBe('Reminder: no longer due soon');
+  expect(words('finding_overdue', { dueOn: '2026-12-17', overdue: true })).toBe('Overdue');
+  expect(words('finding_overdue', { status: 'closed' })).toBe(
+    'Reminder: this finding is closed now',
+  );
+  expect(words('finding_overdue', { dueOn: '2027-01-20' })).toBe('Reminder: no longer overdue');
+});
+
 test('a finding is told by its number, and a retest that is over is not asked for', async () => {
   const about = (kind: Notification['kind'], more: Parameters<typeof listedFinding>[1] = {}) =>
     notification(1, { kind, task: null, finding: listedFinding(6, more) });

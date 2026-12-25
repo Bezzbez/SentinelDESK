@@ -141,7 +141,8 @@ function Nothing({ show }: { show: 'all' | 'unread' }) {
   return (
     <Empty title="No notifications">
       You are told here when someone gives you a task or a finding, when a task of yours gets a
-      comment, ends soon or is late, and when a fix needs a retest. Most are removed after 90 days.
+      comment, when something of yours is due soon or late, and when a fix needs a retest. Most are
+      removed after 90 days.
     </Empty>
   );
 }
@@ -156,6 +157,8 @@ const icons: Record<NotificationKind, LucideIcon> = {
   retest_failed: ShieldX,
   finding_closed: ShieldCheck,
   finding_reopened: ShieldAlert,
+  finding_due_soon: Clock,
+  finding_overdue: Clock,
 };
 
 function NotificationRow({ notification }: { notification: Notification }) {

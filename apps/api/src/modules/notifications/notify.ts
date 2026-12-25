@@ -9,7 +9,7 @@ import { create, hasUnread } from './repository';
 export async function notify(
   c: Context,
   recipientId: string,
-  kind: Exclude<NotificationKind, 'due_soon' | 'late'>,
+  kind: Exclude<NotificationKind, 'due_soon' | 'late' | 'finding_due_soon' | 'finding_overdue'>,
   about: { taskId: string } | { findingId: string },
 ): Promise<void> {
   if (recipientId === c.membership.id) return;

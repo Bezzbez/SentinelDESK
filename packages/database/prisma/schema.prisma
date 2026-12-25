@@ -379,6 +379,8 @@ enum NotificationKind {
   retest_failed
   finding_closed
   finding_reopened
+  finding_due_soon
+  finding_overdue
 
   @@map("notification_kind")
 }
@@ -392,7 +394,7 @@ model Notification {
   taskId         String?          @map("task_id") @db.Uuid
   findingId      String?          @map("finding_id") @db.Uuid
   actorId        String?          @map("actor_id") @db.Uuid // empty for reminders
-  endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end date they are about
+  endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end or due date they are about
   readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   recipient      Membership       @relation("recipient", fields: [organizationId, recipientId], references: [organizationId, id])
@@ -400,9 +402,10 @@ model Notification {
   task           Task?            @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
   finding        Finding?         @relation(fields: [organizationId, findingId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
 
-  // One reminder of each kind for each person, task and end date, however often the job runs.
-  // Rows without an end date never count as equal.
+  // One reminder of each kind for each person, date, and task or finding, however often the job
+  // runs. Rows without a date never count as equal.
   @@unique([organizationId, taskId, recipientId, kind, endsOn], map: "notification_once")
+  @@unique([organizationId, findingId, recipientId, kind, endsOn], map: "notification_finding_once")
   @@index([organizationId, recipientId, createdAt, id])
   @@map("notification")
 }
