@@ -23,7 +23,7 @@ test('people see what needs them, are told about it, and find out who did what',
 
   // Where everyone starts, before there is any work.
   await expect(jun.getByRole('heading', { level: 1, name: 'Needs attention today' })).toBeVisible();
-  await expect(jun.getByText('Nothing is late')).toBeVisible();
+  await expect(jun.getByText('Nothing needs attention')).toBeVisible();
 
   await tomas.goto(`${home}/projects`);
   await tomas.getByRole('button', { name: 'New project' }).first().click();
@@ -47,9 +47,9 @@ test('people see what needs them, are told about it, and find out who did what',
 
   // The owner, on a phone: what is late comes first, and the bell says what is new.
   await jun.goto(home);
-  await expect(jun.getByRole('list', { name: 'Late tasks' }).getByRole('link')).toHaveText([
-    'Revoke old sessions',
-  ]);
+  await expect(
+    jun.getByRole('list', { name: 'Needs attention today' }).getByRole('link'),
+  ).toHaveText(['Revoke old sessions']);
   await expect(jun.getByRole('list', { name: 'Your next tasks' }).getByRole('link')).toHaveText([
     'Write the release notes',
     'Plan the next version',
@@ -186,7 +186,7 @@ test('people see what needs them, are told about it, and find out who did what',
   await expect(trail(jun)).toContainText('Deleted, or not open to you');
   await expect(jun.locator('main')).not.toContainText(/Revoke old sessions|Customer portal/);
   await jun.goto(home);
-  await expect(jun.getByText('Nothing is late')).toBeVisible();
+  await expect(jun.getByText('Nothing needs attention')).toBeVisible();
 
   expect(problems).toEqual([]);
 });

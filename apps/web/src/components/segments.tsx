@@ -9,7 +9,10 @@ interface Props<Value extends string> {
 /** Switches between a few versions of a page. They are links, so each one has its own address. */
 export function Segments<Value extends string>({ label, items, current }: Props<Value>) {
   return (
-    <nav aria-label={label} className="flex w-fit max-w-full rounded-lg border border-field bg-bg">
+    <nav
+      aria-label={label}
+      className="flex w-fit max-w-full flex-wrap rounded-lg border border-field bg-bg"
+    >
       {items.map(({ value, name, href }) => (
         <Link
           key={value}

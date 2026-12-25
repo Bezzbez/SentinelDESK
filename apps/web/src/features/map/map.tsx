@@ -177,7 +177,7 @@ function Drawing({ findings, chosen, onChoose }: Chosen & { onChoose: (id?: stri
   // Someone who came for one finding should not have to look for it.
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    frame.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+    frame.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }, []);
 
   return (
@@ -306,6 +306,10 @@ function faceOf(node: MapNode): { name: string; Icon: LucideIcon; color: string;
 /** The same content in reading order: every project with its tasks, and their findings. */
 function Outline({ findings, wanted }: { findings: Finding[]; wanted?: number }) {
   const { slug: org } = useOrganization();
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  }, []);
   const projects = Map.groupBy(
     mapOf(findings)
       .nodes.filter(({ column }) => column === 2)
@@ -313,7 +317,7 @@ function Outline({ findings, wanted }: { findings: Finding[]; wanted?: number })
     ({ task, planned }) => task?.project.slug ?? (planned ? '?' : ''),
   );
   return (
-    <ul className="grid grid-cols-1 gap-5">
+    <ul ref={list} className="grid grid-cols-1 gap-5">
       {[...projects].map(([slug, inProject]) => {
         const project = inProject[0]!.task?.project;
         const tasks = Map.groupBy(inProject, ({ task }) => task?.id);

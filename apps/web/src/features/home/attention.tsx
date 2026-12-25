@@ -19,7 +19,7 @@ import { Due } from '../findings/finding-parts';
 import { useOrganization } from '../shell/organization';
 
 const why: Record<Attention['why'], { says: string; Icon: LucideIcon }> = {
-  critical: { says: 'Critical and still open', Icon: ShieldAlert },
+  critical: { says: 'Still open', Icon: ShieldAlert },
   late: { says: 'Late task', Icon: Clock },
   unplanned: { says: 'Nobody has planned the fix', Icon: CircleDashed },
   retest: { says: 'Waits for a retest', Icon: ScanSearch },

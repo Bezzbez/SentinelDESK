@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { expect, type Browser, type Page, type TestInfo } from '@playwright/test';
 
 export const password = 'copper lantern over quiet water';
@@ -49,11 +51,25 @@ export async function linkFor(email: string): Promise<string> {
   throw new Error(`No link arrived for ${email}`);
 }
 
+const onTestDatabase = (url: string) =>
+  Object.assign(new URL(url), { pathname: '/sentineldesk_e2e' }).toString();
+
+/**
+ * All people of all tests share one network address, and together they open more invitations than
+ * one address may. So each test starts its own count. The limit itself stays on.
+ */
+async function forgetOpenedLinks() {
+  if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env');
+  const { Client } = createRequire(resolve('apps/api/package.json'))('pg') as typeof import('pg');
+  const db = new Client({ connectionString: onTestDatabase(process.env.DATABASE_URL!) });
+  await db.connect();
+  await db.query("delete from rate_limit where key like 'tokenIp:%'");
+  await db.end();
+}
+
 /** Runs the real command against the browser tests' database. */
 export function createPlatformAdmin(name: string, email: string): string {
   if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env');
-  const onTestDatabase = (url: string) =>
-    Object.assign(new URL(url), { pathname: '/sentineldesk_e2e' }).toString();
   const output = execFileSync(
     process.execPath,
     ['--import', 'tsx', 'src/cli/create-admin.ts', name, email],
@@ -133,6 +149,7 @@ export function createPeople(browser: Browser, organization: string) {
 
   /** A platform admin who has set everything up and created the organization. */
   const createOrganization = async (platformAdmin: string, slug: string, firstAdmin: string) => {
+    await forgetOpenedLinks();
     const page = await open(createPlatformAdmin('Pat Platform', platformAdmin));
     await page.getByLabel('New password').fill(password);
     await page.getByRole('button', { name: 'Save the new password' }).click();

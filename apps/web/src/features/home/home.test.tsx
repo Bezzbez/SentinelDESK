@@ -120,7 +120,7 @@ test('the first alert shows everything it belongs to, and dates that do not fit 
     ),
   );
   const list = within(await screen.findByRole('list', { name: 'Needs attention today' }));
-  list.getByText('Critical and still open');
+  list.getByText('Still open');
   const chain = within(list.getByRole('list', { name: 'Where it belongs' }));
   expect(chain.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
     '/o/halden/projects/portal',

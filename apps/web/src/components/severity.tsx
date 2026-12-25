@@ -31,7 +31,7 @@ export function SeverityName({ severity, className }: { severity: Severity; clas
 export function SeverityMark({ severity, children }: { severity: Severity; children: ReactNode }) {
   return (
     <span className="inline-flex items-baseline gap-2 font-medium text-ink">
-      <span className={severityStyle[severity]}>
+      <span className={cn('translate-y-0.5', severityStyle[severity])}>
         <Mark />
       </span>
       <span>
