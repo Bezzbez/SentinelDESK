@@ -25,6 +25,8 @@ export interface Deps {
 export interface CurrentSession {
   id: string;
   stage: SessionStage;
+  /** At the setup step: this browser showed that it can read the account's email. */
+  emailProven: boolean;
   user: { id: string; name: string; email: string; isPlatformAdmin: boolean };
 }
 
@@ -54,6 +56,10 @@ export interface Base<E> extends Deps {
   warn: (task: () => Promise<void>) => void;
   setSession: (token: string) => void;
   clearSession: () => void;
+  /** What this browser holds from a link it used just before signing in. */
+  emailProof: string | null;
+  setEmailProof: (token: string) => void;
+  clearEmailProof: () => void;
 }
 export interface WithSession<E> extends Base<E> {
   session: CurrentSession;

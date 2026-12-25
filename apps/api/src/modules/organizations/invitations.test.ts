@@ -291,6 +291,21 @@ describe('accepting without an account', () => {
     });
   });
 
+  it('lets the same browser add an authenticator app without another email', async () => {
+    const token = await inviteWithToken();
+    const [client, elsewhere] = [h.newClient(), h.newClient()];
+    await accept({ token, ...good }, client);
+    const signIn = { email, password: good.password };
+    const start = async (browser: typeof client) => {
+      await browser.call('post', '/auth/sign-in', signIn);
+      return (await browser.call('post', '/auth/setup')).status;
+    };
+    expect(await start(elsewhere)).toBe(403);
+    expect(await start(client)).toBe(200);
+    // Once: signing in again is no longer "just now".
+    expect(await start(client)).toBe(403);
+  });
+
   it('asks for the missing fields', async () => {
     const token = await inviteWithToken();
     const res = await accept({ token });

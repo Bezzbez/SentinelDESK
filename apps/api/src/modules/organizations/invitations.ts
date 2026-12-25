@@ -3,6 +3,7 @@ import type { TenantDb } from '@sentineldesk/database';
 import { hashToken, newToken } from '../../core/crypto';
 import { AppError, conflict, invalid, notFound } from '../../core/errors';
 import type { AuditEntry, Base, CurrentSession } from '../../core/route';
+import { issueProof } from '../auth/email-proof';
 import { assertGoodPassword, hashPassword } from '../auth/passwords';
 import * as repo from './repository';
 import type { InvitationRow } from './repository';
@@ -214,7 +215,7 @@ export async function acceptInvitation(
   if (existing?.isPlatformAdmin && !invitation.invitedById) throw platformStaysOut();
   const fresh = existing ? null : await prepareAccount(body, invitation.email, organization.name);
 
-  return c.db.forOrganization(organization.id, async (tenant) => {
+  const { slug, proof } = await c.db.forOrganization(organization.id, async (tenant) => {
     // Read again under the lock: a parallel accept, a revoke or a suspension may have won.
     const current = await repo.lockOrganization(tenant, organization.id);
     const still = await repo.findInvitation(tenant, organization.id, invitation.id);
@@ -223,8 +224,11 @@ export async function acceptInvitation(
     const user = existing ?? (fresh && (await repo.createAccount(tenant, fresh)));
     if (!user) throw signInFirst();
     await join(tenant, still, user, c.requestId);
-    return { slug: current.slug };
+    // The invitation came by email, so they need no second link to add their authenticator app.
+    return { slug: current.slug, proof: fresh && (await issueProof(tenant, user.id)) };
   });
+  if (proof) c.setEmailProof(proof);
+  return { slug };
 }
 
 async function join(

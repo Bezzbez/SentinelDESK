@@ -4,9 +4,9 @@ import type { CurrentSession, WithSession } from '../../core/route';
 import { endSessions, sessionRules } from '../../core/sessions';
 import { assertGoodPassword, hashPassword, verifyPassword } from '../auth/passwords';
 import { guessableWords, membershipsOf, passwordChangedMail } from '../auth/person';
+import { cancelTokens } from '../auth/one-time';
 import { newRecoveryCodes, saveRecoveryCodes } from '../auth/recovery-codes';
 import { lockPerson, replaceSession } from '../auth/replace-session';
-import { cancelResetTokens } from '../auth/reset';
 
 export async function describeMe(
   db: WithSession<unknown>['db'],
@@ -71,7 +71,7 @@ export async function changePassword(ctx: WithSession<typeof me.changePassword>)
     });
     if (!count)
       throw conflict('CHANGED_MEANWHILE', 'Your password was changed meanwhile. Sign in again.');
-    await cancelResetTokens(tx, user.id);
+    await cancelTokens(tx, user.id);
     await endSessions(tx, user.id, { except: session.id });
     return replaceSession(tx, session, 'full', ctx.userAgent);
   });

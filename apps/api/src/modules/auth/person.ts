@@ -53,6 +53,19 @@ export const wrongCodesMail = (to: string, webOrigin: string): Mail => ({
   ].join('\n'),
 });
 
+export const firstAppMail = (to: string, link: string): Mail => ({
+  to,
+  subject: 'Confirm your email for SentinelDesk',
+  text: [
+    'Someone signed in with your password and wants to add an authenticator app. If it was you, open this link in the same browser:',
+    '',
+    link,
+    '',
+    'It works once and for 10 minutes. If it was not you, do not open it. Someone may know your password, so choose a new one.',
+    '',
+  ].join('\n'),
+});
+
 export const factorAddedMail = (to: string, webOrigin: string): Mail => ({
   to,
   subject: 'An authenticator app was added to your SentinelDesk account',

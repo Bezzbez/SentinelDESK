@@ -1,6 +1,7 @@
 import { Email, Name } from '@sentineldesk/contracts';
 import type { AccountDb, Database } from '@sentineldesk/database';
-import { cancelResetTokens, issueResetToken, resetLink } from '../modules/auth/reset';
+import { cancelTokens } from '../modules/auth/one-time';
+import { issueResetToken, resetLink } from '../modules/auth/reset';
 
 /**
  * Creates a platform admin without a password, or finds the existing one.
@@ -21,7 +22,7 @@ export async function createPlatformAdmin(
       );
     const id = existing?.id ?? (await addAdmin(accounts, name, email));
     // Whoever can run this command decides, so only the newest link works.
-    await cancelResetTokens(accounts, id);
+    await cancelTokens(accounts, id);
     const link = resetLink(webOrigin, await issueResetToken(accounts, id));
     return { created: !existing, link };
   });

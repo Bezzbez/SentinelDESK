@@ -9,7 +9,7 @@ afterAll(() => h.close());
 
 const setUp = async () => {
   const who = await kit.person();
-  const client = await kit.passwordStep(who);
+  const client = await kit.atSetup(who);
   const { secret, uri } = (await client.call('post', '/auth/setup')).body as {
     secret: string;
     uri: string;
@@ -76,7 +76,7 @@ describe('adding an authenticator app', () => {
   });
 
   it('needs the secret first', async () => {
-    const client = await kit.passwordStep(await kit.person());
+    const client = await kit.atSetup(await kit.person());
     expect((await client.call('post', '/auth/setup/confirm', { code: '123456' })).status).toBe(409);
   });
 
@@ -89,7 +89,7 @@ describe('adding an authenticator app', () => {
 
   it('never replaces a confirmed app, from any stage', async () => {
     const who = await kit.person();
-    const waiting = await kit.passwordStep(who);
+    const waiting = await kit.atSetup(who);
     const secret = await kit.addApp(who.user.id);
     const before = await appRow(who.user.id);
     const atCode = await kit.passwordStep({ ...who });

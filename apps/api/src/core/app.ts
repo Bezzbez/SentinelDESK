@@ -11,15 +11,16 @@ import type { Access, AuditEntry, Base, CurrentSession, Deps, Route } from './ro
 import { findSession } from './sessions';
 
 export const cookieName = '__Host-session';
-const cookie = (value: string, maxAge: number) =>
-  `${cookieName}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+const proofName = '__Host-email-proof';
+const cookie = (name: string, value: string, maxAge: number) =>
+  `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 
-const readCookie = (req: Request) =>
+const readCookie = (req: Request, name: string) =>
   req.headers.cookie
     ?.split(';')
     .map((part) => part.trim())
-    .find((part) => part.startsWith(`${cookieName}=`))
-    ?.slice(cookieName.length + 1);
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
 
 /** All of these must hold before anything can change. See docs/architecture.md, "CSRF". */
 function checkOrigin(req: Request, webOrigin: string) {
@@ -170,7 +171,7 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
   if (writes) checkOrigin(req, deps.config.WEB_ORIGIN);
 
   // 1 and 2. Session and account.
-  const token = readCookie(req);
+  const token = readCookie(req, cookieName);
   const session = token ? await findSession(db.accounts, token, endpoint) : null;
   if (session) res.locals.userId = session.user.id;
   // Until the code is entered this may be someone else, who must not use up the owner's requests.
@@ -207,8 +208,12 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
     },
     after: (task) => afterwards.push(task),
     warn: (task) => res.once('finish', () => void attempt(task)),
-    setSession: (value) => res.append('Set-Cookie', cookie(value, 24 * 60 * 60)),
-    clearSession: () => res.append('Set-Cookie', cookie('', 0)),
+    setSession: (value) => res.append('Set-Cookie', cookie(cookieName, value, 24 * 60 * 60)),
+    clearSession: () => res.append('Set-Cookie', cookie(cookieName, '', 0)),
+    emailProof: readCookie(req, proofName) || null,
+    // The database decides how long it works. This only keeps the browser tidy.
+    setEmailProof: (value) => res.append('Set-Cookie', cookie(proofName, value, 10 * 60)),
+    clearEmailProof: () => res.append('Set-Cookie', cookie(proofName, '', 0)),
   });
 
   const result =

@@ -21,6 +21,7 @@ export async function startSession(
   userId: string,
   stage: SessionStage,
   userAgent: string,
+  { emailProven = false } = {},
 ): Promise<string> {
   const token = newToken();
   const now = Date.now();
@@ -30,6 +31,7 @@ export async function startSession(
       userId,
       stage,
       userAgent: userAgent.slice(0, 300),
+      emailProvenAt: emailProven ? new Date(now) : null,
       expiresAt: new Date(now + (stage === 'full' ? sessionRules.total : sessionRules.unfinished)),
     },
   });
@@ -60,6 +62,16 @@ export async function endSessions(
   });
 }
 
+/** Marks a session at the setup step, which starts its time again. False if there is none. */
+export async function proveEmail(db: AccountDb, id: string): Promise<boolean> {
+  const now = Date.now();
+  const { count } = await db.session.updateMany({
+    where: { id, stage: 'setup', revokedAt: null },
+    data: { emailProvenAt: new Date(now), expiresAt: new Date(now + sessionRules.unfinished) },
+  });
+  return count === 1;
+}
+
 /** `background` checks the session without counting as use, so that a timer cannot keep it alive. */
 export async function findSession(
   db: AccountDb,
@@ -81,5 +93,10 @@ export async function findSession(
   if (!background && now.getTime() - found.lastUsedAt.getTime() > minutes(1))
     await db.session.update({ where: { id: found.id }, data: { lastUsedAt: now } });
   const { id, name, email, isPlatformAdmin } = found.user;
-  return { id: found.id, stage: found.stage, user: { id, name, email, isPlatformAdmin } };
+  return {
+    id: found.id,
+    stage: found.stage,
+    emailProven: found.emailProvenAt !== null,
+    user: { id, name, email, isPlatformAdmin },
+  };
 }

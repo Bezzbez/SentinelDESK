@@ -3,7 +3,7 @@ import { SignIn, type CameFrom } from '@/features/door/sign-in';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-const known: CameFrom[] = ['ended', 'signed-out', 'reset', 'joined'];
+const known: CameFrom[] = ['ended', 'signed-out', 'reset', 'joined', 'confirmed'];
 
 interface Props {
   searchParams: Promise<{ from?: string | string[] }>;
