@@ -20,7 +20,9 @@ export async function countProjects(
 export async function countPeople(db: TenantDb, organizationId: string) {
   return {
     active: await db.membership.count({ where: { organizationId, status: 'active' } }),
-    suspended: await db.membership.count({ where: { organizationId, status: 'suspended' } }),
+    suspended: await db.membership.count({
+      where: { organizationId, status: 'suspended', leftAt: null },
+    }),
     openInvitations: await db.invitation.count({
       where: { organizationId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
     }),

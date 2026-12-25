@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AccountStatus, Email, Id, Name, Role, Slug, TimeZone, Timestamp, Version } from './common';
 import { endpoint } from './endpoint';
+import { FindingNumber } from './work';
 
 const Org = z.strictObject({ org: Slug });
 const OrgRecord = z.strictObject({ org: Slug, id: Id });
@@ -35,6 +36,20 @@ export const Invitation = z.strictObject({
 });
 export type Invitation = z.infer<typeof Invitation>;
 
+/** What someone must hand over before they can leave. Names only what they can see. */
+export const Leaving = z.strictObject({
+  lastAdmin: z.boolean(),
+  /** At most 20 of each. */
+  projects: z.array(z.strictObject({ slug: Slug, name: z.string() })),
+  tasks: z.array(z.strictObject({ id: Id, title: z.string() })),
+  findings: z.array(z.strictObject({ number: FindingNumber, title: z.string() })),
+  /** How many others they can see. */
+  more: z.int(),
+  /** true: there is also work in projects they can no longer see. */
+  hidden: z.boolean(),
+});
+export type Leaving = z.infer<typeof Leaving>;
+
 export const organizations = {
   get: endpoint({ method: 'GET', path: '/orgs/:org', params: Org, response: Organization }),
   update: endpoint({
@@ -48,6 +63,14 @@ export const organizations = {
     }),
     response: Organization,
   }),
+  leaving: endpoint({
+    method: 'GET',
+    path: '/orgs/:org/leaving',
+    params: Org,
+    response: Leaving,
+  }),
+  /** The caller leaves. Only an invitation that they accept brings them back. */
+  leave: endpoint({ method: 'POST', path: '/orgs/:org/leave', params: Org }),
   members: endpoint({
     method: 'GET',
     path: '/orgs/:org/members',

@@ -102,13 +102,20 @@ async function findSomeoneElse(c: OrganizationContext, id: string): Promise<Memb
   return member;
 }
 
-async function keepAnAdmin(c: OrganizationContext, member: MemberRow) {
-  if (member.role !== 'admin' || member.status !== 'active') return;
-  if (await repo.countOtherAdmins(c.tenant, c.organization.id, member.id)) return;
-  throw conflict(
+export const needsAnAdmin = () =>
+  conflict(
     'LAST_ADMIN',
     'An organization needs at least one active admin. Make someone else an admin first.',
   );
+
+/** Certain only while the organization is locked. */
+export const isLastAdmin = async (
+  c: OrganizationContext,
+  { id, role }: Pick<MemberRow, 'id' | 'role'>,
+) => role === 'admin' && !(await repo.countOtherAdmins(c.tenant, c.organization.id, id));
+
+async function keepAnAdmin(c: OrganizationContext, member: MemberRow) {
+  if (member.status === 'active' && (await isLastAdmin(c, member))) throw needsAnAdmin();
 }
 
 const auditMember = (

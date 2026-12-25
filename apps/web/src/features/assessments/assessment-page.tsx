@@ -14,7 +14,7 @@ import { Loading } from '@/components/loading';
 import { PageMissing } from '@/components/page-missing';
 import { PageTitle } from '@/components/page-title';
 import { RowMenu } from '@/components/row-menu';
-import { Suspended } from '@/components/suspended';
+import { NotActive } from '@/components/suspended';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
@@ -162,7 +162,7 @@ function LoadedAssessment({ assessment }: { assessment: AssessmentDetails }) {
               {participants.map((person) => (
                 <li key={person.id} className="flex flex-wrap gap-x-3">
                   {person.name}
-                  {!person.active && <Suspended />}
+                  {!person.active && <NotActive />}
                 </li>
               ))}
             </ul>

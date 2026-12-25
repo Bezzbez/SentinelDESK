@@ -16,6 +16,7 @@ import { meQuery } from '@/lib/session';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '../shell/organization';
 import { organizationQuery } from '../shell/queries';
+import { LeaveSection } from './leave-section';
 import { TimeZoneSelect, zoneName } from './time-zone-select';
 
 export function Settings() {
@@ -38,6 +39,7 @@ export function Settings() {
       ) : (
         <Loading what="Loading settings" />
       )}
+      <LeaveSection />
     </div>
   );
 }

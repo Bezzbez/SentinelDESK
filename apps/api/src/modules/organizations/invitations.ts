@@ -82,12 +82,14 @@ export async function invite(
   await lockActive(c);
   await checkCallerAgain(c, 'invitation.manage');
   const member = await repo.findMemberByEmail(c.tenant, c.organization.id, wanted.email);
-  if (member?.status === 'suspended')
+  // Someone who left may be asked back. Only they can say yes.
+  const left = member?.leftAt;
+  if (member?.status === 'suspended' && !left)
     throw conflict(
       'MEMBER_SUSPENDED',
       'This person is suspended in this organization. Restore them instead of inviting them again.',
     );
-  if (member) throw conflict('ALREADY_MEMBER', 'This person is already a member.');
+  if (member && !left) throw conflict('ALREADY_MEMBER', 'This person is already a member.');
 
   await c.limits.use('inviteOrganization', c.organization.id);
   const previous = await repo.findWaitingInvitation(c.tenant, c.organization.id, wanted.email);
@@ -238,10 +240,19 @@ async function join(
   requestId: string,
 ) {
   const already = await repo.findMemberByEmail(tenant, organizationId, email);
-  if (already?.status === 'suspended') throw linkIsDead();
-  if (already) throw conflict('ALREADY_MEMBER', 'You are already a member of this organization.');
+  const back = already?.leftAt ? already : null;
+  if (already?.status === 'suspended' && !back) throw linkIsDead();
+  if (already && !back)
+    throw conflict('ALREADY_MEMBER', 'You are already a member of this organization.');
 
-  const member = await repo.createMember(tenant, { organizationId, userId: user.id, role });
+  // The same row as before, so what they did then and do now is by one person.
+  const member = back
+    ? await repo.updateMember(tenant, organizationId, back.id, {
+        role,
+        status: 'active',
+        leftAt: null,
+      })
+    : await repo.createMember(tenant, { organizationId, userId: user.id, role });
   await repo.markActivated(tenant, organizationId);
   await repo.closeInvitation(tenant, id, { acceptedAt: new Date() });
   const entry: AuditEntry = {

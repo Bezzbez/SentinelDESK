@@ -40,14 +40,15 @@ export const listMembers = (
   { withSuspended }: { withSuspended: boolean },
 ) =>
   db.membership.findMany({
-    where: { organizationId, ...(!withSuspended && { status: 'active' }) },
+    where: { organizationId, leftAt: null, ...(!withSuspended && { status: 'active' }) },
     include: person,
     orderBy: [{ user: { name: 'asc' } }, { id: 'asc' }],
   });
 
+/** Nothing for someone who left: the organization cannot change them or bring them back. */
 export const findMember = (db: TenantDb, organizationId: string, id: string) =>
   db.membership.findUnique({
-    where: { organizationId_id: { organizationId, id } },
+    where: { organizationId_id: { organizationId, id }, leftAt: null },
     include: person,
   });
 export type MemberRow = NonNullable<Awaited<ReturnType<typeof findMember>>>;
@@ -81,13 +82,46 @@ export const updateMember = (
   db: TenantDb,
   organizationId: string,
   id: string,
-  data: { role?: Role; status?: MemberRow['status'] },
+  data: { role?: Role; status?: MemberRow['status']; leftAt?: Date | null },
 ) =>
   db.membership.update({
     where: { organizationId_id: { organizationId, id } },
     data: { ...data, version: { increment: 1 } },
     include: person,
   });
+
+/**
+ * Takes away every access that was given to this person, and returns from what. Who leads a project
+ * that ended and who took part in a finished assessment stays, because that is their history.
+ */
+export async function takeOutOfEverything(
+  db: TenantDb,
+  organizationId: string,
+  membershipId: string,
+) {
+  const mine = { organizationId, membershipId };
+  const named = { select: { id: true, name: true } } as const;
+  const inTeams = await db.teamMember.findMany({ where: mine, select: { team: named } });
+  const given = { ...mine, project: { leadId: { not: membershipId } } };
+  const inProjects = await db.projectMember.findMany({ where: given, select: { project: named } });
+  const unfinished = { ...mine, assessment: { status: { not: 'completed' as const } } };
+  const inAssessments = await db.assessmentParticipant.findMany({
+    where: unfinished,
+    select: { assessment: named },
+  });
+  await db.teamMember.deleteMany({ where: mine });
+  await db.projectMember.deleteMany({ where: given });
+  await db.assessmentParticipant.deleteMany({ where: unfinished });
+  await db.notification.updateMany({
+    where: { organizationId, recipientId: membershipId, readAt: null },
+    data: { readAt: new Date() },
+  });
+  return {
+    teams: inTeams.map(({ team }) => team),
+    projects: inProjects.map(({ project }) => project),
+    assessments: inAssessments.map(({ assessment }) => assessment),
+  };
+}
 
 /** When each person last used any session. */
 export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<string, Date | null>> {

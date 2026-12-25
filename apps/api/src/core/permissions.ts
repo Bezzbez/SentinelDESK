@@ -4,6 +4,8 @@ import type { Role } from '@sentineldesk/contracts';
 const matrix = {
   'organization.read': ['admin', 'manager', 'member'],
   'organization.update': ['admin'],
+  // The last admin and people who still own work are refused later: modules/organizations.
+  'organization.leave': ['admin', 'manager', 'member'],
   'member.list': ['admin', 'manager', 'member'],
   'member.details': ['admin', 'manager'],
   'member.manage': ['admin'],

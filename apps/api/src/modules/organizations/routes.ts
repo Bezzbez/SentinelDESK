@@ -1,6 +1,7 @@
 import { auth, organizations } from '@sentineldesk/contracts';
 import { route, type Route } from '../../core/route';
 import * as invitations from './invitations';
+import { leave, readLeaving } from './leaving';
 import * as service from './service';
 
 const manageMembers = { organization: 'member.manage' } as const;
@@ -13,6 +14,9 @@ export const organizationRoutes: Route[] = [
   route(organizations.update, { organization: 'organization.update' }, (c) =>
     service.updateOrganization(c, c.body),
   ),
+
+  route(organizations.leaving, { organization: 'organization.leave' }, readLeaving),
+  route(organizations.leave, { organization: 'organization.leave' }, leave),
 
   route(organizations.members, { organization: 'member.list' }, (c) => service.listMembers(c)),
   route(organizations.changeRole, manageMembers, (c) => service.changeRole(c, c.params.id, c.body)),

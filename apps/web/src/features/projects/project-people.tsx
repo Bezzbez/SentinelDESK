@@ -1,7 +1,7 @@
 import type { ProjectDetails } from '@sentineldesk/contracts';
 import { ChevronDown } from 'lucide-react';
 import { Avatar } from '@/components/avatar';
-import { Suspended } from '@/components/suspended';
+import { NotActive } from '@/components/suspended';
 import { withFormer } from '@/lib/lists';
 import { count } from '@/lib/words';
 
@@ -41,7 +41,7 @@ export function ProjectPeople({ project }: { project: ProjectDetails }) {
               <div className="min-w-0 leading-snug">
                 <span className="font-medium wrap-anywhere">{name}</span>
                 <span className="block text-sm text-soft">
-                  {active ? reason(id) : <Suspended />}
+                  {active ? reason(id) : <NotActive />}
                 </span>
               </div>
             </li>

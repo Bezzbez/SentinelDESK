@@ -3,7 +3,7 @@ import { Archive, Ban, CircleCheck, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Flag } from '@/components/flag';
 import { Progress } from '@/components/progress';
-import { Suspended } from '@/components/suspended';
+import { NotActive } from '@/components/suspended';
 import { dayText } from '@/lib/days';
 import { count, projectStatusName } from '@/lib/words';
 
@@ -38,7 +38,7 @@ export function ProjectFacts({ project: { lead, endsOn, tasks } }: { project: Pr
         <span className="font-medium wrap-anywhere">{lead.name}</span>
         {!lead.active && (
           <span className="block">
-            <Suspended />
+            <NotActive />
           </span>
         )}
       </Fact>
