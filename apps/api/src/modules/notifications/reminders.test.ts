@@ -98,11 +98,26 @@ describe('a reminder', () => {
     await setMember(h, scene.org, scene.member, { status: 'active' });
     await scene.leave(scene.member);
     await run('2026-06-11T12:00:00Z');
+    expect(await sent()).toEqual([]);
+
+    // A suspended organization, in which everything else is as it should be.
     await scene.inOrg((t) =>
-      t.organization.update({ where: { id: scene.org.id }, data: { status: 'suspended' } }),
+      t.projectMember.create({
+        data: {
+          organizationId: scene.org.id,
+          projectId: scene.project.id,
+          membershipId: scene.member.membershipId,
+        },
+      }),
     );
+    const set = (status: 'active' | 'suspended') =>
+      scene.inOrg((t) => t.organization.update({ where: { id: scene.org.id }, data: { status } }));
+    await set('suspended');
     await run('2026-06-11T12:00:00Z');
     expect(await sent()).toEqual([]);
+    await set('active');
+    await run('2026-06-11T12:00:00Z');
+    expect(await sent()).toHaveLength(1);
   });
 
   it('reaches an owner who sees the project through a team, or as an admin', async () => {
@@ -145,9 +160,13 @@ it('removes notifications after 90 days, but never sends the present reminder ag
   );
   await run('2026-09-09T11:00:00Z');
   expect(await sent()).toHaveLength(3);
+  const present = { kind: 'late', endsOn: fromDay('2026-06-10') } as const;
+  const { id } = await scene.inOrg((t) => t.notification.findFirstOrThrow({ where: present }));
   await run('2026-09-09T13:00:00Z');
   await run('2026-09-09T13:10:00Z');
-  expect(await kinds()).toEqual(['late']);
+  // The same row, not one that was removed and sent again.
+  const left = await scene.inOrg((t) => t.notification.findMany());
+  expect(left.map((row) => row.id)).toEqual([id]);
 });
 
 it('goes on with the others when one organization fails', async () => {

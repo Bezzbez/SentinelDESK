@@ -51,6 +51,8 @@ async function fill() {
         for (const status of ['todo', 'in_review', 'done'] as const)
           await h.createTask(scene.org, project, owner, { startsIn: -20, endsIn, status });
   await h.createTask(scene.org, calm, scene.manager, { endsIn: 30 });
+  // Finished in time or not, it no longer puts the project at risk.
+  await h.createTask(scene.org, calm, scene.manager, { endsIn: -2, status: 'done' });
   await scene.inOrg((t) =>
     t.project.update({ where: { id: ended.id }, data: { status: 'completed' } }),
   );

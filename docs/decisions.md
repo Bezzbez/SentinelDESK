@@ -91,4 +91,4 @@ Milestone 1 confirms that they build together before anything is built on them.
 
 **D33. What the audit trail shows.** Managers see the events of projects they can see now, and tasks in them, but not their other actions. Members see what they did themselves. A record is named, and its changes are shown, only if the reader can open it now. Days are counted in the organization's time zone.
 
-**D34. The home page comes first.** It opens after signing in and starts with "Needs attention today". For members that is their own late tasks; for managers and admins, all late tasks they can see. Each number opens the list it counts.
+**D34. The home page comes first.** It opens after signing in and starts with "Needs attention today". For members that is their own late tasks; for managers and admins, all late tasks they can see. Each number opens the list it counts, except "at risk": the projects page marks those projects but has no filter for them.
