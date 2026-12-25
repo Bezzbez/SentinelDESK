@@ -2,7 +2,7 @@ import { auth, me, type Me } from '@sentineldesk/contracts';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { call } from './api';
-import { forgetInvitation } from './kept-invitation';
+import { forgetInvitation, noteInvitation } from './kept-invitation';
 import { forgetPlace } from './kept-place';
 import { homePath, platformPath, stagePath } from './paths';
 import { leaveTo } from './query-client';
@@ -29,15 +29,16 @@ export function homeFor({ stage, user, organizations }: Me): string | null {
 
 const channelName = 'sentineldesk.session';
 
-export function useSignOut(onLeft?: () => void) {
+/** `switching`: to the account that the invitation in this browser is for. */
+export function useSignOut({ switching = false } = {}) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => call(auth.signOut),
+    mutationFn: () => call(auth.signOut, { body: { keepInvitation: switching } }),
     onSuccess: () => {
       client.clear();
       forgetInvitation();
+      if (switching) noteInvitation();
       forgetPlace();
-      onLeft?.();
       const channel = new BroadcastChannel(channelName);
       channel.postMessage('signed-out');
       channel.close();

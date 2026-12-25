@@ -4,6 +4,7 @@ import { type ChainOf, sealEvents, sealKey } from './seal';
 
 export { Prisma } from './generated/client';
 export type * from './generated/client';
+export * from './old';
 export * from './seal';
 
 type Transaction = Prisma.TransactionClient;
@@ -141,7 +142,7 @@ export function createDatabase(url: string, { secretKey, onBrokenChain = () => {
     /** Lists, suspends and restores organizations. Sees nothing inside them. */
     forPlatform: <T>(run: (db: Pick<TenantDb, 'organization'>) => Promise<T>) =>
       transaction(['app.platform', 'on'], run),
-    /** Checks the account events and their seals. */
+    /** Checks the account events and their seals, and removes old rows that belong to people. */
     forAccountTrail: <T>(run: (db: AccountTrailDb) => Promise<T>) =>
       transaction(['app.accounts', 'on'], run),
     close: () => prisma.$disconnect(),

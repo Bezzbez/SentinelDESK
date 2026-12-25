@@ -1,22 +1,11 @@
 import type { Database, TenantDb } from '@sentineldesk/database';
 import type { Logger } from 'pino';
 import { describeError } from '../../core/app';
+import { untilDone } from '../../core/batches';
 import { todayIn } from '../../core/dates';
 import * as repo from './repository';
 
 const keepFor = 90 * 86_400_000;
-
-/** Each batch is saved on its own, so that a large amount is never lost to the time limit. */
-async function untilDone(oneBatch: () => Promise<number>, signal?: AbortSignal): Promise<number> {
-  let total = 0;
-  while (!signal?.aborted) {
-    const count = await oneBatch();
-    total += count;
-    // Fewer can also mean that another process is sending the rest. The next run looks again.
-    if (count < repo.batch) break;
-  }
-  return total;
-}
 
 /** One organization's problem never stops the rest. Returns how many rows the work was about. */
 async function forEach(
@@ -37,6 +26,7 @@ async function forEach(
     try {
       total += await untilDone(
         () => db.forOrganization(id, (t) => oneBatch(t, organization)),
+        repo.batch,
         signal,
       );
     } catch (error) {
@@ -68,8 +58,16 @@ export const removeOldNotifications = (
 /** Old ones can wait an hour: looking for them reads far more than looking for new reminders. */
 const cleanEvery = 60 * 60_000;
 
-/** Runs now and then every minute, never two at once. Returns a function that stops it. */
-export function startReminders(db: Database, log: Logger, every = 60_000) {
+/**
+ * Runs now and then every minute, never two at once. `hourly` is other work that comes with the
+ * cleaning. Returns a function that stops it.
+ */
+export function startReminders(
+  db: Database,
+  log: Logger,
+  every = 60_000,
+  hourly: (signal: AbortSignal) => Promise<unknown> = async () => {},
+) {
   const stop = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<void>;
@@ -81,6 +79,7 @@ export function startReminders(db: Database, log: Logger, every = 60_000) {
       if (sent) log.info({ sent }, 'reminders sent');
       if (now.getTime() - cleanedAt >= cleanEvery) {
         await removeOldNotifications(db, log, now, stop.signal);
+        await hourly(stop.signal);
         cleanedAt = now.getTime();
       }
     } catch (error) {

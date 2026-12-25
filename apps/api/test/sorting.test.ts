@@ -286,6 +286,24 @@ describe('people', () => {
     }
   });
 
+  it('keep their last sign-in after their sessions were removed', async () => {
+    // Migration 0015 writes it down when it removes the last old session.
+    const long = '2025-02-03T10:00:00.000Z';
+    const user = await h.db.accounts.user.create({
+      data: { name: 'Away', email: `away-${lab.org.slug}@halden.example`, lastSeenAt: long },
+    });
+    const { id } = await lab.inOrg((t) =>
+      t.membership.create({
+        data: { organizationId: lab.org.id, userId: user.id, role: 'member' },
+      }),
+    );
+    const seen = (rows: Member[]) => rows.filter(({ lastSeenAt }) => lastSeenAt);
+    const up = await walk<Member>(lab.admin, 'members', { sort: 'lastSeen' });
+    expect(up[0]).toMatchObject({ id, lastSeenAt: long });
+    const down = await walk<Member>(lab.admin, 'members', { sort: '-lastSeen' });
+    expect(seen(down).at(-1)).toMatchObject({ id, lastSeenAt: long });
+  });
+
   it('are not sorted by last sign-in for those who do not see it', async () => {
     for (const sort of ['lastSeen', '-lastSeen']) {
       const res = await lab.member.client.call('get', `${lab.base}/members?sort=${sort}`);

@@ -29,7 +29,7 @@ docker compose up -d --wait
 docker compose run --rm admin src/cli/audit-seal-old.ts   # once
 ```
 
-**Copy `SECRET_KEY` to a password manager now.** Without it a backup is of little use: nobody's authenticator app works, and the audit trail cannot be checked.
+**Copy `SECRET_KEY` to a password manager now.** Without it, and the older ones in `OLD_SECRET_KEYS`, a backup is of little use: nobody's authenticator app works, and the audit trail cannot be checked.
 
 Then create the first platform admin. The command prints a link for choosing a password:
 
@@ -50,6 +50,8 @@ sh deploy/restore.sh /srv/backups/sentineldesk-....dump
 
 To really go back, add `--replace`. The database from before is kept under another name. Everything after the backup is missing then, so tell people.
 
+A backup from before `SECRET_KEY` was changed also needs `--key` and the name of the key from that time, which must still be in `OLD_SECRET_KEYS`. `docker compose run --rm admin src/cli/keys-status.ts` lists the names. With `--replace`, run `keys-renew.ts` afterwards.
+
 ## Update
 ```sh
 sh deploy/backup.sh /srv/backups
@@ -58,10 +60,30 @@ cd deploy && docker compose build && docker compose up -d --wait
 ```
 Migrations run before the new API starts. There is no way back for a migration except the backup.
 
+## Change the key
+Once a year, and at once after a leak (`security-records.md`, "Keys"). People stay signed in. For about a minute, from step 3 to step 4, changes fail with an error and reading works.
+
+1. Make a backup, and check the trail: `docker compose run --rm admin src/cli/audit-verify.ts`. Keep its numbers.
+2. In `deploy/.env`, move the value of `SECRET_KEY` to the front of `OLD_SECRET_KEYS`, with a comma before any older ones. Put the output of `openssl rand -base64 32` into `SECRET_KEY`, and copy it to the password manager. Keep the old one there too.
+3. `docker compose run --rm admin src/cli/keys-take-over.ts` lets the audit trail go on with the new key.
+4. `docker compose up -d --wait` starts the API with it.
+5. `docker compose run --rm admin src/cli/keys-renew.ts` encrypts the authenticator secrets again. People can go on working. If it stops, run it again.
+6. `docker compose run --rm admin src/cli/keys-status.ts` says what still needs the old key.
+7. `docker compose run --rm admin src/cli/audit-verify.ts`. The numbers must not be smaller than in step 1.
+
+| What you see | What to do |
+|---|---|
+| The API does not start: "the audit trail was sealed with another key" | Step 3 is missing, or `SECRET_KEY` has a typing mistake |
+| `PROBLEM ... sealed with another key` in step 3 | A key is missing in `OLD_SECRET_KEYS`. For another than the newest: `keys-take-over.ts --from <name>` |
+| The old key is lost | `keys-take-over.ts --key-lost`. The check reports the break for ever, and everyone must add their app again |
+
+Keep the old key in `OLD_SECRET_KEYS` as long as `keys-status.ts` counts seals for it. Without it the check cannot read these events, and old security events cannot be removed.
+
 ## Look after it
 | When | What |
 |---|---|
-| Every week | `docker compose run --rm admin src/cli/audit-verify.ts`. Write down its numbers somewhere else: they only grow |
+| Every week | `docker compose run --rm admin src/cli/audit-verify.ts`. Write down its numbers somewhere else: they only grow, also when old events are removed |
+| Every year | Change the key |
 | Every month | Try a backup. Update the server and the images (`security-records.md`, "Updates") |
 | Somebody lost their app and all recovery codes | Make sure who asks, for example in a video call with their admin. Then `docker compose run --rm admin src/cli/remove-app.ts person@example.com` |
 | Something is wrong | `docker compose ps`, then `docker compose logs --since 1h api`. An error message in the app shows a request id: search for it |

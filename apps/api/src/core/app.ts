@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { fileHeaders, Slug } from '@sentineldesk/contracts';
+import { fileHeaders, Slug, Token } from '@sentineldesk/contracts';
 import { Prisma, saveAuditEvent, saveSecurityEvent, type TenantDb } from '@sentineldesk/database';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
@@ -13,6 +13,7 @@ import { findSession } from './sessions';
 
 export const cookieName = '__Host-session';
 const proofName = '__Host-email-proof';
+const invitationName = '__Host-invitation';
 const cookie = (name: string, value: string, maxAge: number) =>
   `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 
@@ -57,9 +58,13 @@ export function describeError(error: unknown) {
 function toAppError(error: unknown): AppError | null {
   if (error instanceof AppError) return error;
   if (error instanceof ZodError) {
-    const fields: Record<string, string> = {};
-    for (const issue of error.issues) fields[issue.path.join('.') || 'request'] ??= issue.message;
-    return invalid('Check the highlighted fields.', fields);
+    // A map, because a path can hold a name that every object has, such as `constructor`.
+    const fields = new Map<string, string>();
+    for (const { path, message } of error.issues) {
+      const name = path.join('.') || 'request';
+      if (!fields.has(name)) fields.set(name, message);
+    }
+    return invalid('Check the highlighted fields.', Object.fromEntries(fields));
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
     return new AppError(409, 'ALREADY_EXISTS', 'That already exists.');
@@ -234,6 +239,9 @@ async function handle(
     // The database decides how long it works. This only keeps the browser tidy.
     setEmailProof: (value) => res.append('Set-Cookie', cookie(proofName, value, 10 * 60)),
     clearEmailProof: () => res.append('Set-Cookie', cookie(proofName, '', 0)),
+    keptInvitation: Token.safeParse(readCookie(req, invitationName)).data ?? null,
+    keepInvitation: (value) => res.append('Set-Cookie', cookie(invitationName, value, 30 * 60)),
+    forgetInvitation: () => res.append('Set-Cookie', cookie(invitationName, '', 0)),
   });
 
   const result =

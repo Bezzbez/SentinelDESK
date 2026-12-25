@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { forgetInvitation, noteInvitation } from '@/lib/kept-invitation';
 import { failure, empty, json, renderPage } from '@/test/render';
 import { ConfirmEmail } from './confirm-email';
 import { InvitationPage } from './invitation';
@@ -161,8 +162,10 @@ test('reset: without a token there is a way to get a new link', () => {
 });
 
 const priya = { name: 'Priya Raman', email: 'priya@halden.example' };
+const invitationId = '01890a5d-ac96-774b-bcce-b302099a8057';
 const invitation = (hasAccount: boolean, more: { role?: string; admins?: object[] } = {}) =>
   json({
+    id: invitationId,
     organization: 'Halden Systems',
     email: 'leo@halden.example',
     role: 'member',
@@ -216,7 +219,16 @@ test('invitation: someone signed out keeps it only for the sign-in, then joins',
     'GET /me': failure(401, 'SIGNED_OUT', 'Sign in to continue.'),
   });
   fireEvent.click(await screen.findByRole('button', { name: 'Sign in to join' }));
+  // Only a note stays where a script could read it. The invitation is in the API's cookie.
   expect(window.sessionStorage.length).toBe(1);
+  expect(JSON.stringify(window.sessionStorage)).toMatch(/^\{"sentineldesk.invitation":"\d+"\}$/);
+  cleanup();
+
+  const signIn = renderPage(<SignIn />, { 'POST /auth/invitation': invitation(true) });
+  const email = await screen.findByDisplayValue('leo@halden.example');
+  expect(email).toBe(screen.getByLabelText('Email'));
+  expect(document.activeElement).toBe(screen.getByLabelText('Password'));
+  expect(signIn.requests).toEqual([{ route: 'POST /auth/invitation', body: {} }]);
   cleanup();
 
   const { requests } = renderPage(<InvitationPage />, {
@@ -227,7 +239,51 @@ test('invitation: someone signed out keeps it only for the sign-in, then joins',
   expect(window.sessionStorage.length).toBe(0);
   fireEvent.click(await screen.findByRole('button', { name: 'Join Halden Systems' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/o/halden'));
+  expect(requests[0]).toEqual({ route: 'POST /auth/invitation', body: {} });
+  // The one that was shown, and not whatever the cookie holds by now.
+  expect(requests.at(-1)?.body).toEqual({ id: invitationId });
+});
+
+test('invitation: someone signed in as the invited person joins with the link itself', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  const { requests } = renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(true),
+    'GET /me': json(someone('full')),
+    'POST /auth/invitation/accept': json({ slug: 'halden' }),
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Join Halden Systems' }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/o/halden'));
   expect(requests.at(-1)?.body).toEqual({ token });
+});
+
+test('sign in: an invitation never replaces what someone typed, and its loss is no problem', async () => {
+  noteInvitation();
+  renderPage(<SignIn />, { 'POST /auth/invitation': invitation(true) });
+  type('Email', 'priya@halden.example');
+  await new Promise((done) => setTimeout(done, 50));
+  expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('priya@halden.example');
+  cleanup();
+
+  const gone = failure(404, 'INVITATION_NOT_KEPT', 'Open the link again.');
+  const { leave } = renderPage(<SignIn />, { 'POST /auth/invitation': gone });
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Email')));
+  expect(screen.queryByText('Open the link again.')).toBeNull();
+  expect(leave).not.toHaveBeenCalled();
+  forgetInvitation();
+});
+
+test('invitation: switching accounts keeps it, and only then', async () => {
+  window.history.replaceState(null, '', `/invitation#${token}`);
+  const me = someone('full');
+  const { requests } = renderPage(<InvitationPage />, {
+    'POST /auth/invitation': invitation(true),
+    'GET /me': json({ ...me, user: { ...me.user, email: 'other@halden.example' } }),
+    'POST /auth/sign-out': empty,
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out and switch' }));
+  await waitFor(() => expect(window.sessionStorage.length).toBe(1));
+  expect(requests.at(-1)?.body).toEqual({ keepInvitation: true });
+  expect(JSON.stringify(window.sessionStorage)).not.toContain(token);
 });
 
 test('invitation: an account made meanwhile leads to signing in, not to an error', async () => {

@@ -104,15 +104,24 @@ Error shape, the same everywhere:
 - A new id is issued at sign-in and after re-entering the password.
 - Requests the web app makes on a timer are marked `background` in the contract. They need a session but do not extend it.
 - A password change or reset ends all other sessions. Suspension ends all of them. Leaving an organization ends none, because sessions are shared with the person's other organizations.
+- `__Host-invitation` holds the token of an invitation for 30 minutes, so that its owner can sign in first. The API sets it only for someone with an account, and joining needs their full session as well. Joining, a dead link and signing out remove it, except when they sign out to switch to the invited account. The page keeps only a note in the tab that an invitation waits, that holds nothing but a time.
 - `__Host-email-proof` holds a one-time token for 10 minutes after someone used a link sent to their email. Signing in uses it up. Adding the first authenticator app needs it, or a link of its own.
 
 ## Seals of the audit trail
 Events are saved only with `saveAuditEvent` and `saveSecurityEvent` of `packages/database`, inside a transaction. When that transaction ends, the package seals what it saved (`data-model.md`, "Seals").
 
 - `pnpm audit:verify` checks every chain, 500 events at a time, while the API may be running. It prints one line for each organization, with the first problem or the number of events, and exits with 1 when there is a problem. It prints ids, numbers and times, and nothing else about an event.
+- `pnpm audit:verify --key <name>` checks a backup from before a change of the key.
+- `pnpm keys:take-over`, `keys:renew` and `keys:status` replace `SECRET_KEY` (`deployment.md`, "Change the key"). The API does not start when a chain ends with another key than its own.
 - `pnpm audit:seal-old` seals the events from before Milestone 6. It works once. Until it has run, the check reports a problem, also on a new database.
 - The API logs an error when it finds that the end of a chain was changed.
 - Write down the numbers of a check, somewhere else than on the database's computer. They only grow: a smaller number means that an older copy of the database was put back.
+
+## Removing old records
+The API removes what `security-records.md`, "How long", names, once an hour in batches of 500 (`src/modules/retention`). Two processes can do it at once: a row that someone uses is skipped until next time. The database decides what is old enough.
+
+## Names from outside
+Objects are not used to look up names that come from a request or a saved event: names such as `constructor` exist on every object. Use a `Map`, a Zod enum or `Object.hasOwn`. The contracts are strict, so a body with `__proto__` is refused (`test/pollution.test.ts`).
 
 ## CSRF
 State-changing requests must pass all of these: `Content-Type: application/json`, an `X-SentinelDesk: 1` header, and an `Origin` equal to the web origin. The API sends no CORS permission, so another site cannot add the header.

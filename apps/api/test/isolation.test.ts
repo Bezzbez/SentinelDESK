@@ -257,6 +257,17 @@ describe('the database, as the API user', () => {
     await expect(asOrg(b.id, 'delete from audit_chain')).rejects.toThrow(/permission denied/);
   });
 
+  it('removes an invitation only when it ended long ago, and only its own', async () => {
+    // The one of B has just ended.
+    expect((await asOrg(b.id, 'delete from invitation')).rowCount).toBe(0);
+    await h.db.forOrganization(b.id, (t) =>
+      t.invitation.updateMany({ data: { expiresAt: new Date(Date.now() - 366 * 86_400_000) } }),
+    );
+    expect((await asOrg(a.id, 'delete from invitation')).rowCount).toBe(0);
+    expect((await asOrg(null, 'delete from invitation')).rowCount).toBe(0);
+    expect((await asOrg(b.id, 'delete from invitation')).rowCount).toBe(1);
+  });
+
   it('never removes a finding', async () => {
     await expect(asOrg(b.id, 'delete from finding')).rejects.toThrow(/permission denied/);
   });

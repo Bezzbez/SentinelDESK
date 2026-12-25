@@ -23,7 +23,10 @@
     "admin:create": "pnpm --filter @sentineldesk/api admin:create",
     "account:remove-app": "pnpm --filter @sentineldesk/api account:remove-app",
     "audit:seal-old": "pnpm --filter @sentineldesk/api audit:seal-old",
-    "audit:verify": "pnpm --filter @sentineldesk/api audit:verify"
+    "audit:verify": "pnpm --filter @sentineldesk/api audit:verify",
+    "keys:status": "pnpm --filter @sentineldesk/api keys:status",
+    "keys:take-over": "pnpm --filter @sentineldesk/api keys:take-over",
+    "keys:renew": "pnpm --filter @sentineldesk/api keys:renew"
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "16.5.3",

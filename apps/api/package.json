@@ -11,7 +11,10 @@
     "admin:create": "tsx --env-file-if-exists=../../.env src/cli/create-admin.ts",
     "account:remove-app": "tsx --env-file-if-exists=../../.env src/cli/remove-app.ts",
     "audit:seal-old": "tsx --env-file-if-exists=../../.env src/cli/audit-seal-old.ts",
-    "audit:verify": "tsx --env-file-if-exists=../../.env src/cli/audit-verify.ts"
+    "audit:verify": "tsx --env-file-if-exists=../../.env src/cli/audit-verify.ts",
+    "keys:status": "tsx --env-file-if-exists=../../.env src/cli/keys-status.ts",
+    "keys:take-over": "tsx --env-file-if-exists=../../.env src/cli/keys-take-over.ts",
+    "keys:renew": "tsx --env-file-if-exists=../../.env src/cli/keys-renew.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

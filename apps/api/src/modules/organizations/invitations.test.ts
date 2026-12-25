@@ -221,6 +221,7 @@ describe('opening a link', () => {
     expect([res.status, res.body]).toEqual([
       200,
       {
+        id: expect.any(String),
         organization: team.org.name,
         email,
         role: 'manager',
@@ -381,6 +382,105 @@ describe('accepting without an account', () => {
     expect(res.status).toBe(500);
     expect(await h.db.accounts.user.findUnique({ where: { email } })).toBeNull();
     expect((await open(token)).status).toBe(200);
+  });
+});
+
+describe('keeping an invitation while its owner signs in', () => {
+  const name = '__Host-invitation';
+  const cookies = (res: { headers: Record<string, unknown> }) =>
+    ([] as string[]).concat((res.headers['set-cookie'] as string[]) ?? []);
+  const codeOf = (res: Awaited<ReturnType<typeof accept>>) => [res.status, res.body.error?.code];
+  let person: Person;
+  let token: string;
+  /** The person's browser, before they signed in. */
+  let browser: ReturnType<typeof h.newClient>;
+  const signIn = () => (browser.cookie = person.client.cookie);
+  beforeEach(async () => {
+    person = await h.createPerson();
+    email = person.user.email;
+    token = await inviteWithToken();
+    browser = h.newClient();
+  });
+
+  it('puts it where no script can read it, and never in an answer', async () => {
+    const res = await open(token, browser);
+    expect(cookies(res)).toEqual([
+      `${name}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=1800`,
+    ]);
+    const again = await browser.call('post', '/auth/invitation', {});
+    expect(again.body).toEqual(res.body);
+    expect(cookies(again)).toEqual([]);
+    expect(res.text + again.text).not.toContain(token);
+    expect(h.logs.join('')).not.toContain(token);
+  });
+
+  it('is accepted after signing in, and then forgotten', async () => {
+    const { id } = (await open(token, browser)).body;
+    // The cookie alone lets nobody in.
+    expect(codeOf(await accept({ id }, browser))).toEqual([401, 'SIGN_IN_TO_ACCEPT']);
+    const stranger = await h.createPerson();
+    browser.cookie = stranger.client.cookie;
+    expect(codeOf(await accept({ id }, browser))).toEqual([401, 'SIGN_IN_TO_ACCEPT']);
+    expect(browser.others.has(name)).toBe(true);
+
+    signIn();
+    const joined = await accept({ id }, browser);
+    expect([joined.status, joined.body]).toEqual([200, { slug: team.org.slug }]);
+    expect(browser.others.has(name)).toBe(false);
+    expect(codeOf(await accept({ id }, browser))).toEqual([404, 'INVITATION_NOT_KEPT']);
+  });
+
+  it('is not kept for someone who has no account to sign in to', async () => {
+    const other = `${crypto.randomUUID()}@halden.example`;
+    const res = await open(await inviteWithToken(other), browser);
+    expect([res.body.hasAccount, cookies(res)]).toEqual([false, []]);
+  });
+
+  it('joins only the organization that was shown', async () => {
+    const first = (await open(token, browser)).body.id;
+    const elsewhere = await createTeam(h);
+    await elsewhere.admin.client.call('post', `/orgs/${elsewhere.org.slug}/invitations`, {
+      email,
+      role: 'member',
+    });
+    // In another tab of the same browser.
+    await open(await tokenFor(email, 2), browser);
+    signIn();
+    expect(codeOf(await accept({ id: first }, browser))).toEqual([409, 'OTHER_INVITATION']);
+    expect([...(await membershipsOf()), ...(await membershipsOf(elsewhere.org))]).toEqual([]);
+  });
+
+  it('is forgotten when it no longer works', async () => {
+    const { id } = (await open(token, browser)).body;
+    signIn();
+    await change({ revokedAt: new Date() });
+    expect(codeOf(await accept({ id }, browser))).toEqual([404, 'INVITATION_INVALID']);
+    expect(browser.others.has(name)).toBe(false);
+  });
+
+  it('is forgotten when someone signs out, unless they switch to the invited account', async () => {
+    const stranger = await h.createPerson();
+    await open(token, browser);
+    browser.cookie = stranger.client.cookie;
+    const switching = await browser.call('post', '/auth/sign-out', { keepInvitation: true });
+    expect([switching.status, browser.cookie, browser.others.get(name)]).toEqual([204, '', token]);
+    signIn();
+    expect((await browser.call('post', '/auth/sign-out')).status).toBe(204);
+    expect(browser.others.has(name)).toBe(false);
+  });
+
+  it('reads nothing but a token from the cookie, and needs exactly one of the two', async () => {
+    signIn();
+    for (const strange of ['x', '<script>', `${token}x`]) {
+      browser.others.set(name, strange);
+      const res = await browser.call('post', '/auth/invitation', {});
+      expect(codeOf(res)).toEqual([404, 'INVITATION_NOT_KEPT']);
+    }
+    browser.others.set(name, token);
+    const { id } = (await browser.call('post', '/auth/invitation', {})).body;
+    for (const body of [{}, { token, id }, { name: good.name }])
+      expect((await accept(body, browser)).status).toBe(400);
+    expect(await membershipsOf()).toEqual([]);
   });
 });
 

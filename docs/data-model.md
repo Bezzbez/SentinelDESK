@@ -20,11 +20,13 @@ erDiagram
 ## Accounts (Milestone 1, not tenant tables)
 | Table | Main fields |
 |---|---|
-| `user` | email (unique, lower case), name, password_hash, status (active, suspended), is_platform_admin |
+| `user` | email (unique, lower case), name, password_hash, status (active, suspended), is_platform_admin, last_seen_at (from sessions that were removed) |
+| `totp_credential` | user_id, secret and key_id, next_secret and next_key_id (while moving to another app), confirmed_at. A key_id names the key that encrypted the secret |
 | `session` | token_hash (unique), user_id, last_used_at, expires_at, revoked_at, user agent, email_proven_at (setup step only) |
 | `one_time_token` | token_hash (unique), purpose (password reset, first app, email proof, new email), new_email, user_id, expires_at, used_at |
 | `rate_limit` | key, points, expires_at |
 | `security_event` | user_id (optional), kind, ip, request_id, at |
+| `security_event_start` (Milestone 6) | One row: number, last_seal, key_id, seal. Where the events begin after old ones were removed |
 
 ## Organizations (Milestone 1)
 | Table | Main fields |
@@ -95,7 +97,8 @@ erDiagram
 - The API's database user cannot save an `audit_event` or a `security_event` without its seal. This is checked when the transaction ends.
 - The time of a retest, a confirmation and a closure comes from the database's clock.
 - One organization cannot reference another's rows (composite keys).
-- The API's database user can insert and read `audit_event`, `security_event`, `audit_seal`, `retest`, `retest_confirmation`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system. Of an `audit_chain` it can only move the end.
+- The API's database user can insert and read `audit_event`, `security_event`, `audit_seal`, `retest`, `retest_confirmation`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system. Of an `audit_chain` it can only move the end, and of `security_event_start` only renew the seal.
+- It can remove sessions, links and account events only through functions that check their age (`kept_since`), and an invitation only when it ended 12 months ago.
 
 ## Not stored, always calculated
 Blocked, At risk, Late, Overdue, days short, progress and dashboard counts. Storing them would let them disagree with the facts.
@@ -112,10 +115,16 @@ Every event has a seal that covers the event and the seal before it. There is on
 - **Seal:** HMAC-SHA-256 of a JSON array without spaces: `[table, format, chain, number, later, after_break, seal before it or null, columns]`. The table is `audit_event` or `security_event`, the format is 1, the chain is the organization's id or an id of zeros, and seals are written in hex.
 - **Columns:** an array with the text PostgreSQL gives for each, or null. `audit_event`: id, organization_id, at (seconds since 1970, with 6 decimals), actor_id, actor_name, action, record_type, record_id, changes, reason, request_id. `security_event`: id, at, user_id, kind, ip, request_id.
 - **End of a chain:** HMAC-SHA-256 of `["end", format, chain, number, last seal]`. Without it, removing the last events would not show.
+- **Start of the account events:** HMAC-SHA-256 of `["start", format, chain, number, last seal]`. `security_event_start` has it once old events were removed: `number` is the last one removed, and the next event must fit its seal. An event that is still there proves that the removed ones were the right ones, so the newest one always stays.
 - **`later`:** the event is older than the seals. `pnpm audit:seal-old` sealed it once, and nothing proves what it said before.
 - **`after_break`:** the end of the chain was wrong when this event was saved. Work goes on, but the check reports it from then on.
 
-A new `SECRET_KEY` makes a new seal key. Old seals can then be checked only with the old one, and the first event after the change is marked `after_break`. Changing the key properly would need a list of older keys that are only used for checking, and new encryption of the authenticator secrets. This is not built.
+**A new `SECRET_KEY`** makes a new seal key. `OLD_SECRET_KEYS` holds the ones before it, only for checking.
+- Seals stay as they are. `pnpm keys:take-over` checks the end of each chain with the replaced key and seals it with the new one. Only this command accepts an old key, because a person runs it. The API adds nothing to a chain that ends with another key than its own, and does not start.
+- The check accepts a seal of an old key only when no newer key was used before it in the chain, and the end only with the key in use. The end also holds the last seal, so someone with the old key can neither add an event nor change one after the take-over.
+- What stays possible: whoever had the old key and the database can have rewritten a chain up to the take-over.
+
+**Removing old account events:** the database function `remove_old_security_events` takes the oldest ones only, each older than `kept_since('security_event')`. It needs the API's seal of the new beginning. Called without a right one, the check reports a problem.
 
 ## Indexes to start with
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`
@@ -123,6 +132,7 @@ A new `SECRET_KEY` makes a new seal key. Old seals can then be checked only with
 - `finding` by `task_id`, `assessment_id` and `owner_id`, and unique by `number`, each within the organization
 - `assessment (organization_id, starts_on, id)`
 - `audit_event (organization_id, at)`, `(organization_id, actor_id, at)` and `(organization_id, record_type, record_id)`
+- `session` and `one_time_token` by `expires_at`, and `invitation (organization_id, expires_at)`, for removing old ones
 - `audit_seal` by `event_id`, and unique by `(organization_id, number)`
 - `notification (organization_id, recipient_id, created_at, id)`, and the unread ones by recipient
 - For the reminders: unfinished tasks by `ends_on` and open findings by `due_on`, each within the organization

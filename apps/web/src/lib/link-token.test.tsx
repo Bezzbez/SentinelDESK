@@ -1,7 +1,13 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { forgetInvitation, keepInvitation, keptInvitation, takeKeptToken } from './kept-invitation';
+import {
+  forgetInvitation,
+  inCookie,
+  invitationWaits,
+  noteInvitation,
+  takeNote,
+} from './kept-invitation';
 import { takeTokenFromAddress, useLinkToken } from './link-token';
 
 const token = 'a'.repeat(43);
@@ -46,18 +52,25 @@ test('no token gives null', () => {
   expect(renderHook(() => useLinkToken()).result.current).toBeNull();
 });
 
-test('a kept invitation is given back once and then gone', () => {
-  keepInvitation(token, 'leo@halden.example');
-  expect(keptInvitation()).toMatchObject({ token, email: 'leo@halden.example' });
-  expect(takeKeptToken()).toBe(token);
-  expect(takeKeptToken()).toBeNull();
+test('a noted invitation is given back once and then gone', () => {
+  noteInvitation();
+  expect(invitationWaits()).toBe(true);
+  expect(takeNote()).toBe(inCookie);
+  expect(takeNote()).toBeNull();
   expect(window.sessionStorage.length).toBe(0);
 });
 
-test('a kept invitation is forgotten after 15 minutes', () => {
+test('a noted invitation is forgotten after 15 minutes', () => {
   vi.useFakeTimers();
-  keepInvitation(token, 'leo@halden.example');
+  noteInvitation();
   vi.advanceTimersByTime(15 * 60_000 + 1);
-  expect(keptInvitation()).toBeNull();
+  expect(invitationWaits()).toBe(false);
+  expect(window.sessionStorage.length).toBe(0);
+});
+
+test('a note from an older version, with a token in it, is removed', () => {
+  const old = { token, email: 'leo@halden.example', until: Date.now() + 60_000 };
+  window.sessionStorage.setItem('sentineldesk.invitation', JSON.stringify(old));
+  expect(invitationWaits()).toBe(false);
   expect(window.sessionStorage.length).toBe(0);
 });

@@ -13,10 +13,11 @@ export const authRoutes: Route[] = [
   route(auth.confirmEmail, 'public', confirmEmail),
   route(auth.startSetup, 'any-stage', startSetup),
   route(auth.confirmSetup, 'any-stage', confirmSetup),
-  route(auth.signOut, 'any-stage', async ({ db, session, security, clearSession }) => {
-    await endSessions(db.accounts, session.user.id, { ids: [session.id] });
-    clearSession();
-    await security('signed_out', session.user.id);
+  route(auth.signOut, 'any-stage', async (c) => {
+    await endSessions(c.db.accounts, c.session.user.id, { ids: [c.session.id] });
+    c.clearSession();
+    if (!c.body.keepInvitation) c.forgetInvitation();
+    await c.security('signed_out', c.session.user.id);
   }),
   route(auth.requestReset, 'public', requestReset),
   route(auth.confirmReset, 'public', confirmReset),

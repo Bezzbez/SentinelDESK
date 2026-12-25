@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Name } from '@sentineldesk/contracts';
 import { createDatabase, saveSecurityEvent } from '@sentineldesk/database';
 import pg from 'pg';
@@ -313,6 +313,26 @@ describe('the database', () => {
     );
     expect(count).toBe(0);
   });
+});
+
+it('checks replaced keys as strictly as the one in use, and never shows them', () => {
+  const key = () => randomBytes(32).toString('base64');
+  const [one, two] = [key(), key()];
+  const load = (old: string) =>
+    loadConfig({ ...process.env, SECRET_KEY: one, OLD_SECRET_KEYS: old });
+  expect(load('').OLD_SECRET_KEYS).toEqual([]);
+  expect(load(two).OLD_SECRET_KEYS).toEqual([Buffer.from(two, 'base64')]);
+  const short = randomBytes(31).toString('base64');
+  for (const bad of [short, `${two},${short}`, `${two},`, `${two} `, `${two},${two}`, one, 'x']) {
+    let message = '';
+    try {
+      load(bad);
+    } catch (error) {
+      message = String(error);
+    }
+    expect(message, 'is refused').toContain('OLD_SECRET_KEYS');
+    for (const secret of [one, two, short]) expect(message).not.toContain(secret);
+  }
 });
 
 it('refuses settings that would send data unencrypted', () => {

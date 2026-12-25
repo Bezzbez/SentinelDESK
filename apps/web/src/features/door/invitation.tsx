@@ -8,16 +8,18 @@ import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
 import { call } from '@/lib/api';
 import { withArticle } from '@/lib/format';
-import { takeKeptToken } from '@/lib/kept-invitation';
+import { inCookie, takeNote } from '@/lib/kept-invitation';
 import { useLinkToken } from '@/lib/link-token';
 import { DoorLink } from './door-link';
 import { JoinAsMember } from './join-as-member';
 import { JoinAsNewPerson } from './join-as-new-person';
 
 export type OpenedInvitation = ResponseOf<typeof auth.openInvitation>;
+/** What accepts it: the token from the address, or the number of the one in the cookie. */
+export type InvitationLink = { token: string } | { id: string };
 
 export function InvitationPage() {
-  const token = useLinkToken(takeKeptToken);
+  const token = useLinkToken(takeNote);
   if (token === undefined) return <Loading what="Opening your invitation" />;
   if (token === null)
     return (
@@ -30,9 +32,10 @@ export function InvitationPage() {
 }
 
 function Invitation({ token }: { token: string }) {
+  const kept = token === inCookie;
   const invitation = useQuery({
     queryKey: ['invitation', token],
-    queryFn: () => call(auth.openInvitation, { body: { token } }),
+    queryFn: () => call(auth.openInvitation, { body: kept ? {} : { token } }),
     staleTime: Infinity,
     gcTime: 0,
     meta: { visitor: true },
@@ -46,7 +49,7 @@ function Invitation({ token }: { token: string }) {
     return <Unusable>{message}</Unusable>;
   }
 
-  const { organization, email, role, hasAccount, admins } = invitation.data;
+  const { id, organization, email, role, hasAccount, admins } = invitation.data;
   const Join = hasAccount ? JoinAsMember : JoinAsNewPerson;
   return (
     <div className="grid gap-6">
@@ -60,7 +63,7 @@ function Invitation({ token }: { token: string }) {
         </p>
       </div>
       <Admins admins={admins} asAdmin={role === 'admin'} />
-      <Join token={token} invitation={invitation.data} />
+      <Join link={kept ? { id } : { token }} invitation={invitation.data} />
     </div>
   );
 }

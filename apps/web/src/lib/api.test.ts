@@ -36,7 +36,7 @@ test('a change carries the header, JSON and the filled-in address', async () => 
 
 test('a change without values still sends JSON, and 204 gives nothing back', async () => {
   fetchMock.mockResolvedValue(answer(204));
-  await expect(call(auth.signOut)).resolves.toBeUndefined();
+  await expect(call(auth.signOut, { body: {} })).resolves.toBeUndefined();
   expect(sent().init?.body).toBe('{}');
 });
 

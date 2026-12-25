@@ -136,7 +136,8 @@ export interface SeenPlace {
 }
 
 /**
- * The same people by their last sign-in, which is worked out from their sessions. Those without one
+ * The same people by their last sign-in, which is worked out from their sessions, also
+ * from those already removed. Those without one
  * come last, so that nobody can tell from their place when a suspended person was here.
  */
 export async function listMembersBySeen(
@@ -163,9 +164,9 @@ export async function listMembersBySeen(
   const ordered = await db.$queryRaw<{ id: string }[]>`
     select m.id from membership m
       join "user" u on u.id = m.user_id
-      left join lateral (
-        select max(last_used_at) as seen from session
-        where user_id = m.user_id and m.status = 'active') s on true
+      -- greatest() skips what is missing. The value on the person is from sessions already removed.
+      cross join lateral (select case when m.status = 'active' then greatest(u.last_seen_at,
+        (select max(last_used_at) from session where user_id = m.user_id)) end as seen) s
     where m.organization_id = ${organizationId}::uuid
       and m.id = any(${found.map(({ id }) => id)}::uuid[]) and ${rest}
     order by s.seen ${way} nulls last, u.name, m.id
@@ -255,14 +256,24 @@ export async function takeOutOfEverything(
   };
 }
 
-/** When each person last used any session. */
+/** When each person last used any session, also one that was removed since. */
 export async function lastSeen(db: TenantDb, userIds: string[]): Promise<Map<string, Date | null>> {
   const rows = await db.session.groupBy({
     by: ['userId'],
     where: { userId: { in: userIds } },
     _max: { lastUsedAt: true },
   });
-  return new Map(rows.map((row) => [row.userId, row._max.lastUsedAt]));
+  // Read second, or a session that is removed in between would be missed.
+  const before = await db.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true, lastSeenAt: true },
+  });
+  const seen = new Map(before.map(({ id, lastSeenAt }) => [id, lastSeenAt]));
+  for (const { userId, _max } of rows) {
+    const [kept, latest] = [seen.get(userId), _max.lastUsedAt];
+    if (latest && (!kept || latest > kept)) seen.set(userId, latest);
+  }
+  return seen;
 }
 
 export const countLiveSessions = (db: TenantDb, userId: string) =>

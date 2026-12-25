@@ -1,7 +1,13 @@
 import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { createDatabase, saveAuditEvent, saveSecurityEvent, sealKey } from '@sentineldesk/database';
+import {
+  createDatabase,
+  saveAuditEvent,
+  saveSecurityEvent,
+  sealKey,
+  type SealKeys,
+} from '@sentineldesk/database';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHarness } from '../../test/harness';
@@ -15,11 +21,13 @@ import { batch, sealOldEvents, verifyChain, verifyTrail } from './audit-trail';
 let h: ReturnType<typeof createHarness>;
 let owner: pg.Client;
 let key: ReturnType<typeof sealKey>;
+let keys: SealKeys;
 beforeAll(async () => {
   const name = new URL(process.env.DATABASE_URL!).pathname.slice(1);
   Object.assign(process.env, await createTestDatabase(`${name}_seals`));
   h = createHarness();
   key = sealKey(h.config.SECRET_KEY);
+  keys = [key];
   owner = new pg.Client({ connectionString: process.env.DATABASE_OWNER_URL });
   await owner.connect();
 }, 60_000);
@@ -50,7 +58,7 @@ async function createTrail() {
   return { id: org.id, ids };
 }
 type Trail = Awaited<ReturnType<typeof createTrail>>;
-const check = (chain: string | null, db = h.db) => verifyChain(db, key, chain);
+const check = (chain: string | null, db = h.db) => verifyChain(db, keys, chain);
 
 /** Without the checks that PostgreSQL makes, as its owner can. */
 const asOwner = async (sql: string, values: unknown[] = []) => {
@@ -389,7 +397,7 @@ describe('the commands', () => {
 
   it('name the first problem of each organization, and events sealed with another key', async () => {
     const reports: (string | null)[] = [];
-    expect(await verifyTrail(h.db, key, ({ problem }) => reports.push(problem))).toBe(false);
+    expect(await verifyTrail(h.db, keys, ({ problem }) => reports.push(problem))).toBe(false);
     expect(reports.map((problem) => problem !== null).toSorted()).toEqual([false, false, true]);
 
     const SECRET_KEY = randomBytes(32).toString('base64');

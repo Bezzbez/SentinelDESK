@@ -145,7 +145,7 @@ type PublicContext = Omit<Base<unknown>, 'params' | 'query' | 'body'> & {
 };
 
 /** The same answer for every reason, so a stranger learns nothing by trying links. */
-const linkIsDead = () =>
+const deadInvitation = () =>
   new AppError(
     404,
     'INVITATION_INVALID',
@@ -164,8 +164,23 @@ const signInFirst = () =>
     'This email already has an account. Sign in with it to accept the invitation.',
   );
 
-async function readInvitation({ db, limits, network }: PublicContext, token: string) {
+/** Nothing is wrong with the invitation: this browser only does not have it any more. */
+const notKept = () =>
+  new AppError(404, 'INVITATION_NOT_KEPT', 'Open the link from the invitation email again.');
+
+/** The link itself, or the one this browser keeps in a cookie that no script can read. */
+async function readInvitation(c: PublicContext, sent: string | undefined) {
+  const { db, limits, network } = c;
+  const token = sent ?? c.keptInvitation;
+  if (!token) throw notKept();
   await limits.use('tokenIp', network);
+  const forget = () => {
+    if (token === c.keptInvitation) c.forgetInvitation();
+  };
+  const linkIsDead = () => {
+    forget();
+    return deadInvitation();
+  };
   const hash = hashToken(token);
   const invitation = await db.forInvitation(hash, (own) => repo.findInvitationByToken(own, hash));
   if (!invitation || !isOpen(invitation)) throw linkIsDead();
@@ -177,18 +192,21 @@ async function readInvitation({ db, limits, network }: PublicContext, token: str
     where: { email: invitation.email },
     select: { id: true },
   });
-  return { invitation, organization, hasAccount: account !== null };
+  return { token, invitation, organization, hasAccount: account !== null, forget, linkIsDead };
 }
 
 export async function openInvitation(
   c: PublicContext,
-  token: string,
+  body: BodyOf<typeof auth.openInvitation>,
 ): Promise<ResponseOf<typeof auth.openInvitation>> {
-  const { invitation, organization, hasAccount } = await readInvitation(c, token);
+  const { token, invitation, organization, hasAccount } = await readInvitation(c, body.token);
+  // Someone without an account goes on with the link itself, which works once.
+  if (hasAccount && body.token) c.keepInvitation(token);
   const admins = await c.db.forOrganization(organization.id, (tenant) =>
     repo.listAdmins(tenant, organization.id),
   );
   return {
+    id: invitation.id,
     organization: organization.name,
     email: invitation.email,
     role: invitation.role,
@@ -229,7 +247,16 @@ export async function acceptInvitation(
   c: PublicContext,
   body: AcceptBody,
 ): Promise<{ slug: string }> {
-  const { invitation, organization, hasAccount } = await readInvitation(c, body.token);
+  const { invitation, organization, hasAccount, forget, linkIsDead } = await readInvitation(
+    c,
+    body.token,
+  );
+  // Another tab may have opened another one since. Nobody joins what they did not see.
+  if (body.id && body.id !== invitation.id)
+    throw conflict(
+      'OTHER_INVITATION',
+      'Another invitation was opened in this browser. Open the link from the email again.',
+    );
   const existing = hasAccount ? signedInAs(c.session, invitation.email) : null;
   // Only the platform sends invitations without a member's name on them.
   if (existing?.isPlatformAdmin && !invitation.invitedById) throw platformStaysOut();
@@ -248,6 +275,7 @@ export async function acceptInvitation(
     return { slug: current.slug, proof: fresh && (await issueProof(tenant, user.id)) };
   });
   if (proof) c.setEmailProof(proof);
+  forget();
   return { slug };
 }
 
@@ -259,7 +287,7 @@ async function join(
 ) {
   const already = await repo.findMemberByEmail(tenant, organizationId, email);
   const back = already?.leftAt ? already : null;
-  if (already?.status === 'suspended' && !back) throw linkIsDead();
+  if (already?.status === 'suspended' && !back) throw deadInvitation();
   if (already && !back)
     throw conflict('ALREADY_MEMBER', 'You are already a member of this organization.');
 

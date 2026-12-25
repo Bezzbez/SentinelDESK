@@ -20,6 +20,9 @@ DB_APP_PASSWORD=$(openssl rand -hex 24)
 # Keep a copy in a password manager, apart from the backups. Without it, nobody can sign in after a
 # restore and the audit trail cannot be checked.
 SECRET_KEY=$(openssl rand -base64 32)
+# Keys that SECRET_KEY replaced, newest first, with commas between them. Before you change the key,
+# read "Change the key" in docs/deployment.md.
+OLD_SECRET_KEYS=
 
 # The mail server, with its user and password: smtps://user:password@smtp.example.com:465
 SMTP_URL=

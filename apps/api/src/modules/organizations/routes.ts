@@ -34,6 +34,6 @@ export const organizationRoutes: Route[] = [
     invitations.revokeInvitation(c, c.params.id),
   ),
 
-  route(auth.openInvitation, 'public', (c) => invitations.openInvitation(c, c.body.token)),
+  route(auth.openInvitation, 'public', (c) => invitations.openInvitation(c, c.body)),
   route(auth.acceptInvitation, 'public', (c) => invitations.acceptInvitation(c, c.body)),
 ];

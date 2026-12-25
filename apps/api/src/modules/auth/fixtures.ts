@@ -3,7 +3,7 @@ import type { Role } from '@sentineldesk/contracts';
 import { Secret, TOTP } from 'otpauth';
 import { expect } from 'vitest';
 import type { Client, createHarness, Org } from '../../../test/harness';
-import { hashToken, seal } from '../../core/crypto';
+import { encrypt, hashToken } from '../../core/crypto';
 import { hashPassword } from './passwords';
 
 /** For tests only: people with a password and an authenticator app. */
@@ -37,8 +37,9 @@ export function accountKit(h: ReturnType<typeof createHarness>) {
   const addApp = async (userId: string) => {
     const secret = new Secret({ size: 20 }).base32;
     remember(secret);
+    const { data, keyId } = encrypt(h.config, secret, userId);
     await h.db.accounts.totpCredential.create({
-      data: { userId, secret: seal(h.config.SECRET_KEY, secret, userId), confirmedAt: new Date() },
+      data: { userId, secret: data, keyId, confirmedAt: new Date() },
     });
     return secret;
   };
