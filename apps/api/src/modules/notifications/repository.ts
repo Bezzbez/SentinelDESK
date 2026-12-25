@@ -22,6 +22,11 @@ const upTo = ({ date, id }: Place): Prisma.NotificationWhereInput => ({
   OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { lte: id } }],
 });
 
+const newestFirst: Prisma.NotificationOrderByWithRelationInput[] = [
+  { createdAt: 'desc' },
+  { id: 'desc' },
+];
+
 export const list = (
   db: TenantDb,
   organizationId: string,
@@ -37,8 +42,15 @@ export const list = (
       ],
     },
     include: { actor: person, task: { include: withPeople } },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    orderBy: newestFirst,
     take,
+  });
+
+export const newestUnread = (db: TenantDb, organizationId: string, caller: Caller) =>
+  db.notification.findFirst({
+    where: { ...mine(organizationId, caller), readAt: null },
+    select: { id: true, createdAt: true },
+    orderBy: newestFirst,
   });
 
 export const countUnread = (db: TenantDb, organizationId: string, caller: Caller) =>

@@ -38,7 +38,11 @@ export const notifications = {
     method: 'GET',
     path: '/orgs/:org/notifications/unread',
     params: Org,
-    response: z.strictObject({ unread: z.int() }),
+    response: z.strictObject({
+      unread: z.int(),
+      /** The newest unread one. An open list compares it with its own to notice new ones. */
+      newest: Notification.pick({ id: true, at: true }).nullable(),
+    }),
     background: true,
   }),
   read: endpoint({

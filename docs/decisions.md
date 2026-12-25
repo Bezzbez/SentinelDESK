@@ -3,10 +3,6 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
-**Q3. Findings that are not real problems.** Today a finding can close only through a passed retest. Teams also meet false alarms, duplicates and risks they choose to accept.
-*Recommended:* a "Closed without a fix" ending with a type and a reason, approved by a manager or admin who is not the owner. An accepted risk gets a review date. For Critical, only an admin approves.
-*Needed before:* Milestone 4.
-
 **Q4. License and hosting.**
 *Needed before:* Milestone 6.
 
@@ -92,3 +88,9 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D33. What the audit trail shows.** Managers see the events of projects they can see now, and tasks in them, but not their other actions. Members see what they did themselves. A record is named, and its changes are shown, only if the reader can open it now. Days are counted in the organization's time zone.
 
 **D34. The home page comes first.** It opens after signing in and starts with "Needs attention today". For members that is their own late tasks; for managers and admins, all late tasks they can see. Each number opens the list it counts, except "at risk": the projects page marks those projects but has no filter for them.
+
+**D35. Two small additions to Milestone 3.** The projects page has an "At risk" list, so every number on the home page now opens its list (changes the end of D34). An open notifications list says when something new arrived and shows it on request. *Why on request:* rows that move by themselves are easy to click by mistake, and loading the list on a timer would keep a forgotten session open (T29).
+
+**D36. The sign-in pages move, with CSS only.** The picture drifts, its core glows and light runs along its lines. There is a pause button, and nothing moves with reduced motion. *Why CSS:* the form works before any of it starts, and it needs no new library. The 3D landing page stays in Milestone 5.
+
+**D37. Closed without a fix.** Answers Q3. A false alarm, a duplicate or an accepted risk closes a finding with a reason, recorded by a manager or admin who has not owned it since it was last opened. For Critical, only an admin can. A duplicate names the other finding, and an accepted risk has a review date. *Why:* otherwise teams would record a retest that never happened.

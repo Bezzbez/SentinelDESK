@@ -71,6 +71,18 @@ describe('someone hears about', () => {
     expect(JSON.stringify(res.body)).not.toContain('Secret');
   });
 
+  it('which unread one is the newest, for a list that is already open', async () => {
+    const newest = async () =>
+      (await scene.member.client.call('get', url('/unread'))).body.newest as unknown;
+    expect(await newest()).toBeNull();
+    await comment(scene.colleague);
+    await comment(scene.manager);
+    const [last, first] = await list(scene.member);
+    expect(await newest()).toEqual({ id: last!.id, at: last!.at });
+    await scene.member.client.call('post', url(`/${last!.id}/read`));
+    expect(await newest()).toEqual({ id: first!.id, at: first!.at });
+  });
+
   it('ten comments once, until that is read', async () => {
     for (let i = 0; i < 10; i++) expect((await comment(scene.colleague)).status).toBe(200);
     await comment(scene.manager);

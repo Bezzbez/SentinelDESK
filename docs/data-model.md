@@ -70,7 +70,7 @@ erDiagram
 - `starts_on <= ends_on` on tasks and assessments.
 - A task has a `done_at` exactly when its status is done.
 - A deleted comment has no text.
-- A closed finding must have a `closing_retest_id`, subject to Q3 in `decisions.md`.
+- A closed finding has either a `closing_retest_id` or a closure without a fix (D37 in `decisions.md`), never both.
 - A passed retest with `severity_at_test` of critical or high must have an `evidence_url`.
 - `evidence_url` starts with `https://`.
 - One organization cannot reference another's rows (composite keys).

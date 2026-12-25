@@ -173,6 +173,7 @@ export async function checkLayout(page: Page, name: string, info: TestInfo) {
     [1366, 768],
     [1200, 800],
     [860, 1100],
+    [700, 1000],
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });

@@ -98,7 +98,12 @@ export const projects = {
     method: 'GET',
     path: '/orgs/:org/projects',
     params: Org,
-    query: z.strictObject({ status: ProjectStatus.default('active'), ...Paging }),
+    query: z.strictObject({
+      status: ProjectStatus.default('active'),
+      /** Only those with a late task. */
+      atRisk: z.stringbool().optional(),
+      ...Paging,
+    }),
     response: z.strictObject({ projects: z.array(Project), next: Next }),
   }),
   /** The creator and the lead become members. */

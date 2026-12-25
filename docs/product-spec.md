@@ -47,7 +47,7 @@ These are the product. The API enforces every one of them.
 - **Project:** Active → Completed → Archived. Archived can be restored.
 - **Assessment:** Draft → Active → Completed. Findings can be added only while Active.
 
-A finding that turns out not to be a real problem needs its own ending. See Q3 in `decisions.md`.
+A finding can also close without a fix: as a false alarm, a duplicate or an accepted risk (D37 in `decisions.md`).
 
 ## Labels worked out by the API
 | Label | Rule |

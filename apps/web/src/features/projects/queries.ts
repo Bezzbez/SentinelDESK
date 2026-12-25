@@ -3,11 +3,20 @@ import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/
 import { call } from '@/lib/api';
 import { inPages, joinPages } from '@/lib/pages';
 
-export const projectsQuery = (org: string, status: ProjectStatus) =>
+/** The lists of the projects page. At risk are the active ones with a late task. */
+export type ProjectList = ProjectStatus | 'at-risk';
+
+export const projectsQuery = (org: string, list: ProjectList) =>
   infiniteQueryOptions({
-    queryKey: ['organization', org, 'projects', 'list', status],
+    queryKey: ['organization', org, 'projects', 'list', list],
     queryFn: ({ pageParam }) =>
-      call(projects.list, { params: { org }, query: { status, cursor: pageParam } }),
+      call(projects.list, {
+        params: { org },
+        query: {
+          ...(list === 'at-risk' ? { status: 'active', atRisk: 'true' } : { status: list }),
+          cursor: pageParam,
+        },
+      }),
     ...inPages,
     select: ({ pages }) => joinPages(pages.map((page) => page.projects)),
   });

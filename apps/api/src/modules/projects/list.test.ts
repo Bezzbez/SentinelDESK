@@ -128,6 +128,29 @@ describe('task counts', () => {
     expect(one.body).toMatchObject(projects[0]);
   });
 
+  it('lists only those at risk, in pages, and only the ones someone can see', async () => {
+    for (const name of ['One', 'Two', 'Three'])
+      await h.createTask(all.org, await named(name), all.member, { endsIn: -1 });
+    await h.createTask(all.org, await named('Today'), all.member, { endsIn: 0 });
+    await h.createTask(all.org, await named('Ended', all.manager, 'completed'), all.member, {
+      endsIn: -1,
+    });
+    const names = async (person: Person, query: string) => {
+      const { status, body } = await list(person, query);
+      expect(status).toBe(200);
+      return [body.projects.map((p: Project) => p.name), body.next];
+    };
+    const [first, next] = await names(all.manager, '?atRisk=true&limit=2');
+    expect(first).toEqual(['One', 'Three']);
+    expect(await names(all.manager, `?atRisk=true&limit=2&cursor=${next}`)).toEqual([
+      ['Two'],
+      null,
+    ]);
+    expect(await names(all.manager, '?atRisk=true&status=completed')).toEqual([[], null]);
+    // Owning a task is not access to its project.
+    expect(await names(all.member, '?atRisk=true')).toEqual([[], null]);
+  });
+
   it('calls nothing late in a project that is not active', async () => {
     const project = await named('Ended', all.manager, 'completed');
     await h.createTask(all.org, project, all.member, { endsIn: -3 });

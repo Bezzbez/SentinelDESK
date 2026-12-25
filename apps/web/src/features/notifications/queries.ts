@@ -66,7 +66,14 @@ function putRead(client: QueryClient, org: string, isRead: (id: string) => boole
         })),
       },
   );
-  client.setQueryData(unreadQuery(org).queryKey, (old) => old && { unread: Math.max(0, left) });
+  client.setQueryData(
+    unreadQuery(org).queryKey,
+    (old) =>
+      old && {
+        unread: Math.max(0, left),
+        newest: old.newest && !isRead(old.newest.id) ? old.newest : null,
+      },
+  );
 }
 
 /** For opening one. The person is leaving for its task, so a problem only leaves it unread. */

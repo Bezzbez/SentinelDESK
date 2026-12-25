@@ -55,14 +55,14 @@ function InvitationList({ invitations }: { invitations: Invitation[] }) {
             <Cell className="font-medium wrap-anywhere">{invitation.email}</Cell>
             <Cell label="Role">{roleName[invitation.role]}</Cell>
             <Cell label="Invited by">{invitation.invitedBy ?? 'A platform admin'}</Cell>
-            <Cell label="Expires" className="sm:whitespace-nowrap">
+            <Cell label="Expires" className="wide:whitespace-nowrap">
               {moment(invitation.expiresAt)}
             </Cell>
-            <Cell className="w-0 max-sm:w-auto max-sm:pt-2">
+            <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
               <Button
                 look="quiet"
                 aria-label={`Revoke the invitation for ${invitation.email}`}
-                className="max-sm:w-full"
+                className="max-wide:w-full"
                 onClick={(event) => {
                   opener.current = event.currentTarget;
                   setRevoking(invitation);

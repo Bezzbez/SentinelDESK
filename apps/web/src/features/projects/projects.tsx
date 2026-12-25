@@ -1,6 +1,5 @@
 'use client';
 
-import { ProjectStatus } from '@sentineldesk/contracts';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -17,13 +16,21 @@ import { count, projectStatusName } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
 import { NewProjectDialog } from './new-project-dialog';
 import { ProjectCard } from './project-card';
-import { projectsQuery } from './queries';
+import { projectsQuery, type ProjectList } from './queries';
+
+const lists: { value: ProjectList; name: string }[] = [
+  { value: 'active', name: projectStatusName.active },
+  { value: 'at-risk', name: 'At risk' },
+  { value: 'completed', name: projectStatusName.completed },
+  { value: 'archived', name: projectStatusName.archived },
+];
 
 export function Projects() {
   const { slug: org, role } = useOrganization();
   const manages = role !== 'member';
-  const status = ProjectStatus.catch('active').parse(useSearchParams().get('status'));
-  const projects = useInfiniteQuery(projectsQuery(org, status));
+  const wanted = useSearchParams().get('status');
+  const list = lists.find(({ value }) => value === wanted) ?? lists[0]!;
+  const projects = useInfiniteQuery(projectsQuery(org, list.value));
   const [creating, setCreating] = useState(false);
   const newButton = useRef<HTMLButtonElement>(null);
 
@@ -40,10 +47,10 @@ export function Projects() {
       </header>
       <Segments
         label="Which projects"
-        current={status}
-        items={ProjectStatus.options.map((value) => ({
+        current={list.value}
+        items={lists.map(({ value, name }) => ({
           value,
-          name: projectStatusName[value],
+          name,
           href: projectsPath(org) + (value === 'active' ? '' : `?status=${value}`),
         }))}
       />
@@ -52,7 +59,7 @@ export function Projects() {
         projects.data.length ? (
           <>
             <ul
-              aria-label={`${projectStatusName[status]} projects`}
+              aria-label={list.value === 'at-risk' ? 'Projects at risk' : `${list.name} projects`}
               className="animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4"
             >
               {projects.data.map((project) => (
@@ -66,7 +73,7 @@ export function Projects() {
             />
           </>
         ) : (
-          <NoProjects status={status} manages={manages} />
+          <NoProjects list={list.value} manages={manages} />
         )
       ) : projects.isError ? (
         <LoadProblem failure={projects.error} retry={projects.refetch} />
@@ -78,8 +85,14 @@ export function Projects() {
   );
 }
 
-function NoProjects({ status, manages }: { status: ProjectStatus; manages: boolean }) {
-  switch (status) {
+function NoProjects({ list, manages }: { list: ProjectList; manages: boolean }) {
+  switch (list) {
+    case 'at-risk':
+      return (
+        <Empty title="No projects at risk">
+          An active project appears here while one of its tasks is late.
+        </Empty>
+      );
     case 'archived':
       return (
         <Empty art="folder" title="The archive is empty">

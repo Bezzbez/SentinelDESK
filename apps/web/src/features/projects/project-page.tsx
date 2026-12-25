@@ -17,6 +17,7 @@ import { PageTitle } from '@/components/page-title';
 import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { projectsPath } from '@/lib/paths';
+import { useTabTitle } from '@/lib/use-tab-title';
 import { useOrganization } from '../shell/organization';
 import { NewTaskDialog } from '../tasks/new-task-dialog';
 import { AccessDialog } from './access-dialog';
@@ -41,6 +42,7 @@ export function ProjectPage() {
   const { slug: org } = useOrganization();
   const { project: slug } = useParams<{ project: string }>();
   const { data: project, error, refetch } = useQuery(projectQuery(org, slug));
+  useTabTitle(error?.status === 404 ? undefined : project?.name);
 
   // Also when it was here a moment ago: the person may have lost access meanwhile.
   if (error?.status === 404) return <PageMissing />;

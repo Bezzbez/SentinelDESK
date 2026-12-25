@@ -33,7 +33,7 @@ export function Notifications() {
   // The number can be a minute old, and it should say the same as the list that opens now.
   const client = useQueryClient();
   useEffect(() => void client.invalidateQueries(unreadQuery(org)), [client, org]);
-  const unread = useQuery({ ...unreadQuery(org), enabled: false }).data?.unread;
+  const now = useQuery({ ...unreadQuery(org), enabled: false }).data;
 
   const announce = useAnnounce();
   const list = useRef<HTMLDivElement>(null);
@@ -43,7 +43,21 @@ export function Notifications() {
     list.current?.focus();
   });
   const newest = shown?.[0];
-  const someUnread = Boolean(unread) || shown?.some(({ read }) => !read);
+  // The bell asks every minute. The list only says so, because rows that move by themselves are
+  // easy to click by mistake.
+  const arrived =
+    shown !== undefined &&
+    Boolean(now?.newest) &&
+    !shown.some(({ id }) => id === now!.newest!.id) &&
+    (!newest || now!.newest!.at >= newest.at);
+  useEffect(() => {
+    if (arrived) announce('There are new notifications.');
+  }, [arrived, announce]);
+  const showNew = async () => {
+    list.current?.focus();
+    if ((await refetch()).isSuccess) announce('The new notifications are shown.');
+  };
+  const someUnread = Boolean(now?.unread) || shown?.some(({ read }) => !read);
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -65,6 +79,11 @@ export function Notifications() {
       </div>
       <Problem>{readAll.error?.message}</Problem>
       <div ref={list} tabIndex={-1} className="grid grid-cols-1 gap-4 outline-none">
+        {arrived && !query.isRefetching && (
+          <Button look="quiet" className="animate-rise justify-self-center" onClick={showNew}>
+            Show new notifications
+          </Button>
+        )}
         {shown ? (
           shown.length ? (
             <>

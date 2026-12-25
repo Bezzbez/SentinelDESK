@@ -3,7 +3,7 @@
 **Goal:** the reason SentinelDesk exists. Findings and tasks are linked, and closing one is honest.
 
 ## Before starting
-Q3 is answered.
+Q3 is answered: D37 in `docs/decisions.md`.
 
 ## Build
 - Assessments with scope, authorization and participants. Systems. Findings.

@@ -32,13 +32,13 @@ export function OrganizationTable({ organizations, onAction }: Props) {
             <Cell label="Address" className="wrap-anywhere">
               {organization.slug}
             </Cell>
-            <Cell label="Created" className="sm:whitespace-nowrap">
+            <Cell label="Created" className="wide:whitespace-nowrap">
               {moment(organization.createdAt)}
             </Cell>
             <Cell label="State">
               <StateWords state={state} />
             </Cell>
-            <Cell className="w-0 max-sm:w-auto max-sm:pt-2">
+            <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
               <RowMenu
                 label={`Actions for ${organization.name}`}
                 possible={actionsIn[state]}

@@ -43,7 +43,7 @@ export function MembersTable({ members, onAction }: Props) {
           <Cell label="Role">{roleName[member.role]}</Cell>
           {detailed && (
             <>
-              <Cell label="Last sign-in" className="sm:whitespace-nowrap">
+              <Cell label="Last sign-in" className="wide:whitespace-nowrap">
                 {member.status === 'suspended'
                   ? 'Not shown'
                   : member.lastSeenAt
@@ -54,7 +54,7 @@ export function MembersTable({ members, onAction }: Props) {
             </>
           )}
           {admin && (
-            <Cell className="w-0 max-sm:w-auto max-sm:pt-2">
+            <Cell className="w-0 max-wide:w-auto max-wide:pt-2">
               {member.id !== membershipId && (
                 <MemberMenu
                   member={member}

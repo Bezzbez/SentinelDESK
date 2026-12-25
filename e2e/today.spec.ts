@@ -67,7 +67,35 @@ test('people see what needs them, are told about it, and find out who did what',
   await jun.getByRole('button', { name: 'Mark all as read' }).click();
   await expect(bell('Notifications')).toBeVisible();
 
+  // One that arrives while the list is open is offered, and shown when he asks.
+  await jun.clock.install();
+  await jun.goto(`${home}/notifications`);
+  await expect(jun.getByText('Tomas Adeyemi assigned this to you')).toHaveCount(3);
+  await tomas.goto(`${home}/tasks?owner=everyone`);
+  await tomas.getByRole('link', { name: 'Write the release notes' }).click();
+  // Browser tabs carry the names, also when moving between pages and back to one seen before.
+  await expect(tomas).toHaveTitle('Write the release notes · SentinelDesk');
+  await tomas.getByRole('link', { name: 'Customer portal' }).first().click();
+  await expect(tomas).toHaveTitle('Customer portal · SentinelDesk');
+  await tomas.goBack();
+  await expect(tomas).toHaveTitle('Write the release notes · SentinelDesk');
+  await tomas.getByLabel('New comment').fill('Please mention the new search.');
+  await tomas.getByRole('button', { name: 'Add the comment' }).click();
+  await expect(tomas.getByText('Please mention the new search.')).toBeVisible();
+  await tomas.getByRole('link', { name: 'Projects', exact: true }).first().click();
+  await expect(tomas).toHaveTitle('Projects · SentinelDesk');
+  await jun.clock.fastForward('01:01');
+  await jun.getByRole('button', { name: 'Show new notifications' }).click();
+  await expect(jun.getByText('Tomas Adeyemi commented')).toBeVisible();
+  await expect(jun.getByRole('button', { name: 'Show new notifications' })).toHaveCount(0);
+
   // Each number leads to the list that it counts.
+  await tomas.goto(home);
+  await tomas.getByRole('link', { name: /^1 at risk/ }).click();
+  await expect(tomas).toHaveURL(/status=at-risk/);
+  await expect(
+    tomas.getByRole('list', { name: 'Projects at risk' }).getByRole('listitem'),
+  ).toHaveCount(1);
   await tomas.goto(home);
   await expect(tomas.getByText('Revoke old sessions')).toBeVisible();
   for (const [name, tasks] of [
@@ -87,6 +115,8 @@ test('people see what needs them, are told about it, and find out who did what',
     [jun, 'notifications', '/notifications'],
     [mara, 'audit', '/audit'],
     [mara, 'tasks-soon', '/tasks?owner=everyone&dueSoon=true'],
+    [mara, 'projects-at-risk', '/projects?status=at-risk'],
+    [mara, 'people', '/people'],
   ] as const) {
     await page.goto(home + path);
     await checkLayout(page, name, info);

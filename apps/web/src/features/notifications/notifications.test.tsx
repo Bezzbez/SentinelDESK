@@ -34,6 +34,8 @@ const listRoute = 'GET /orgs/halden/notifications';
 const countRoute = 'GET /orgs/halden/notifications/unread';
 const list = (notifications: Notification[], next: string | null = null) =>
   json({ notifications, next });
+const counted = (unread: number, newest: Notification | null = null) =>
+  json({ unread, newest: newest && { id: newest.id, at: newest.at } });
 /** The page inside the real frame, because the bell and the list have to agree. */
 const render = (answers: Parameters<typeof renderPage>[1]) =>
   renderPage(
@@ -76,7 +78,7 @@ test('the list says who and what, shows more, and the bell says how many', async
       'two',
     ),
     [`${listRoute}?cursor=two`]: list([notification(4)]),
-    [countRoute]: json({ unread: 3 }),
+    [countRoute]: counted(3),
   });
   await screen.findByText('Mara Lindqvist assigned this to you');
   screen.getByText('Mara Lindqvist commented');
@@ -96,7 +98,7 @@ test('the list says who and what, shows more, and the bell says how many', async
 test('opening one marks it as read, in the list and on the bell at once', async () => {
   const { requests } = render({
     [listRoute]: list([notification(1), notification(2)]),
-    [countRoute]: json({ unread: 2 }),
+    [countRoute]: counted(2),
     // Never answered: the page does not wait for it.
     [`POST /orgs/halden/notifications/${id(401)}/read`]: () => new Promise<Response>(() => {}),
   });
@@ -116,7 +118,7 @@ test('marking all as read sends the newest one shown and empties the unread list
   let read = false;
   const { requests } = render({
     [`${listRoute}?unread=true`]: () => list(read ? [] : [notification(2), notification(1)])(),
-    [countRoute]: () => json({ unread: read ? 0 : 2 })(),
+    [countRoute]: () => counted(read ? 0 : 2)(),
     'POST /orgs/halden/notifications/read': () => {
       read = true;
       return empty();
@@ -133,7 +135,7 @@ test('marking all as read sends the newest one shown and empties the unread list
 test('when marking all fails, everything stays unread and the reason is shown', async () => {
   render({
     [listRoute]: list([notification(1)]),
-    [countRoute]: json({ unread: 1 }),
+    [countRoute]: counted(1),
     'POST /orgs/halden/notifications/read': failure(429, 'SLOW', 'Wait a moment.'),
   });
   await screen.findByRole('link', { name: 'Task 1' });
@@ -144,7 +146,7 @@ test('when marking all fails, everything stays unread and the reason is shown', 
 });
 
 test('no notifications says what will come here', async () => {
-  render({ [listRoute]: list([]), [countRoute]: json({ unread: 0 }) });
+  render({ [listRoute]: list([]), [countRoute]: counted(0) });
   await screen.findByRole('heading', { name: 'No notifications' });
   expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull();
 });
@@ -170,7 +172,7 @@ test('only the number is asked for every minute, and only while the tab is visib
   let unread = 1;
   const { requests } = render({
     [listRoute]: list([notification(1)]),
-    [countRoute]: () => json({ unread })(),
+    [countRoute]: () => counted(unread)(),
   });
   const pass = (time: number) => act(() => vi.advanceTimersByTimeAsync(time));
   await pass(1000);
@@ -189,4 +191,48 @@ test('only the number is asked for every minute, and only while the tab is visib
   await pass(600_000);
   expect(requests).toEqual([]);
   visible.mockRestore();
+});
+
+test('new ones are offered while the list is open, and shown when I ask', async () => {
+  const [old, later] = [notification(1), notification(2, { at: '2026-12-24T10:05:00.000Z' })];
+  let arrived = false;
+  const { client, requests } = render({
+    [listRoute]: () => list(arrived ? [later, old] : [old])(),
+    [countRoute]: () => (arrived ? counted(2, later) : counted(1, old))(),
+  });
+  await screen.findByRole('link', { name: 'Task 1' });
+  await waitFor(() => expect(bells()[0]).toBe('Notifications, 1 unread'));
+  expect(screen.queryByRole('button', { name: 'Show new notifications' })).toBeNull();
+
+  arrived = true;
+  const asked = () => requests.filter(({ route }) => route === listRoute).length;
+  const before = asked();
+  await act(() =>
+    client.invalidateQueries({ queryKey: ['organization', 'halden', 'notifications', 'unread'] }),
+  );
+  await screen.findByText('There are new notifications.');
+  // Only offered: rows that move by themselves are easy to click by mistake, and asking for the
+  // list on a timer would keep a forgotten session open.
+  expect(screen.queryByRole('link', { name: 'Task 2' })).toBeNull();
+  expect(asked()).toBe(before);
+  press('Show new notifications');
+  await screen.findByRole('link', { name: 'Task 2' });
+  expect(screen.queryByRole('button', { name: 'Show new notifications' })).toBeNull();
+  expect(document.activeElement?.contains(screen.getByRole('link', { name: 'Task 2' }))).toBe(true);
+});
+
+test('the first one can arrive on an empty page', async () => {
+  render({ [listRoute]: list([]), [countRoute]: counted(1, notification(1)) });
+  await screen.findByRole('button', { name: 'Show new notifications' });
+});
+
+test('an older unread one is not called new', async () => {
+  const older = notification(9, { at: '2026-12-01T10:00:00.000Z' });
+  render({
+    [listRoute]: list([notification(1, { read: true })], 'two'),
+    [countRoute]: counted(1, older),
+  });
+  await waitFor(() => expect(bells()[0]).toBe('Notifications, 1 unread'));
+  await screen.findByRole('link', { name: 'Task 1' });
+  expect(screen.queryByRole('button', { name: 'Show new notifications' })).toBeNull();
 });

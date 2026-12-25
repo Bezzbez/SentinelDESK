@@ -21,7 +21,7 @@ export function TaskTable({ tasks, withProject }: Props) {
     >
       {tasks.map((task) => (
         <Row key={task.id}>
-          <Cell className="py-1.5 sm:min-w-24 md:min-w-40">
+          <Cell className="py-1.5 wide:min-w-40">
             <Link
               href={taskPath(org, task.id)}
               className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
@@ -31,7 +31,7 @@ export function TaskTable({ tasks, withProject }: Props) {
           </Cell>
           {withProject && (
             <Cell label="Project">
-              <span className="wrap-anywhere sm:line-clamp-2">{task.project.name}</span>
+              <span className="wrap-anywhere wide:line-clamp-2">{task.project.name}</span>
               {task.project.status !== 'active' && (
                 <span className="block text-sm text-soft">
                   {projectStatusName[task.project.status]}
@@ -39,10 +39,10 @@ export function TaskTable({ tasks, withProject }: Props) {
               )}
             </Cell>
           )}
-          <Cell label="Owner" className="sm:min-w-32">
+          <Cell label="Owner" className="wide:min-w-32">
             <Owner owner={task.owner} />
           </Cell>
-          <Cell label="Status" className="sm:whitespace-nowrap">
+          <Cell label="Status" className="wide:whitespace-nowrap">
             {taskStatusName[task.status]}
           </Cell>
           <Cell label="Priority">{priorityName[task.priority]}</Cell>

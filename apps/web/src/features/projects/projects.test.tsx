@@ -62,6 +62,28 @@ test('the address chooses the archive, which says what belongs there', async () 
   await screen.findByText('The archive is empty');
 });
 
+test('at risk has its own list', async () => {
+  goTo('/?status=at-risk');
+  renderPages('list', 'member', {
+    'GET /orgs/halden/projects?status=active&atRisk=true': json({
+      projects: [listed({ atRisk: true, tasks: { total: 4, done: 1, late: 1 } })],
+      next: null,
+    }),
+  });
+  await screen.findByRole('list', { name: 'Projects at risk' });
+  screen.getByText('At risk, 1 late task');
+  expect(screen.getByRole('link', { name: 'At risk' }).getAttribute('aria-current')).toBe('page');
+});
+
+test('the browser tab says which project it is, and stops when I leave', async () => {
+  document.title = 'Project · SentinelDesk';
+  renderPages('one', 'member');
+  await screen.findByRole('heading', { name: 'Customer portal' });
+  expect(document.title).toBe('Customer portal · SentinelDesk');
+  cleanup();
+  expect(document.title).toBe('Project · SentinelDesk');
+});
+
 test('a manager creates a project and lands on its page', async () => {
   const { requests } = renderPages('list', 'manager', {
     'GET /orgs/halden/projects?status=active': json({ projects: [], next: null }),

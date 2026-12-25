@@ -16,6 +16,7 @@ import { dayText } from '@/lib/days';
 import { moment } from '@/lib/format';
 import { projectPath } from '@/lib/paths';
 import { priorityName } from '@/lib/words';
+import { useTabTitle } from '@/lib/use-tab-title';
 import { refreshWork } from '../projects/queries';
 import { useOrganization } from '../shell/organization';
 import { Comments } from './comments';
@@ -29,6 +30,7 @@ export function TaskPage() {
   const { slug: org } = useOrganization();
   const { id } = useParams<{ id: string }>();
   const { data: task, error, refetch } = useQuery(taskQuery(org, id));
+  useTabTitle(error?.status === 404 ? undefined : task?.title);
 
   // Also when it was here a moment ago: the person may have lost access meanwhile.
   if (error?.status === 404) return <PageMissing />;

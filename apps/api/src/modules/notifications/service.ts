@@ -38,7 +38,11 @@ export async function listNotifications(
 
 export async function countUnread(c: Context): Promise<ResponseOf<typeof notifications.count>> {
   const caller = await currentCaller(c);
-  return { unread: await repo.countUnread(c.tenant, c.organization.id, caller) };
+  const newest = await repo.newestUnread(c.tenant, c.organization.id, caller);
+  return {
+    unread: newest ? await repo.countUnread(c.tenant, c.organization.id, caller) : 0,
+    newest: newest && { id: newest.id, at: newest.createdAt.toISOString() },
+  };
 }
 
 /** Someone else's, a hidden one and an unknown one all get the same answer. */

@@ -67,7 +67,7 @@ test('a member sees their own work, and each number leads to its list', async ()
   ]);
 });
 
-test('a manager also sees the projects, without a link where no list shows the number', async () => {
+test('a manager also sees the projects, and each number opens its list', async () => {
   render('manager', json(home({ projects, attention: { total: 12, tasks: [late] } })));
   const all = await screen.findByRole('link', { name: 'See all 12 late tasks' });
   expect(all.getAttribute('href')).toBe('/o/halden/tasks?owner=everyone&late=true');
@@ -77,7 +77,7 @@ test('a manager also sees the projects, without a link where no list shows the n
     ['1 late', '/o/halden/tasks?late=true'],
     ['2 ending soon', '/o/halden/tasks?dueSoon=true'],
     ['4 active projects', '/o/halden/projects'],
-    ['3 at risk', null],
+    ['3 at risk', '/o/halden/projects?status=at-risk'],
     ['23 unfinished tasks', '/o/halden/tasks?owner=everyone'],
     ['5 tasks ending soon', '/o/halden/tasks?owner=everyone&dueSoon=true'],
   ]);

@@ -9,8 +9,8 @@ import { startFilters, toAddress, type Filters } from '../tasks/filters';
 interface Figure {
   n: number;
   name: string;
-  /** The list that shows exactly these. Left out when no page has such a list. */
-  href?: string;
+  /** The list that shows exactly these. */
+  href: string;
 }
 
 /** Single numbers, each leading to the list that it counts. */
@@ -40,7 +40,7 @@ export function Numbers({ home: { mine, projects, people } }: { home: Home }) {
               name: noun(projects.active, 'active project'),
               href: projectsPath(org),
             },
-            { n: projects.atRisk, name: 'at risk' },
+            { n: projects.atRisk, name: 'at risk', href: `${projectsPath(org)}?status=at-risk` },
             // Without the late ones, which the page starts with.
             {
               n: projects.tasks.unfinished,
@@ -78,32 +78,21 @@ function Group({ name, figures }: { name: string; figures: Figure[] }) {
     <section aria-label={name} className="rounded-xl border border-line bg-panel p-2">
       <h2 className="px-3 pt-2 pb-1 text-xl">{name}</h2>
       <ul>
-        {figures.map(({ n, name: what, href }) => {
-          const words = (
-            <>
+        {figures.map(({ n, name: what, href }) => (
+          <li key={what}>
+            <Link
+              href={href}
+              className="group flex min-h-11 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-line"
+            >
               <span className="min-w-11 font-head text-xl font-semibold tabular-nums">{n}</span>{' '}
               {what}
-            </>
-          );
-          return (
-            <li key={what}>
-              {href ? (
-                <Link
-                  href={href}
-                  className="group flex min-h-11 items-center gap-2 rounded-lg px-3 transition-colors duration-150 hover:bg-line"
-                >
-                  {words}
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="ml-auto size-4 shrink-0 text-soft transition duration-150 group-hover:translate-x-0.5 group-hover:text-blue"
-                  />
-                </Link>
-              ) : (
-                <p className="flex min-h-11 items-center gap-2 px-3 text-soft">{words}</p>
-              )}
-            </li>
-          );
-        })}
+              <ChevronRight
+                aria-hidden="true"
+                className="ml-auto size-4 shrink-0 text-soft transition duration-150 group-hover:translate-x-0.5 group-hover:text-blue"
+              />
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );

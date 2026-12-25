@@ -141,6 +141,13 @@ it.each(['admin', 'manager', 'member'] as const)(
     expect(answer.attention.total).toBe(role === 'member' ? mine.late : everyone.late);
 
     // The number and the list it opens agree.
+    if (answer.projects) {
+      const res = await who.client.call(
+        'get',
+        `/orgs/${scene.org.slug}/projects?atRisk=true&limit=100`,
+      );
+      expect(res.body.projects).toHaveLength(answer.projects.atRisk);
+    }
     for (const [owner, numbers] of [
       ['&owner=me', mine],
       ['', everyone],

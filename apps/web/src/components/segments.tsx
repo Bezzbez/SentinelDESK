@@ -16,7 +16,7 @@ export function Segments<Value extends string>({ label, items, current }: Props<
           href={href}
           scroll={false}
           aria-current={value === current ? 'page' : undefined}
-          className="flex min-h-11 items-center rounded-[7px] px-4 font-medium text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+          className="flex min-h-11 items-center rounded-[7px] px-4 font-medium max-sm:px-3 text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
         >
           {name}
         </Link>
