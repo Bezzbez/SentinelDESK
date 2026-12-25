@@ -24,7 +24,7 @@ await runCommand(async (db, config) => {
     );
   if (results['other key'])
     console.log(
-      `PROBLEM  ${trails(results['other key'])} sealed with another key. "pnpm keys:status" names it. Put it into OLD_SECRET_KEYS and use "--from".`,
+      `PROBLEM  ${trails(results['other key'])} sealed with another key. "pnpm keys:status" names it. Put it first in OLD_SECRET_KEYS, or name it with "--from".`,
     );
   return !results['other key'];
 });

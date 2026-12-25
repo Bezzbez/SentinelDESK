@@ -6,10 +6,10 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 
 | Result | Requirements |
 |---|---|
-| Passed | 154 |
+| Passed | 155 |
 | Partly | 8 |
 | Not passed | 4 |
-| Not checked | 2 |
+| Not checked | 1 |
 | Not applicable | 85 |
 
 "Partly" and "Not passed" both mean that the requirement is not met.
@@ -18,7 +18,6 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 ## Open points
 | Requirement | Result | Why |
 |---|---|---|
-| V4.2.1 | Not checked | Request smuggling was not tried. For the Burp Suite test |
 | V6.5.5 | Not passed | A code from an authenticator app is accepted one step early or late, so up to 90 seconds instead of 30 (D22). Each code still works once. Links from emails last 10 minutes |
 | V11.2.2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. Another algorithm for secrets or password hashes needs a new release, and older password hashes are not renewed by themselves |
 | V12.2.2 | Not passed | The trial used a certificate of its own. A public one needs a domain name. Caddy then gets it by itself |
@@ -107,7 +106,7 @@ Not applicable, the pages take no messages from other windows. `BroadcastChannel
 | V4.1.1 | 1 | Passed | Seen in the server setup on 25 December 2026: the right type everywhere, with `charset=utf-8` for text, scripts and SVG |
 | V4.1.2 | 2 | Passed | Seen in the server setup on 25 December 2026: pages are sent on to HTTPS; the API answers 403 without HTTPS |
 | V4.1.3 | 2 | Passed | Seen in the server setup on 25 December 2026: made-up `X-Forwarded-For` and `X-Real-IP` were ignored, and the real address was saved. Test: `web/src/server.test.ts`; `e2e/journey.spec.ts` |
-| V4.2.1 | 2 | Not checked | Request smuggling was not tried. For the Burp Suite test |
+| V4.2.1 | 2 | Passed | Seen, and test: `e2e/wire.spec.ts` for the web app and the API. Twelve requests with an unclear end, also through Caddy on 25 December 2026: nobody else got the answer to a hidden request |
 
 Not applicable, no GraphQL and no WebSocket: V4.3.1, V4.3.2, V4.4.1, V4.4.2, V4.4.3, V4.4.4.
 
