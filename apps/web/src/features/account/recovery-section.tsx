@@ -3,10 +3,14 @@
 import { me } from '@sentineldesk/contracts';
 import { useRef, useState } from 'react';
 import { useAnnounce } from '@/components/announcer';
+import { FormDialog } from '@/components/form-dialog';
 import { RecoveryCodes } from '@/components/recovery-codes';
 import { Button } from '@/components/ui/button';
+import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
-import { PasswordDialog } from './password-dialog';
+import { useApiForm } from '@/lib/use-api-form';
+import { CurrentPasswordField } from './current-password-field';
+import { FreshCodeField } from './fresh-code-field';
 import { Section } from './section';
 
 export function RecoverySection({ email }: { email: string }) {
@@ -38,18 +42,52 @@ export function RecoverySection({ email }: { email: string }) {
         )}
       </div>
       {asking && (
-        <PasswordDialog
-          title="Make new recovery codes?"
-          action="Make new codes"
+        <RenewDialog
           email={email}
-          send={(password) => call(me.renewRecoveryCodes, { body: { password } })}
-          onDone={({ recoveryCodes }) => setCodes(recoveryCodes)}
+          onDone={setCodes}
           onClose={() => setAsking(false)}
           opener={area}
-        >
-          The codes you have now stop working.
-        </PasswordDialog>
+        />
       )}
     </Section>
+  );
+}
+
+interface DialogProps {
+  email: string;
+  onDone: (codes: string[]) => void;
+  onClose: () => void;
+  opener: FocusTarget;
+}
+
+function RenewDialog({ email, onDone, onClose, opener }: DialogProps) {
+  const { form, errors, problem, pending, submit } = useApiForm({
+    schema: me.renewRecoveryCodes.body,
+    defaultValues: { password: '', code: '' },
+    send: (body) => call(me.renewRecoveryCodes, { body }),
+    onDone: ({ recoveryCodes }) => {
+      onDone(recoveryCodes);
+      onClose();
+    },
+  });
+  return (
+    <FormDialog
+      title="Make new recovery codes?"
+      action="Make new codes"
+      pending={pending}
+      problem={problem}
+      onSubmit={submit}
+      onClose={onClose}
+      opener={opener}
+    >
+      <p className="text-soft">The codes you have now stop working.</p>
+      <CurrentPasswordField
+        email={email}
+        label="Your password"
+        error={errors.password?.message}
+        registration={form.register('password')}
+      />
+      <FreshCodeField error={errors.code?.message} registration={form.register('code')} />
+    </FormDialog>
   );
 }

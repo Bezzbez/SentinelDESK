@@ -16,9 +16,18 @@ const mailsTo = (address: string) => h.outbox.filter(({ to }) => to === address)
 const fresh = () => `new-${crypto.randomUUID().slice(0, 8)}@halden.example`;
 
 describe('changing the email address', () => {
-  const ask = (who: Person, email: string, password = who.password) => {
+  /** Every code works once, so the counter is put back between requests. */
+  const ask = async (who: Person, email: string, password = who.password, code?: string) => {
     kit.remember(email);
-    return who.client.call('post', '/me/email', { email, password });
+    await h.db.accounts.totpCredential.update({
+      where: { userId: who.user.id },
+      data: { lastUsedStep: 0 },
+    });
+    return who.client.call('post', '/me/email', {
+      email,
+      password,
+      code: code ?? kit.code(who.secret),
+    });
   };
   const linkTo = async (email: string) => {
     await expect.poll(() => mailsTo(email).length).toBeGreaterThan(0);
@@ -29,11 +38,13 @@ describe('changing the email address', () => {
   const open = (client: Person['client'], token: string) =>
     client.call('post', '/me/email/confirm', { token });
 
-  it('needs the password, and the link sent to the new address', async () => {
+  it('needs the password, a code, and the link sent to the new address', async () => {
     const who = await kit.personWithApp();
     const email = fresh();
     const wrong = await ask(who, email, 'not my password');
     expect([wrong.status, wrong.body.error.code]).toEqual([400, 'WRONG_PASSWORD']);
+    const noCode = await ask(who, email, who.password, '000000');
+    expect([noCode.status, noCode.body.error.code]).toEqual([400, 'WRONG_CODE']);
     expect((await ask(who, email)).status).toBe(204);
     expect((await who.client.call('get', '/me')).body.user.email).toBe(who.user.email);
 
@@ -139,7 +150,10 @@ describe('changing the authenticator app', () => {
   it('takes a recovery code from someone whose phone is gone', async () => {
     const who = await kit.personWithApp();
     const { recoveryCodes } = (
-      await who.client.call('post', '/me/recovery-codes', { password: who.password })
+      await who.client.call('post', '/me/recovery-codes', {
+        password: who.password,
+        code: kit.code(who.secret),
+      })
     ).body as { recoveryCodes: string[] };
     kit.remember(...recoveryCodes);
     const next = await start(who, recoveryCodes[0]!);

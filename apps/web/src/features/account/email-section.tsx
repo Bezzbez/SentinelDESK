@@ -10,6 +10,7 @@ import { Notice } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { CurrentPasswordField } from './current-password-field';
+import { FreshCodeField } from './fresh-code-field';
 import { Section } from './section';
 
 export function EmailSection({ email }: { email: string }) {
@@ -58,7 +59,7 @@ interface DialogProps {
 function EmailDialog({ email, opener, onClose, onSent }: DialogProps) {
   const { form, errors, problem, pending, submit } = useApiForm({
     schema: me.requestEmail.body,
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', code: '' },
     send: (body) => call(me.requestEmail, { body }),
     onDone: (_nothing, values) => {
       onSent(values.email);
@@ -96,6 +97,7 @@ function EmailDialog({ email, opener, onClose, onSent }: DialogProps) {
         error={errors.password?.message}
         registration={form.register('password')}
       />
+      <FreshCodeField error={errors.code?.message} registration={form.register('code')} />
     </FormDialog>
   );
 }

@@ -60,7 +60,7 @@ export async function confirmSetup(ctx: WithSession<typeof auth.confirmSetup>) {
 }
 
 /** From the app or from the list of recovery codes. Either one works once. */
-export function readCode(typed: string, userId: string, key: Buffer) {
+function readCode(typed: string, userId: string, key: Buffer) {
   const code = typed.toUpperCase().replace(/[\s-]/g, '');
   const fromApp = /^\d{6}$/.test(code);
   return {
@@ -98,4 +98,29 @@ export async function verifyCode(ctx: WithSession<typeof auth.verifyCode>) {
   ctx.setSession(token);
   const stage: SessionStage = 'full';
   return { stage };
+}
+
+/**
+ * Asks someone who is signed in for a code again, before they change how they sign in. `change`
+ * runs in the same transaction, so that a code is never used up for nothing.
+ */
+export async function withCode<Result>(
+  ctx: Omit<WithSession<unknown>, 'body'> & { body: { code: string } },
+  change: (tx: AccountDb) => Promise<Result>,
+): Promise<Result> {
+  const { db, config, session, security, body } = ctx;
+  const userId = session.user.id;
+  await countTry(ctx);
+  const { fromApp, redeem } = readCode(body.code, userId, config.SECRET_KEY);
+  const done = await db.accountsTransaction(async (tx) => {
+    await lockPerson(tx, userId);
+    return (await redeem(tx)) ? { result: await change(tx) } : null;
+  });
+  if (!done) {
+    await security('code_failed', userId);
+    throw wrongCode('That code did not work. Enter a new one, or an unused recovery code.');
+  }
+  await forgetTries(ctx);
+  if (!fromApp) await security('recovery_code_used', userId);
+  return done.result;
 }

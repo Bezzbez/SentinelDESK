@@ -6,7 +6,6 @@ import { useAnnounce } from '@/components/announcer';
 import { FormDialog } from '@/components/form-dialog';
 import { RecoveryCodes } from '@/components/recovery-codes';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
@@ -14,6 +13,7 @@ import { AppCodeField } from '../door/app-code-field';
 import { DoorForm } from '../door/door-form';
 import { ScanKey } from '../door/scan-key';
 import { CurrentPasswordField } from './current-password-field';
+import { FreshCodeField } from './fresh-code-field';
 import { Section } from './section';
 
 interface Key {
@@ -107,21 +107,7 @@ function StartDialog({ email, opener, onClose, onStarted }: StartProps) {
         error={errors.password?.message}
         registration={form.register('password')}
       />
-      <Field
-        label="Code"
-        hint="From the app you use now. If you no longer have it, enter a recovery code."
-        error={errors.code?.message}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            {...form.register('code')}
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            spellCheck={false}
-          />
-        )}
-      </Field>
+      <FreshCodeField error={errors.code?.message} registration={form.register('code')} />
     </FormDialog>
   );
 }

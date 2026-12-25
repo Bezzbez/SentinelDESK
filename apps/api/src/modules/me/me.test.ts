@@ -153,10 +153,11 @@ describe('changing the password', () => {
 
   it('shares 5 wrong attempts between everything that asks for the password', async () => {
     const { client, user, password } = await kit.person();
-    const wrong = { password: kit.newPassword() };
+    const wrongPassword = kit.newPassword();
     const paths = ['/me/recovery-codes', '/me/sessions/end'];
+    const bodies = [{ password: wrongPassword, code: '000000' }, { password: wrongPassword }];
     const tries = await Promise.all(
-      [0, 1, 2, 3, 4, 5, 6].map((i) => client.call('post', paths[i % 2]!, wrong)),
+      [0, 1, 2, 3, 4, 5, 6].map((i) => client.call('post', paths[i % 2]!, bodies[i % 2])),
     );
     expect(tries.map((res) => res.status).sort()).toEqual([400, 400, 400, 400, 400, 429, 429]);
     expect((await change(client, password, kit.newPassword())).status).toBe(429);
@@ -165,11 +166,16 @@ describe('changing the password', () => {
 });
 
 describe('recovery codes', () => {
-  it('are replaced after the password, with a new session id', async () => {
+  it('are replaced after the password and a code, with a new session id', async () => {
     const who = await kit.personWithApp();
     const old = who.client.cookie;
-    const first = await who.client.call('post', '/me/recovery-codes', { password: who.password });
-    const second = await who.client.call('post', '/me/recovery-codes', { password: who.password });
+    const renew = (code: string) =>
+      who.client.call('post', '/me/recovery-codes', { password: who.password, code });
+    const refused = await renew('000000');
+    expect([refused.status, refused.body.error.code]).toEqual([400, 'WRONG_CODE']);
+    const first = await renew(kit.code(who.secret));
+    const spare = first.body.recoveryCodes[1] as string;
+    const second = await renew(spare);
     expect([first.status, second.status]).toEqual([200, 200]);
     kit.remember(...first.body.recoveryCodes, ...second.body.recoveryCodes);
     expect(await works(kit.withCookie(old))).toBe(false);

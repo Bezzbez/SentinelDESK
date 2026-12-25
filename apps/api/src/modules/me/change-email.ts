@@ -5,6 +5,7 @@ import { endSessions } from '../../core/sessions';
 import { cancelTokens, deadLink, findToken, issueToken, useUp } from '../auth/one-time';
 import { emailChangedMail, newEmailMail } from '../auth/person';
 import { lockPerson, replaceSession } from '../auth/replace-session';
+import { withCode } from '../auth/second-factor';
 import { confirmPassword, describeMe } from './service';
 
 /** Tells nobody whether the address is taken. Its owner only gets an email that they can ignore. */
@@ -13,10 +14,11 @@ export async function requestEmail(ctx: WithSession<typeof me.requestEmail>) {
   const { id } = session.user;
   await confirmPassword(ctx, body.password, 'password');
   await limits.use('newEmail', id);
+  // Also made for an address that is taken, so that both take the same time.
+  const token = await withCode(ctx, (tx) => issueToken(tx, id, 'new_email', body.email));
   await security('email_change_requested', id);
   ctx.after(async () => {
     if (await db.accounts.user.findUnique({ where: { email: body.email } })) return;
-    const token = await issueToken(db.accounts, id, 'new_email', body.email);
     await mail(newEmailMail(body.email, `${config.WEB_ORIGIN}/new-email#${token}`));
   });
 }

@@ -5,28 +5,14 @@ import { cancelTokens } from '../auth/one-time';
 import { factorChangedMail } from '../auth/person';
 import { newRecoveryCodes, saveRecoveryCodes } from '../auth/recovery-codes';
 import { lockPerson, replaceSession } from '../auth/replace-session';
-import { countTry, forgetTries, readCode, wrongCode } from '../auth/second-factor';
+import { countTry, forgetTries, withCode, wrongCode } from '../auth/second-factor';
 import { confirmNextAuthenticator, startNextAuthenticator } from '../auth/totp';
 import { confirmPassword } from './service';
 
 /** The password and a code, as when signing in: an open session alone must not be enough. */
 export async function startAuthenticator(ctx: WithSession<typeof me.startAuthenticator>) {
-  const { db, session, body, config, security } = ctx;
-  const { user } = session;
-  await confirmPassword(ctx, body.password, 'password');
-  await countTry(ctx);
-  const { fromApp, redeem } = readCode(body.code, user.id, config.SECRET_KEY);
-  const next = await db.accountsTransaction(async (tx) => {
-    await lockPerson(tx, user.id);
-    return (await redeem(tx)) ? startNextAuthenticator(tx, config.SECRET_KEY, user) : null;
-  });
-  if (!next) {
-    await security('code_failed', user.id);
-    throw wrongCode('That code did not work. Enter a new one, or an unused recovery code.');
-  }
-  await forgetTries(ctx);
-  if (!fromApp) await security('recovery_code_used', user.id);
-  return next;
+  await confirmPassword(ctx, ctx.body.password, 'password');
+  return withCode(ctx, (tx) => startNextAuthenticator(tx, ctx.config.SECRET_KEY, ctx.session.user));
 }
 
 export async function confirmAuthenticator(ctx: WithSession<typeof me.confirmAuthenticator>) {

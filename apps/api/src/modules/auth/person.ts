@@ -125,3 +125,14 @@ export const factorChangedMail = (to: string, webOrigin: string): Mail => ({
     '',
   ].join('\n'),
 });
+
+export const factorRemovedMail = (to: string, webOrigin: string): Mail => ({
+  to,
+  subject: 'Your SentinelDesk authenticator app was removed',
+  text: [
+    'Whoever runs SentinelDesk removed the authenticator app from your account, because somebody said it was lost. You were signed out everywhere. Sign in with your password to add a new app.',
+    '',
+    `If you did not ask for this, tell an admin of your organization at once and choose a new password: ${webOrigin}/reset`,
+    '',
+  ].join('\n'),
+});

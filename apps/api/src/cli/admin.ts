@@ -1,5 +1,6 @@
 import { Email, Name } from '@sentineldesk/contracts';
 import { type AccountDb, type Database, saveSecurityEvent } from '@sentineldesk/database';
+import { endSessions } from '../core/sessions';
 import { cancelTokens } from '../modules/auth/one-time';
 import { issueResetToken, resetLink } from '../modules/auth/reset';
 
@@ -36,4 +37,26 @@ async function addAdmin(accounts: AccountDb, name: string, email: string): Promi
     requestId: 'command-line',
   });
   return id;
+}
+
+/**
+ * For someone who lost their authenticator app and every recovery code. They still need their
+ * password and a link sent to their email before they can add another app.
+ */
+export async function removeAuthenticator(db: Database, input: string): Promise<void> {
+  const email = Email.parse(input);
+  await db.accountsTransaction(async (accounts) => {
+    const user = await accounts.user.findUnique({ where: { email } });
+    if (!user) throw new Error('No account uses this email address.');
+    const { count } = await accounts.totpCredential.deleteMany({ where: { userId: user.id } });
+    if (!count) throw new Error('This account has no authenticator app. Nothing changed.');
+    await accounts.recoveryCode.deleteMany({ where: { userId: user.id } });
+    await cancelTokens(accounts, user.id);
+    await endSessions(accounts, user.id);
+    await saveSecurityEvent(accounts, {
+      userId: user.id,
+      kind: 'factor_removed',
+      requestId: 'command-line',
+    });
+  });
 }

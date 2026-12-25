@@ -6,6 +6,7 @@ import { assertGoodPassword, hashPassword, verifyPassword } from '../auth/passwo
 import { guessableWords, membershipsOf, passwordChangedMail } from '../auth/person';
 import { cancelTokens } from '../auth/one-time';
 import { newRecoveryCodes, saveRecoveryCodes } from '../auth/recovery-codes';
+import { withCode } from '../auth/second-factor';
 import { lockPerson, replaceSession } from '../auth/replace-session';
 
 export async function describeMe(
@@ -81,14 +82,13 @@ export async function changePassword(ctx: WithSession<typeof me.changePassword>)
 }
 
 export async function renewRecoveryCodes(ctx: WithSession<typeof me.renewRecoveryCodes>) {
-  const { db, session } = ctx;
+  const { session } = ctx;
   const userId = session.user.id;
   await confirmPassword(ctx, ctx.body.password, 'password');
   // Hashing ten codes is slow on purpose.
   await ctx.limits.use('recoveryCodes', userId);
   const { codes, hashes } = await newRecoveryCodes(userId);
-  const token = await db.accountsTransaction(async (tx) => {
-    await lockPerson(tx, userId);
+  const token = await withCode(ctx, async (tx) => {
     await saveRecoveryCodes(tx, userId, hashes);
     return replaceSession(tx, session, 'full', ctx.userAgent);
   });

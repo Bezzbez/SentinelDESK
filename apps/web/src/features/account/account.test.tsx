@@ -25,6 +25,7 @@ test('new email: sends nothing before both fields are right, then says where the
   press('Change the email address');
   type('New email address', 'not an email');
   type('Your password', 'secret words');
+  type(/^Code/, '123456');
   press('Send the link');
   await screen.findByText('Enter a valid email address.');
   expect(requests).toEqual([]);
@@ -43,6 +44,7 @@ test('new email: a wrong password is explained at its field', async () => {
   press('Change the email address');
   type('New email address', 'leo@norrvik.example');
   type('Your password', 'wrong');
+  type(/^Code/, '123456');
   press('Send the link');
   await waitFor(() =>
     expect(screen.getByLabelText('Your password').getAttribute('aria-invalid')).toBe('true'),

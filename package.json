@@ -21,6 +21,7 @@
     "db:migrate": "pnpm --filter @sentineldesk/database migrate",
     "db:seed": "pnpm --filter @sentineldesk/api seed",
     "admin:create": "pnpm --filter @sentineldesk/api admin:create",
+    "account:remove-app": "pnpm --filter @sentineldesk/api account:remove-app",
     "audit:seal-old": "pnpm --filter @sentineldesk/api audit:seal-old",
     "audit:verify": "pnpm --filter @sentineldesk/api audit:verify"
   },
@@ -29,7 +30,7 @@
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"

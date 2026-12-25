@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createHarness } from '../../test/harness';
 import { hashToken } from '../core/crypto';
+import { accountKit } from '../modules/auth/fixtures';
 import { verifyPassword } from '../modules/auth/passwords';
 import { requireTestDatabase } from '../modules/organizations/testing';
 import { sampleOrganizations } from './sample-data';
@@ -11,6 +12,7 @@ import { haldenAssessments } from './sample-findings';
 // The commands below write to whatever database the settings name.
 requireTestDatabase(process.env);
 const h = createHarness();
+const kit = accountKit(h);
 afterAll(() => h.close());
 
 /** Runs the real command against this run's test database. */
@@ -24,6 +26,25 @@ const run = (file: string, args: string[] = [], env: NodeJS.ProcessEnv = {}) =>
         resolve({ code: error ? Number(error.code) : 0, output: stdout + stderr }),
     );
   });
+
+describe('account:remove-app', () => {
+  it('lets someone start again with their password and email, and never without', async () => {
+    const who = await kit.personWithApp();
+    const smtp = { SMTP_URL: 'smtp://127.0.0.1:1' };
+    const { code, output } = await run('./remove-app.ts', [who.user.email], smtp);
+    expect(code).toBe(0);
+    expect(output).toContain('could not be sent');
+    expect((await who.client.call('get', '/me')).status).toBe(401);
+    const client = await kit.passwordStep(who);
+    expect((await client.call('get', '/me')).body.stage).toBe('setup');
+    expect((await client.call('post', '/auth/setup')).body.error.code).toBe('CONFIRM_EMAIL_FIRST');
+    expect(await kit.events(who.user.id)).toContain('factor_removed');
+
+    const again = await run('./remove-app.ts', [who.user.email], smtp);
+    expect([again.code, again.output]).toEqual([1, expect.stringContaining('Nothing changed')]);
+    expect((await run('./remove-app.ts', ['nobody@halden.example'])).code).toBe(1);
+  });
+});
 
 describe('admin:create', () => {
   const email = `${crypto.randomUUID()}@halden.example`;

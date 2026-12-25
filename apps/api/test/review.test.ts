@@ -256,10 +256,16 @@ it('one person cannot keep everyone else waiting', async () => {
 });
 
 it('renews recovery codes at most 5 times an hour', async () => {
-  const { client, password } = await kit.personWithApp();
+  const { client, password, user, secret } = await kit.personWithApp();
   const answers: number[] = [];
-  for (let i = 0; i < 6; i++)
-    answers.push((await client.call('post', '/me/recovery-codes', { password })).status);
+  for (let i = 0; i < 6; i++) {
+    await h.db.accounts.totpCredential.update({
+      where: { userId: user.id },
+      data: { lastUsedStep: 0 },
+    });
+    const body = { password, code: kit.code(secret) };
+    answers.push((await client.call('post', '/me/recovery-codes', body)).status);
+  }
   expect(answers).toEqual([200, 200, 200, 200, 200, 429]);
 });
 

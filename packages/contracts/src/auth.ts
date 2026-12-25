@@ -134,7 +134,7 @@ export const me = {
   renewRecoveryCodes: endpoint({
     method: 'POST',
     path: '/me/recovery-codes',
-    body: z.strictObject({ password: Password }),
+    body: z.strictObject({ password: Password, code: FactorCode }),
     response: z.strictObject({ recoveryCodes: z.array(z.string()) }),
   }),
   /**
@@ -144,7 +144,7 @@ export const me = {
   requestEmail: endpoint({
     method: 'POST',
     path: '/me/email',
-    body: z.strictObject({ email: Email, password: Password }),
+    body: z.strictObject({ email: Email, password: Password, code: FactorCode }),
   }),
   /** The link from that email, in a browser where the same person is signed in. */
   confirmEmail: endpoint({
