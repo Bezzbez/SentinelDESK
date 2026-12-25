@@ -77,6 +77,8 @@ export const AppCode = z
   .trim()
   .regex(/^\d{6}$/, 'Enter the 6 digits.');
 export const TimeZone = z.string().refine((zone) => {
+  // An offset such as +05:00 also works, but knows nothing of summer time.
+  if (/^[+-]/.test(zone)) return false;
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone });
     return true;

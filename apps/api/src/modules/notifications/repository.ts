@@ -6,11 +6,15 @@ import { type Caller, ownerHasAccess, visibleTo } from '../projects/access';
 import { withPeople } from '../tasks/repository';
 import { person } from '../teams/people';
 
-/** Their own, without those about tasks they can no longer see. Every query here starts with it. */
+/**
+ * Their own, without those about tasks they can no longer see, and without reminders about tasks
+ * that someone else owns now. Every query here starts with it.
+ */
 const mine = (organizationId: string, caller: Caller): Prisma.NotificationWhereInput => ({
   organizationId,
   recipientId: caller.id,
   task: { project: visibleTo(caller) },
+  OR: [{ kind: { in: ['assigned', 'comment'] } }, { task: { ownerId: caller.id } }],
 });
 
 /** Everything up to and including this one, in the order of the list. */
@@ -63,33 +67,59 @@ export const markRead = (
 export const create = (db: TenantDb, data: Prisma.NotificationUncheckedCreateInput) =>
   db.notification.create({ data });
 
+/** Whether this person already has the same news and has not read it yet. */
+export const hasUnread = async (
+  db: TenantDb,
+  same: Pick<
+    Prisma.NotificationUncheckedCreateInput,
+    'organizationId' | 'recipientId' | 'kind' | 'taskId' | 'actorId'
+  >,
+) => (await db.notification.findFirst({ where: { ...same, readAt: null } })) !== null;
+
+/** Rows for one transaction. Few enough to stay far below its time limit and to lock briefly. */
+export const batch = 1_000;
+
 /**
- * One reminder for the owner of each unfinished task that ends soon or is late. The unique key
- * `notification_once` drops those already sent. In a fixed order, so that two processes doing
- * this at once wait for each other instead of getting stuck.
+ * One reminder for the owner of each unfinished task that ends soon or is late, for one batch of
+ * those that have none yet. Returns how many were sent. The unique key `notification_once` stops
+ * a second one when two processes do this at once, and the fixed order lets them wait for each
+ * other instead of getting stuck.
  */
 export const createReminders = (db: TenantDb, organizationId: string, today: string) =>
   db.$executeRaw`
-    insert into notification (id, organization_id, recipient_id, kind, task_id, ends_on)
-    select gen_random_uuid(), t.organization_id, t.owner_id,
-      (case when t.ends_on < ${today}::date then 'late' else 'due_soon' end)::notification_kind,
-      t.id, t.ends_on
+    insert into notification (id, organization_id, recipient_id, kind, task_id, ends_on, created_at)
+    select gen_random_uuid(), t.organization_id, t.owner_id, reminder.kind, t.id, t.ends_on,
+      clock_timestamp()
     from task t
       join project p on p.organization_id = t.organization_id and p.id = t.project_id
       join membership m on m.organization_id = t.organization_id and m.id = t.owner_id
       join "user" u on u.id = m.user_id
+      cross join lateral (
+        select (case when t.ends_on < ${today}::date then 'late' else 'due_soon' end)
+          ::notification_kind as kind) reminder
     where t.organization_id = ${organizationId}::uuid
       and t.status <> 'done' and p.status = 'active'
       and t.ends_on <= ${addDays(today, dueSoonDays)}::date
       and ${ownerHasAccess}
+      and not exists (
+        select 1 from notification n
+        where n.organization_id = t.organization_id and n.task_id = t.id
+          and n.recipient_id = t.owner_id and n.kind = reminder.kind and n.ends_on = t.ends_on)
     order by t.id
+    limit ${batch}
     on conflict do nothing`;
 
-/** Keeps the reminder of a task's present end date: without it, the same one would be sent again. */
+/**
+ * One batch of old ones. Keeps the reminder of a task's present end date: without it, the same one
+ * would be sent again.
+ */
 export const removeOld = (db: TenantDb, organizationId: string, before: Date) =>
   db.$executeRaw`
-    delete from notification n using task t
-    where n.organization_id = ${organizationId}::uuid
-      and t.organization_id = n.organization_id and t.id = n.task_id
-      and n.created_at < ${before.toISOString()}::timestamptz
-      and n.ends_on is distinct from t.ends_on`;
+    delete from notification where id in (
+      select n.id from notification n
+        join task t on t.organization_id = n.organization_id and t.id = n.task_id
+      where n.organization_id = ${organizationId}::uuid
+        and n.created_at < ${before.toISOString()}::timestamptz
+        and n.ends_on is distinct from t.ends_on
+      order by n.id
+      limit ${batch})`;

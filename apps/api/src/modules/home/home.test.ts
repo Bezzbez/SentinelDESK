@@ -2,9 +2,14 @@ import type { Home } from '@sentineldesk/contracts';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createHarness } from '../../../test/harness';
-import { fromDay } from '../../core/dates';
+import { fromDay, todayIn } from '../../core/dates';
 import { type Person, setMember } from '../organizations/testing';
 import { createScene, type Scene } from '../tasks/testing';
+
+vi.mock('../../core/dates', async (original) => {
+  const dates = await original<typeof import('../../core/dates')>();
+  return { ...dates, todayIn: vi.fn(dates.todayIn) };
+});
 
 const h = createHarness();
 /** Counts straight from the tables, as their owner, without any of the API's code. */
@@ -178,6 +183,22 @@ it('is calm and complete when there is nothing to do', async () => {
     attention: { total: 0, tasks: [] },
     next: [],
   });
+});
+
+it('asks for the date once, so that midnight cannot fall between a number and its list', async () => {
+  await scene.inOrg((t) =>
+    t.task.update({
+      where: { id: scene.task.id },
+      data: { startsOn: fromDay('2026-06-01'), endsOn: fromDay('2026-06-10') },
+    }),
+  );
+  // Midnight comes right after the first look at the date.
+  vi.mocked(todayIn).mockReturnValueOnce('2026-06-10').mockReturnValue('2026-06-11');
+  const { mine, attention, next } = await home(scene.member).finally(() =>
+    vi.mocked(todayIn).mockReset(),
+  );
+  expect([mine.late, attention.total, attention.tasks.length]).toEqual([0, 0, 0]);
+  expect(next).toHaveLength(1);
 });
 
 it("late changes at midnight in the organization's time zone", async () => {

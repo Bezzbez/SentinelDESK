@@ -85,7 +85,7 @@ Closing or reopening a finding, finishing a task and archiving a project lock ro
 ## Indexes to start with
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`
 - `finding (organization_id, status, severity)`, `finding (organization_id, task_id)` and unique `finding (organization_id, number)`
-- `audit_event (organization_id, at)` and `audit_event (organization_id, record_type, record_id)`
+- `audit_event (organization_id, at)`, `(organization_id, actor_id, at)` and `(organization_id, record_type, record_id)`
 - `notification (organization_id, recipient_id, created_at, id)`, and the unread ones by recipient
 
 ## Seed data

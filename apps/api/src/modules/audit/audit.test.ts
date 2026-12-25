@@ -250,6 +250,17 @@ describe('filters', () => {
   ])('refuse %o', async (query) => expect((await get(scene.admin, query)).status).toBe(400));
 });
 
+it('finds the events of one person with an index, because the trail only grows', async () => {
+  const plan = await scene.inOrg(async (t) => {
+    await t.$executeRaw`set local enable_seqscan = off`;
+    return t.$queryRaw<Record<string, string>[]>`
+      explain select id from audit_event
+      where organization_id = ${scene.org.id}::uuid and actor_id = ${scene.member.membershipId}::uuid
+      order by at desc, id desc limit 51`;
+  });
+  expect(JSON.stringify(plan)).toContain('audit_event_organization_id_actor_id_at_idx');
+});
+
 it('comes in pages that neither repeat nor skip events of the same moment', async () => {
   const about = { recordType: 'task', recordId: scene.task.id };
   for (let i = 0; i < 7; i++)

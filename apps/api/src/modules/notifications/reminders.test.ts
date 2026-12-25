@@ -5,6 +5,7 @@ import { fromDay } from '../../core/dates';
 import { setMember } from '../organizations/testing';
 import { createScene, type Scene } from '../tasks/testing';
 import { sendReminders, startReminders } from './reminders';
+import { batch } from './repository';
 
 const h = createHarness();
 const log = { error: vi.fn(), info: vi.fn() } as unknown as Logger;
@@ -167,6 +168,59 @@ it('removes notifications after 90 days, but never sends the present reminder ag
   // The same row, not one that was removed and sent again.
   const left = await scene.inOrg((t) => t.notification.findMany());
   expect(left.map((row) => row.id)).toEqual([id]);
+});
+
+it('sends more than one batch, each in a transaction of its own, also from two jobs', async () => {
+  const many = 2 * batch + 300;
+  await scene.inOrg((t) =>
+    t.task.createMany({
+      data: Array.from({ length: many - 1 }, (_, i) => ({
+        organizationId: scene.org.id,
+        projectId: scene.project.id,
+        title: `Task ${i}`,
+        ownerId: scene.member.membershipId,
+        startsOn: fromDay('2026-01-01'),
+        endsOn: fromDay('2026-06-10'),
+      })),
+    }),
+  );
+  await endsOn('2026-06-10');
+  const most: number[] = [];
+  const db: typeof h.db = {
+    ...only(scene),
+    forOrganization: async (id, work) => {
+      const result = await h.db.forOrganization(id, work);
+      most.push(Number(result));
+      return result;
+    },
+  };
+  const at = new Date('2026-06-11T12:00:00Z');
+  const totals = await Promise.all([sendReminders(db, log, at), sendReminders(db, log, at)]);
+  expect(totals[0]! + totals[1]!).toBe(many);
+  expect(Math.max(...most)).toBeLessThanOrEqual(batch);
+  expect(await sent()).toHaveLength(many);
+
+  // Old ones go the same way.
+  await scene.inOrg((t) => t.task.updateMany({ data: { endsOn: fromDay('2030-01-01') } }));
+  await sendReminders(only(scene), log, new Date('2027-12-01T12:00:00Z'));
+  expect(await sent()).toEqual([]);
+  expect(log.error).not.toHaveBeenCalled();
+});
+
+it('stops between organizations when the API is stopped', async () => {
+  const other = await createScene(h);
+  const stop = new AbortController();
+  let visited = 0;
+  const db: typeof h.db = {
+    ...only(other, scene),
+    forOrganization: async () => {
+      visited++;
+      stop.abort();
+      return 0 as never;
+    },
+  };
+  await sendReminders(db, log, new Date(), stop.signal);
+  expect(visited).toBe(1);
 });
 
 it('goes on with the others when one organization fails', async () => {

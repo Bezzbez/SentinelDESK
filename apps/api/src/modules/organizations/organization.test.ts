@@ -13,6 +13,8 @@ const update = (body: object) => team.admin.client.call('patch', `/orgs/${team.o
 
 describe('organization settings', () => {
   it('saves the change with its audit event', async () => {
+    const offset = await update({ timeZone: '+05:00', version: 1 });
+    expect(offset.status, 'an offset is not a place').toBe(400);
     const res = await update({ name: 'New name', timeZone: 'Europe/Stockholm', version: 1 });
     expect(res.body).toEqual({
       name: 'New name',

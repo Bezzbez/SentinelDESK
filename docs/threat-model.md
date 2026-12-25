@@ -55,6 +55,7 @@ M = milestone where the test must pass.
 | T29 | A page left open keeps its session alive for ever, because it asks for the unread number | Requests made by a timer are marked in the contract and do not count as use | `notifications.test.ts`, "asking for the number" | V7.3.1 | 3 |
 | T30 | A notification tells its reader about a task they may no longer see | It holds no text, and is read through the same visibility rule as the task (D32) | `notifications.test.ts`: gone from the list and the number after leaving the project | V8.2.2 | 3 |
 | T31 | The audit trail shows names or changes from hidden projects | Role rules in one place, names looked up as the reader, changes left out when the record is hidden (D33) | `audit.test.ts`, "who sees what" and "names" | V8.2.2 | 3 |
+| T32 | Someone fills another person's notifications, or creates so many late tasks that reminders stop | One unread notification for each task, kind and sender; reminders are saved in batches | `notifications.test.ts`, "ten comments"; `reminders.test.ts`, "more than one batch" | V2.4.1 | 3 |
 
 ## Known limits
 - Two people can agree to lie about a retest. The app records who said what; it cannot check the evidence.

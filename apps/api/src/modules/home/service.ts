@@ -10,13 +10,14 @@ const mostNext = 5;
 
 export async function getHome(c: Context): Promise<ResponseOf<typeof home.get>> {
   const caller = await currentCaller(c);
+  // Once for the whole answer, so that midnight cannot fall between a number and its list.
   const now = await today(c);
   const manages = can(caller.role, 'project.manage');
   const find = (filters: Parameters<typeof listTasks>[3], most: number) =>
     listTasks(c.tenant, c.organization.id, visibleTo(caller), filters, now, null, most);
 
-  const mine = await countTasks(c, 'me');
-  const everyone = manages ? await countTasks(c, 'everyone') : null;
+  const mine = await countTasks(c, caller, 'me', now);
+  const everyone = manages ? await countTasks(c, caller, 'everyone', now) : null;
   const late = await find({ late: true, ownerId: manages ? undefined : caller.id }, mostAttention);
   const next = await find({ upcoming: true, ownerId: caller.id }, mostNext);
 

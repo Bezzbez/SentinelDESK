@@ -228,6 +228,7 @@ model AuditEvent {
   actor          Membership?  @relation(fields: [organizationId, actorId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([organizationId, at])
+  @@index([organizationId, actorId, at])
   @@index([organizationId, recordType, recordId])
   @@map("audit_event")
 }

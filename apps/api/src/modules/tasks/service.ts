@@ -16,6 +16,7 @@ import { toPage } from '../../core/paging';
 import { can } from '../../core/permissions';
 import { placeOf, toPlace } from '../../core/place';
 import {
+  type Caller,
   type Context,
   currentCaller,
   openProject,
@@ -94,9 +95,12 @@ export async function listTasks(
 }
 
 /** For the home page. The same rules as the list, so a number and the list behind it agree. */
-export async function countTasks(c: Context, of: 'me' | 'everyone'): Promise<TaskNumbers> {
-  const caller = await currentCaller(c);
-  const now = await today(c);
+export async function countTasks(
+  c: Context,
+  caller: Caller,
+  of: 'me' | 'everyone',
+  now: string,
+): Promise<TaskNumbers> {
   const count = (filter: 'unfinished' | 'late' | 'dueSoon') =>
     repo.countTasks(
       c.tenant,

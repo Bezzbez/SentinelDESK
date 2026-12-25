@@ -113,7 +113,7 @@ function Nothing({ show }: { show: 'all' | 'unread' }) {
   return (
     <Empty title="No notifications">
       You are told here when someone gives you a task or comments on one of yours, and when one of
-      them ends soon or is late. Notifications are kept for 90 days.
+      them ends soon or is late. Most are removed after 90 days.
     </Empty>
   );
 }

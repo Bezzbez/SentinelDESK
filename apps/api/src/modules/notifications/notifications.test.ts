@@ -71,6 +71,39 @@ describe('someone hears about', () => {
     expect(JSON.stringify(res.body)).not.toContain('Secret');
   });
 
+  it('ten comments once, until that is read', async () => {
+    for (let i = 0; i < 10; i++) expect((await comment(scene.colleague)).status).toBe(200);
+    await comment(scene.manager);
+    const [other, first, ...rest] = await list(scene.member);
+    expect([other!.actor, first!.actor]).toEqual([
+      scene.manager.user.name,
+      scene.colleague.user.name,
+    ]);
+    expect(rest).toEqual([]);
+    await scene.member.client.call('post', url(`/${first!.id}/read`));
+    await comment(scene.colleague);
+    expect(await unread(scene.member)).toBe(2);
+  });
+
+  it('reminders only for as long as the task is theirs', async () => {
+    const organizationId = scene.org.id;
+    await scene.inOrg((t) =>
+      t.notification.create({
+        data: {
+          organizationId,
+          recipientId: scene.member.membershipId,
+          kind: 'late',
+          taskId: scene.task.id,
+          endsOn: scene.task.endsOn,
+        },
+      }),
+    );
+    expect(await list(scene.member)).toMatchObject([{ kind: 'late', actor: null }]);
+    expect((await edit({ ownerId: scene.colleague.membershipId })).status).toBe(200);
+    expect(await list(scene.member)).toEqual([]);
+    expect(await unread(scene.member)).toBe(0);
+  });
+
   it('nothing they did themself', async () => {
     await assign(scene.manager);
     await comment(scene.member);
@@ -127,7 +160,7 @@ describe('reading', () => {
     await comment(scene.colleague);
     await comment(scene.manager);
     const [shown] = await list(scene.member);
-    await comment(scene.colleague);
+    await comment(scene.admin);
     const res = await scene.member.client.call('post', url('/read'), { upTo: shown!.id });
     expect(res.status).toBe(204);
     expect((await list(scene.member)).map(({ read }) => read)).toEqual([false, true, true]);
@@ -147,7 +180,7 @@ describe('reading', () => {
   });
 
   it('comes in pages', async () => {
-    for (let i = 0; i < 5; i++) await comment(scene.colleague);
+    for (let i = 0; i < 5; i++) await assign(scene.member);
     const first = await scene.member.client.call('get', url('?limit=3'));
     const second = await scene.member.client.call('get', url(`?limit=3&cursor=${first.body.next}`));
     const ids = [...first.body.notifications, ...second.body.notifications].map(

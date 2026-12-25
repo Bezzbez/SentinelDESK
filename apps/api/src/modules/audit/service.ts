@@ -47,13 +47,11 @@ export async function listEvents(
     recordId: record,
     ...(await days(c, from, to)),
   };
-  const rows = await repo.listEvents(
-    c.tenant,
-    c.organization.id,
-    [await allowed(c, caller), wanted],
-    after,
-    limit + 1,
-  );
+  const allFilters = [await allowed(c, caller), wanted];
+  // Nothing can be found in no projects, and looking for it would read the whole trail.
+  if (allFilters.some(({ projectIds }) => projectIds?.length === 0))
+    return { events: [], next: null };
+  const rows = await repo.listEvents(c.tenant, c.organization.id, allFilters, after, limit + 1);
   const { page, next } = toPage(rows, limit, (row) => placeOf(row.at, row.id));
   const records = await openRecords(c, caller, page);
   const events = await presentEvents(c, page);
