@@ -2,8 +2,10 @@
 
 import { TaskStatus, type Task } from '@sentineldesk/contracts';
 import { ArrowRightLeft } from 'lucide-react';
+import { li as MovingItem } from 'motion/react-m';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Glide } from '@/components/glide';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { Problem } from '@/components/ui/notice';
@@ -24,8 +26,9 @@ export function Board({ tasks }: { tasks: Task[] }) {
   const { move, moving, problem } = useMoveTask();
   const moved = useRef<{ id: string; to: TaskStatus }>(null);
 
-  // A moved card is a new element in another column, so its focus has to follow by hand.
-  useEffect(() => {
+  // A moved card is a new element in another column, so its focus has to follow by hand. This is
+  // done before the card starts to glide, so that the page scrolls to where the card will be.
+  useLayoutEffect(() => {
     if (!moved.current) return;
     const { id, to } = moved.current;
     if (tasks.find((task) => task.id === id)?.status !== to) return;
@@ -37,20 +40,23 @@ export function Board({ tasks }: { tasks: Task[] }) {
   return (
     <div className="@container grid gap-4">
       <Problem>{problem}</Problem>
-      <div className="grid items-start gap-4 @md:grid-cols-2 @2xl:grid-cols-4">
-        {TaskStatus.options.map((status) => (
-          <Column
-            key={status}
-            status={status}
-            tasks={tasks.filter((task) => task.status === status)}
-            moving={moving}
-            onMove={(task, to) => {
-              moved.current = { id: task.id, to };
-              move({ task, to });
-            }}
-          />
-        ))}
-      </div>
+      <Glide>
+        <div className="grid items-start gap-4 @md:grid-cols-2 @2xl:grid-cols-4">
+          {TaskStatus.options.map((status) => (
+            <Column
+              key={status}
+              status={status}
+              tasks={tasks.filter((task) => task.status === status)}
+              board={tasks}
+              moving={moving}
+              onMove={(task, to) => {
+                moved.current = { id: task.id, to };
+                move({ task, to });
+              }}
+            />
+          ))}
+        </div>
+      </Glide>
     </div>
   );
 }
@@ -58,11 +64,13 @@ export function Board({ tasks }: { tasks: Task[] }) {
 interface ColumnProps {
   status: TaskStatus;
   tasks: Task[];
+  /** The tasks of all columns. Cards glide only when these change. */
+  board: Task[];
   moving: string | undefined;
   onMove: (task: Task, to: TaskStatus) => void;
 }
 
-function Column({ status, tasks, moving, onMove }: ColumnProps) {
+function Column({ status, tasks, board, moving, onMove }: ColumnProps) {
   const [all, setAll] = useState(false);
   const shown = all ? tasks : tasks.slice(0, firstCards);
   return (
@@ -79,6 +87,7 @@ function Column({ status, tasks, moving, onMove }: ColumnProps) {
             <Card
               key={task.id}
               task={task}
+              board={board}
               busy={moving === task.id}
               onMove={(to) => onMove(task, to)}
             />
@@ -102,14 +111,20 @@ function Column({ status, tasks, moving, onMove }: ColumnProps) {
 
 interface CardProps {
   task: Task;
+  board: Task[];
   busy: boolean;
   onMove: (to: TaskStatus) => void;
 }
 
-function Card({ task, busy, onMove }: CardProps) {
+function Card({ task, board, busy, onMove }: CardProps) {
   const organization = useOrganization();
   return (
-    <li className="grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3">
+    <MovingItem
+      layout="position"
+      layoutId={task.id}
+      layoutDependency={board}
+      className="grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3"
+    >
       <Link
         href={taskPath(organization.slug, task.id)}
         className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
@@ -144,6 +159,6 @@ function Card({ task, busy, onMove }: CardProps) {
           </MenuContent>
         </Menu>
       )}
-    </li>
+    </MovingItem>
   );
 }

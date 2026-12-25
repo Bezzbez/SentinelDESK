@@ -52,7 +52,7 @@ export async function linkFor(email: string): Promise<string> {
 }
 
 const onTestDatabase = (url: string) =>
-  Object.assign(new URL(url), { pathname: '/sentineldesk_e2e' }).toString();
+  Object.assign(new URL(url), { pathname: `/${process.env.E2E_DATABASE}` }).toString();
 
 /**
  * All people of all tests share one network address, and together they open more invitations than
@@ -79,7 +79,7 @@ export function createPlatformAdmin(name: string, email: string): string {
         ...process.env,
         DATABASE_URL: onTestDatabase(process.env.DATABASE_URL!),
         DATABASE_OWNER_URL: onTestDatabase(process.env.DATABASE_OWNER_URL!),
-        WEB_ORIGIN: 'http://localhost:3200',
+        WEB_ORIGIN: process.env.E2E_WEB,
       },
       encoding: 'utf8',
     },
@@ -114,6 +114,8 @@ export async function enterCode(page: Page, app: Authenticator) {
 
 /** Any error in the browser console fails the test, including blocked scripts and styles. */
 export function watch(page: Page, problems: string[]) {
+  // Work pages stay light: docs/milestones/5.
+  heavyCodeIn(page, (script) => problems.push(`${script} brings 3D or scrolling code`));
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => {
     // The browser itself logs refused requests, which some steps cause on purpose.
@@ -199,4 +201,18 @@ export async function checkLayout(page: Page, name: string, info: TestInfo) {
     await page.screenshot({ path: info.outputPath(`${name}-${width}.png`) });
   }
   await page.setViewportSize({ width: 1366, height: 768 });
+}
+
+/** Words that survive in the built files of three.js, GSAP and Lenis. */
+export const heavy = /WebGLRenderer|ScrollTrigger|lenis-smooth|_gsap/;
+
+/** Notes every script a page loads that contains one of them. Work pages must have none. */
+export function heavyCodeIn(page: Page, onFound: (script: string) => void) {
+  page.on('response', (response) => {
+    if (!response.url().endsWith('.js')) return;
+    void response.text().then(
+      (text) => heavy.test(text) && onFound(new URL(response.url()).pathname),
+      () => {},
+    );
+  });
 }

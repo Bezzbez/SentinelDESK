@@ -8,6 +8,7 @@ test('the sign-in page moves, can be paused, and is still for people who want th
   const moving = () =>
     page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/sign-in');
   // The form does not wait for any of it.
   await page.getByLabel('Email').fill('mara@halden.example');

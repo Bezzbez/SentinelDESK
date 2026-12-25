@@ -1,6 +1,7 @@
 'use client';
 
 import { TaskStatus, type Task } from '@sentineldesk/contracts';
+import { Steps } from '@/components/steps';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { count, taskStatusName } from '@/lib/words';
@@ -12,22 +13,10 @@ export function StatusSteps({ task }: { task: Task }) {
   const organization = useOrganization();
   const { move, moving, problem } = useMoveTask();
   const waits = task.status === 'in_review' && task.findings.open > 0;
-  const place = TaskStatus.options.indexOf(task.status);
 
   return (
     <section aria-label="Status" className="lit grid gap-5 rounded-xl p-5">
-      <ol className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
-        {TaskStatus.options.map((status, index) => (
-          <li
-            key={status}
-            aria-current={index === place ? 'step' : undefined}
-            className="border-t-3 border-field pt-2 text-sm text-soft aria-[current]:font-semibold aria-[current]:text-ink data-reached:border-blue"
-            data-reached={index <= place || undefined}
-          >
-            {taskStatusName[status]}
-          </li>
-        ))}
-      </ol>
+      <Steps steps={TaskStatus.options} names={taskStatusName} current={task.status} />
       <Problem>{problem}</Problem>
       {waits && (
         <p>

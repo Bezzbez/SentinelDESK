@@ -39,6 +39,7 @@ pnpm test:e2e      # real browser, real emails, its own database
 ```
 
 The browser tests use the Edge or Chrome installed on your computer. Set `E2E_CHANNEL` to choose.
+Set `E2E_CALM=1` to run them as someone who turned motion off.
 
 ## Layout
 
@@ -50,6 +51,10 @@ The browser tests use the Edge or Chrome installed on your computer. Set `E2E_CH
 | `packages/database`  | Tables, migrations and the organization-scoped client        |
 | `docs`               | Product rules, permissions, architecture, threats, decisions |
 | `design`             | Brand images and the clickable prototype                     |
+
+## Code from others
+
+`THIRD-PARTY-NOTICES.md` names the code that was copied into this repository, with its license.
 
 ## Start again from nothing
 

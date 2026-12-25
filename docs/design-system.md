@@ -66,15 +66,15 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 ## Motion
 | Tool | Owns |
 |---|---|
-| React Three Fiber | Landing corridor and crystal |
-| GSAP | Landing sequence |
+| React Three Fiber | Landing corridor and crystal, loaded after the page |
+| GSAP | Landing sequence: the camera, titles and panels |
 | Lenis | Landing scrolling |
-| React Bits | Two or three landing effects at most |
+| React Bits | Landing: rising titles and lit panels, both adapted (`THIRD-PARTY-NOTICES.md`) |
 | CSS | Sign-in pages: the living picture, with a pause button (D36) |
-| CSS | Work pages: arriving pages, the menu marker and hover colors, up to 200 ms |
-| Motion | Work pages, only for what CSS cannot do. Not needed so far |
+| CSS | Work pages: arriving pages, the menu marker, progress steps and hover colors, up to 200 ms |
+| Motion | Work pages, only for what CSS cannot do: cards of the task board glide to their new column |
 
-Two tools never animate the same element. With reduced motion set, nothing moves by itself. Without WebGL, a still image is shown.
+Two tools never animate the same element. With reduced motion set, nothing moves by itself. Anything that keeps moving has a pause button. Without WebGL, on slow devices and with reduced motion, the landing page shows a picture of the same hall and downloads no 3D (D53).
 
 ## Accessibility
 WCAG 2.2 AA. Everything works by keyboard with visible focus. Forms have real labels, and errors sit next to the field and are announced. The map has the same content as a list.

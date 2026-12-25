@@ -2,6 +2,7 @@
 
 import type { ProjectDetails } from '@sentineldesk/contracts';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { Empty } from '@/components/empty';
@@ -14,10 +15,14 @@ import { useAllPages } from '@/lib/pages';
 import { projectPath } from '@/lib/paths';
 import { count } from '@/lib/words';
 import { useOrganization } from '../shell/organization';
-import { Board } from '../tasks/board';
 import { tasksQuery } from '../tasks/queries';
 import { TaskTable } from '../tasks/task-table';
 import { Timeline } from '../tasks/timeline';
+
+/** Only the board needs the code that makes cards glide, so the other views do not wait for it. */
+const Board = dynamic(() => import('../tasks/board').then(({ Board }) => Board), {
+  loading: () => <Loading what="Loading tasks" />,
+});
 
 const views = { list: 'List', board: 'Board', timeline: 'Timeline' };
 const View = z.enum(['list', 'board', 'timeline']).catch('list');

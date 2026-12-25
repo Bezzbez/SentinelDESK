@@ -9,6 +9,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useAnnounce } from '@/components/announcer';
+import { Steps } from '@/components/steps';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
@@ -32,7 +33,6 @@ interface Props {
 /** Where the finding is, and what this person can do next. */
 export function FindingSteps({ finding, onRetest, onReopen }: Props) {
   const { status, may, involvedAs, owner } = finding;
-  const place = FindingStatus.options.indexOf(status);
   const { put, params, version, onFailure } = useFindingForm(finding);
   const announce = useAnnounce();
   const advance = useMutation({
@@ -55,18 +55,7 @@ export function FindingSteps({ finding, onRetest, onReopen }: Props) {
 
   return (
     <section aria-label="Status" className="lit grid gap-5 rounded-xl p-5">
-      <ol className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
-        {FindingStatus.options.map((step, index) => (
-          <li
-            key={step}
-            aria-current={index === place ? 'step' : undefined}
-            className="border-t-3 border-field pt-2 text-sm text-soft aria-[current]:font-semibold aria-[current]:text-ink data-reached:border-blue"
-            data-reached={index <= place || undefined}
-          >
-            {findingStatusName[step]}
-          </li>
-        ))}
-      </ol>
+      <Steps steps={FindingStatus.options} names={findingStatusName} current={status} />
       <Problem>{problem}</Problem>
       {status === 'closed' ? (
         <Step says={closedWords(finding)}>

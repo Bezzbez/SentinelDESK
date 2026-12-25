@@ -1,0 +1,28 @@
+import { Pause, Play } from 'lucide-react';
+import { cn } from '@/lib/cn';
+
+interface Props {
+  paused: boolean;
+  onChange: (paused: boolean) => void;
+  className?: string;
+}
+
+/** For people who are distracted by moving pictures. With motion turned off there are none. */
+export function PauseButton({ paused, onChange, className }: Props) {
+  const Icon = paused ? Play : Pause;
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!paused)}
+      className={cn(
+        'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-soft transition-colors duration-150 hover:text-ink motion-reduce:hidden',
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" className="size-4" />
+      <span className="max-sm:sr-only">
+        {paused ? 'Play the animation' : 'Pause the animation'}
+      </span>
+    </button>
+  );
+}

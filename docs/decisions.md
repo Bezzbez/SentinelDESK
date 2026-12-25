@@ -3,8 +3,11 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
+**Q5. Must a second person confirm that a critical finding is closed?** Today one honest tester is enough, and two people who agree to lie could close anything. *Recommended:* after a passed retest of a Critical finding, an admin or manager who had no part in the fix or the test confirms it before it closes. It costs one more step for the few findings that matter most.
+*Needed before:* the end of part A of Milestone 6.
+
 **Q4. License and hosting.**
-*Needed before:* Milestone 6.
+*Needed before:* part B of Milestone 6.
 
 ## Decided
 **D1. ADMIN runs one organization.** A separate platform-admin flag manages organizations but cannot read their data. *Why:* the person who runs the service should not see customers' vulnerabilities.
@@ -124,3 +127,9 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D51. Two known limits of findings.** Numbers count up for the whole organization, so a gap tells a person that a finding exists which they cannot see, but nothing about it. There are no reminders about a finding's due date yet: an overdue one is marked, and the reminders of D31 cover the task that fixes it.
 
 **D52. Only an admin lowers a finding from Critical** (was Q5, approved 25 December 2026, changes R10). *Why:* a manager alone could lower a critical finding and then close it without a fix, or pass its retest without evidence. Managers still extend its due date with a reason.
+
+**D53. The landing page is complete before anything moves.** "/" shows it to visitors without a session cookie and sends everyone else to their work, as before. The server sends all text, and the picture of the hall stands behind it. The 3D scene is downloaded when the browser is idle, and only with WebGL 2 on a real graphics chip, without reduced motion or data saving, and with more than 2 GB of memory and 2 processor threads where the browser tells. The scene measures itself, draws fewer pixels when it is slow, and gives way to the picture when that does not help. It stops while it is off screen. *Why:* signing in must never wait for decoration.
+
+**D54. The hexagon tells the story.** While someone scrolls it opens at the finding that blocks a project and closes at the retest. The examples are fixed, use no dates that could grow old, and are labelled as sample data. The list of refusals names only rules that the API enforces.
+
+**D55. React Bits code is adapted, not copied whole.** The originals set styles in the server's HTML, which our Content Security Policy blocks, and one hides its text until a script runs. Ours keep the look and the license notice. `@react-three/drei` and `@gsap/react` were not needed.

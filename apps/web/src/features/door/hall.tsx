@@ -1,7 +1,7 @@
 'use client';
 
-import { Pause, Play } from 'lucide-react';
 import { useState } from 'react';
+import { PauseButton } from '@/components/pause-button';
 import { cn } from '@/lib/cn';
 import styles from './hall.module.css';
 
@@ -25,7 +25,6 @@ const stars = [
 /** The living background of the sign-in pages. Only CSS moves it, so signing in never waits. */
 export function Hall() {
   const [paused, setPaused] = useState(false);
-  const Icon = paused ? Play : Pause;
   return (
     <>
       <div aria-hidden="true" className={cn(styles.hall, paused && styles.paused)}>
@@ -48,17 +47,7 @@ export function Hall() {
           </div>
         </div>
       </div>
-      {/* For people who are distracted by it. Those who turned motion off never see it move. */}
-      <button
-        type="button"
-        onClick={() => setPaused(!paused)}
-        className="absolute top-4 right-4 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-soft transition-colors duration-150 hover:text-ink motion-reduce:hidden"
-      >
-        <Icon aria-hidden="true" className="size-4" />
-        <span className="max-sm:sr-only">
-          {paused ? 'Play the animation' : 'Pause the animation'}
-        </span>
-      </button>
+      <PauseButton paused={paused} onChange={setPaused} className="absolute top-4 right-4" />
     </>
   );
 }

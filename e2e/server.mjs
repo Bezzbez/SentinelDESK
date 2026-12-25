@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env');
 const pg = createRequire(new URL('../apps/api/package.json', import.meta.url))('pg');
-const name = 'sentineldesk_e2e';
+const name = process.env.E2E_DATABASE;
 const on = (url, database) => Object.assign(new URL(url), { pathname: `/${database}` }).toString();
 const owner = process.env.DATABASE_OWNER_URL;
 const env = {

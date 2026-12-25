@@ -16,6 +16,8 @@ import {
 } from '@/test/work';
 import { ProjectTasks } from '../projects/project-tasks';
 import { OrganizationGate } from '../shell/organization';
+// The page fetches the board only when it is shown. Here it is ready from the start.
+import './board';
 import { readFilters, startFilters, toAddress, toQuery } from './filters';
 import { historyWords } from './history-words';
 import { scaleFor } from './scale';

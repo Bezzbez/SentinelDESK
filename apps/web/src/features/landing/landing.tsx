@@ -1,0 +1,163 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { Wordmark } from '@/components/brand/wordmark';
+import { buttonStyle } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
+import { ChainPanel, DatesPanel, ProofPanel, WorkPanel } from './panels';
+import { Sky } from './sky';
+import { Story } from './story';
+
+const side = 'px-[max(5vw,1rem)]';
+
+/** What visitors see at "/". Every rule it names is one that the API enforces: docs/product-spec.md. */
+export function Landing() {
+  return (
+    <>
+      <main>
+        <Story>
+          <Sky />
+          <header
+            className={cn(
+              'absolute inset-x-0 top-0 flex items-center justify-between gap-5 py-5',
+              side,
+            )}
+          >
+            <Wordmark className="w-44 shrink-0 sm:w-60" />
+            <SignIn look="quiet" />
+          </header>
+          <section className={cn('flex min-h-svh items-end pt-28 pb-20 wide:items-center', side)}>
+            <div className="animate-rise grid max-w-130 gap-5">
+              <h1 className="text-[clamp(2.125rem,4.3vw,3.375rem)] leading-[1.06]">
+                Projects and security findings in one workspace
+              </h1>
+              <p className="max-w-[44ch] text-lg text-ink/85">
+                SentinelDesk connects the work your team plans with the security problems it has to
+                fix.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <SignIn />
+                <a href="#plan" className={buttonStyle({ look: 'quiet' })}>
+                  See how it works
+                </a>
+              </div>
+              <p className="text-sm text-soft">
+                You join by invitation. Open the link in your email to start.
+              </p>
+            </div>
+          </section>
+          <Chapter id="plan" title="Plan the work" panel={<WorkPanel />}>
+            Projects, owners and dates in one place, so that a late task is seen before it delays
+            the next one.
+          </Chapter>
+          <Chapter title="See which finding blocks it" panel={<ChainPanel />}>
+            Every finding points to the task that fixes it and to the project that waits for it.
+          </Chapter>
+          <Chapter title="Catch dates that can’t work" panel={<DatesPanel />}>
+            When a finding is due before its task ends, both teams see it while there is still time.
+          </Chapter>
+          <Chapter title="Close it with proof" panel={<ProofPanel />}>
+            A fix counts when someone else has tested it and written down how.
+          </Chapter>
+        </Story>
+
+        <section className={cn('border-t border-line py-24 wide:py-32', side)}>
+          <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 wide:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+            <div className="grid content-start gap-4">
+              <h2 className="text-[clamp(1.875rem,3.4vw,2.625rem)] leading-[1.1]">
+                What SentinelDesk won’t let anyone do
+              </h2>
+              <p className="max-w-[40ch] text-lg text-soft">
+                The server checks these rules for every request. A hidden button is never the only
+                protection.
+              </p>
+            </div>
+            <dl className="divide-y divide-line border-y border-line">
+              {refusals.map(({ what, why }) => (
+                <div key={what} className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-2">
+                  <dt className="font-medium">{what}</dt>
+                  <dd className="text-soft">{why}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className={cn('pb-24 wide:pb-32', side)}>
+          <div className="lit mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded-xl px-6 py-10 sm:px-12">
+            <div className="grid gap-2">
+              <h2 className="text-3xl">Open your workspace</h2>
+              <p className="max-w-[52ch] text-soft">
+                Not a member yet? Ask an admin of your organization for an invitation.
+              </p>
+            </div>
+            <SignIn />
+          </div>
+        </section>
+      </main>
+      <footer className={cn('border-t border-line py-8 text-sm text-soft', side)}>
+        <p className="mx-auto max-w-6xl">
+          All people, projects and findings on this page are samples.
+        </p>
+      </footer>
+    </>
+  );
+}
+
+const refusals = [
+  {
+    what: 'Confirm their own fix',
+    why: 'Whoever owned the finding or its task can’t retest it, even after handing it over.',
+  },
+  {
+    what: 'Close a serious finding without evidence',
+    why: 'A critical or high finding passes only with a link to the proof.',
+  },
+  {
+    what: 'Finish a project with an open critical finding',
+    why: 'The project can’t be completed until that finding is closed.',
+  },
+  {
+    what: 'Play down a critical finding',
+    why: 'Only an admin can lower it, with a reason that stays in the history.',
+  },
+  {
+    what: 'Rewrite the audit trail',
+    why: 'Every change is recorded, and no page or role can edit or delete a record.',
+  },
+  {
+    what: 'Look into another organization',
+    why: 'The answer is the same as for something that doesn’t exist.',
+  },
+];
+
+function Chapter({
+  id,
+  title,
+  panel,
+  children,
+}: {
+  id?: string;
+  title: string;
+  panel: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className={cn('flex min-h-svh items-end pt-24 pb-20 wide:items-center wide:pb-24', side)}
+    >
+      {/* On phones the text comes in front of the crystal, so it brings its own dark ground. */}
+      <div className="relative grid w-full max-w-125 gap-5 before:absolute before:-inset-x-4 before:-top-20 before:-bottom-20 before:-z-10 before:bg-[linear-gradient(transparent,rgb(8_13_24/0.88)_7rem)] wide:before:hidden">
+        <h2 className="text-[clamp(1.875rem,3.4vw,2.625rem)] leading-[1.1]">{title}</h2>
+        <p className="max-w-[44ch] text-lg text-ink/85">{children}</p>
+        {panel}
+      </div>
+    </section>
+  );
+}
+
+const SignIn = ({ look }: { look?: 'quiet' }) => (
+  <Link href="/sign-in" className={buttonStyle({ look })}>
+    Sign in
+  </Link>
+);

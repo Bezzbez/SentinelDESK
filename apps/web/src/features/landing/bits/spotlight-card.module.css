@@ -1,0 +1,16 @@
+.light {
+  position: absolute;
+  z-index: -1;
+  top: -14rem;
+  left: -14rem;
+  width: 28rem;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(56 189 248 / 0.2), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+@media (hover: hover) {
+  .card:hover > .light {
+    opacity: 1;
+  }
+}

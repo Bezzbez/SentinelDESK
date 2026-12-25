@@ -1,0 +1,132 @@
+import { expect, test, type Page } from '@playwright/test';
+import { heavy, heavyCodeIn } from './helpers';
+
+// This file is about motion, so it says itself who wants it.
+test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'no-preference' }));
+
+const scene = (page: Page) => page.locator('[data-scene]');
+const problemsOf = (page: Page) => {
+  const problems: string[] = [];
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
+  page.on('pageerror', (error) => problems.push(error.message));
+  return problems;
+};
+const chapters = [
+  'Plan the work',
+  'See which finding blocks it',
+  'Catch dates that can’t work',
+  'Close it with proof',
+  'What SentinelDesk won’t let anyone do',
+  'Open your workspace',
+];
+
+test('the landing page tells its story at every width', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const problems = problemsOf(page);
+  await page.goto('/');
+  await expect(page).toHaveTitle(/^SentinelDesk: /);
+  // A computer without a graphics card keeps the picture, and everything else is the same.
+  await page.waitForTimeout(3_000);
+  info.annotations.push({
+    type: 'scene',
+    description: (await scene(page).getAttribute('data-scene'))!,
+  });
+  for (const [width, height] of [
+    [1440, 900],
+    [1366, 768],
+    [1200, 800],
+    [860, 1100],
+    [390, 844],
+    [320, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => scrollTo(0, 0));
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(extra, `scrolls sideways at ${width} px`).toBeLessThanOrEqual(0);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: info.outputPath(`landing-${width}-0.png`) });
+    for (const [i, name] of chapters.entries()) {
+      const title = page.getByRole('heading', { name, level: 2 });
+      await title.evaluate((h) => (h.closest('section') ?? h).scrollIntoView());
+      await expect(title).toBeInViewport();
+      if (width === 1366 || width === 390) {
+        await page.waitForTimeout(1_500);
+        await page.screenshot({ path: info.outputPath(`landing-${width}-${i + 1}.png`) });
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test('the scene rests when it is paused or out of sight', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(3_000);
+  test.skip(
+    (await scene(page).getAttribute('data-scene')) === 'picture',
+    'This computer cannot draw the scene',
+  );
+  await expect(scene(page)).toHaveAttribute('data-scene', 'on');
+  await page.getByRole('button', { name: 'Pause the animation' }).click();
+  await expect(scene(page)).toHaveAttribute('data-scene', 'paused');
+  await page.getByRole('button', { name: 'Play the animation' }).click();
+  await page.getByText('All people, projects and findings').scrollIntoViewIfNeeded();
+  await expect(scene(page)).toHaveAttribute('data-scene', 'off');
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(scene(page)).toHaveAttribute('data-scene', 'on');
+});
+
+test('nothing moves, and no 3D is loaded, for people who turned motion off', async ({
+  page,
+}, info) => {
+  const problems = problemsOf(page);
+  const loaded: string[] = [];
+  heavyCodeIn(page, (script) => loaded.push(script));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForTimeout(3_000);
+  await expect(scene(page)).toHaveAttribute('data-scene', 'picture');
+  await page.getByRole('link', { name: 'See how it works' }).click();
+  await expect(page.getByRole('heading', { name: 'Plan the work' })).toBeInViewport();
+  await expect(page.getByText('Scope the Reports API').first()).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(loaded).toEqual([]);
+  await page.screenshot({ path: info.outputPath('landing-still.png') });
+  expect(problems).toEqual([]);
+});
+
+test('without WebGL the picture stays', async ({ page }) => {
+  const problems = problemsOf(page);
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/');
+  await page.waitForTimeout(3_000);
+  await expect(scene(page)).toHaveAttribute('data-scene', 'picture');
+  await expect(page.getByRole('button', { name: /animation/ })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('signing in works when the 3D and the scrolling never load', async ({ page }) => {
+  let refused = 0;
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    const response = await route.fetch();
+    if (!heavy.test(await response.text())) return route.fulfill({ response });
+    refused += 1;
+    return route.abort();
+  });
+  await page.goto('/');
+  await expect.poll(() => refused).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Sign in' }).first().click();
+  await page.getByLabel('Email').fill('mara@halden.example');
+  await page.getByLabel('Password', { exact: true }).fill('not the right one');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert').first()).toBeVisible();
+});
+
+test('the sign-in page loads no 3D and no scrolling code', async ({ page }) => {
+  const loaded: string[] = [];
+  heavyCodeIn(page, (script) => loaded.push(script));
+  await page.goto('/sign-in');
+  await page.waitForTimeout(2_000);
+  expect(loaded).toEqual([]);
+});

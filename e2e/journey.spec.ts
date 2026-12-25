@@ -93,7 +93,7 @@ test('made-up addresses do not get around the sign-in limit', async ({ request }
   for (let i = 1; i <= 6; i++) {
     const res = await request.post('/api/v1/auth/sign-in', {
       headers: {
-        Origin: 'http://localhost:3200',
+        Origin: process.env.E2E_WEB!,
         'X-SentinelDesk': '1',
         'X-Forwarded-For': `203.0.113.${i}`,
         Forwarded: `for=203.0.113.${i}`,
