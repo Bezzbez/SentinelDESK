@@ -6,7 +6,7 @@ async function main() {
   const config = loadConfig();
   if (config.NODE_ENV === 'production' || !isLocal(config.WEB_ORIGIN))
     throw new Error('Sample data never goes into production.');
-  const db = createDatabase(config.DATABASE_URL);
+  const db = createDatabase(config.DATABASE_URL, { secretKey: config.SECRET_KEY });
   try {
     for (const organization of sampleOrganizations) {
       const { created, workAdded, logins } = await seedOrganization(db, organization);

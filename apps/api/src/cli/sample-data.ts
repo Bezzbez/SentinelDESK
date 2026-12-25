@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Role } from '@sentineldesk/contracts';
-import type { Database, TenantDb } from '@sentineldesk/database';
+import { type Database, saveAuditEvent, type TenantDb } from '@sentineldesk/database';
 import { hashPassword } from '../modules/auth/passwords';
 import { haldenWork, norrvikWork, peopleIn, seedWork, type SampleWork } from './sample-work';
 
@@ -98,17 +98,15 @@ export async function seedOrganization(
       });
       if (isNew) added.push({ email: person.email, password });
     }
-    await tenant.auditEvent.create({
-      data: {
-        organizationId: id,
-        actorName: 'SentinelDesk platform',
-        action: 'organization.created',
-        recordType: 'organization',
-        recordId: id,
-        changes: { name: { from: null, to: name }, slug: { from: null, to: slug } },
-        reason: 'Sample data',
-        requestId: 'command-line',
-      },
+    await saveAuditEvent(tenant, {
+      organizationId: id,
+      actorName: 'SentinelDesk platform',
+      action: 'organization.created',
+      recordType: 'organization',
+      recordId: id,
+      changes: { name: { from: null, to: name }, slug: { from: null, to: slug } },
+      reason: 'Sample data',
+      requestId: 'command-line',
     });
     return added;
   });

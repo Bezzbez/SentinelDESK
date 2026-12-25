@@ -1,5 +1,5 @@
 import { Email, Name } from '@sentineldesk/contracts';
-import type { AccountDb, Database } from '@sentineldesk/database';
+import { type AccountDb, type Database, saveSecurityEvent } from '@sentineldesk/database';
 import { cancelResetTokens, issueResetToken, resetLink } from '../modules/auth/reset';
 
 /**
@@ -29,8 +29,10 @@ export async function createPlatformAdmin(
 
 async function addAdmin(accounts: AccountDb, name: string, email: string): Promise<string> {
   const { id } = await accounts.user.create({ data: { name, email, isPlatformAdmin: true } });
-  await accounts.securityEvent.create({
-    data: { userId: id, kind: 'platform_admin.created', requestId: 'command-line' },
+  await saveSecurityEvent(accounts, {
+    userId: id,
+    kind: 'platform_admin.created',
+    requestId: 'command-line',
   });
   return id;
 }

@@ -10,7 +10,7 @@ async function main([name, email, ...rest]: string[]) {
   // The API's own database user is not allowed to create platform admins.
   const owner = process.env.DATABASE_OWNER_URL;
   if (!owner) throw new Error('Set DATABASE_OWNER_URL to create a platform admin.');
-  const db = createDatabase(owner);
+  const db = createDatabase(owner, { secretKey: config.SECRET_KEY });
   try {
     const { created, link } = await createPlatformAdmin(db, config.WEB_ORIGIN, { name, email });
     console.log(created ? 'Platform admin created.' : 'This platform admin already exists.');

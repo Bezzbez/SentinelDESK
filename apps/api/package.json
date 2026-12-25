@@ -8,7 +8,9 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "seed": "tsx --env-file-if-exists=../../.env src/cli/seed.ts",
-    "admin:create": "tsx --env-file-if-exists=../../.env src/cli/create-admin.ts"
+    "admin:create": "tsx --env-file-if-exists=../../.env src/cli/create-admin.ts",
+    "audit:seal-old": "tsx --env-file-if-exists=../../.env src/cli/audit-seal-old.ts",
+    "audit:verify": "tsx --env-file-if-exists=../../.env src/cli/audit-verify.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

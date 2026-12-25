@@ -1,5 +1,5 @@
 import type { Role } from '@sentineldesk/contracts';
-import type { Prisma, TenantDb } from '@sentineldesk/database';
+import { type Prisma, saveAuditEvent, type TenantDb } from '@sentineldesk/database';
 import type { AuditEntry } from '../../core/route';
 
 const person = { user: { select: { name: true, email: true } } } as const;
@@ -151,17 +151,15 @@ export async function recordEvent(
   requestId: string,
   { action, recordType, recordId, changes, reason }: AuditEntry,
 ) {
-  await db.auditEvent.create({
-    data: {
-      organizationId,
-      actorId: actor?.id ?? null,
-      actorName: actor?.name ?? 'SentinelDesk platform',
-      action,
-      recordType,
-      recordId,
-      changes: (changes ?? {}) as Prisma.InputJsonObject,
-      reason: reason ?? null,
-      requestId,
-    },
+  await saveAuditEvent(db, {
+    organizationId,
+    actorId: actor?.id ?? null,
+    actorName: actor?.name ?? 'SentinelDesk platform',
+    action,
+    recordType,
+    recordId,
+    changes: (changes ?? {}) as Prisma.InputJsonObject,
+    reason: reason ?? null,
+    requestId,
   });
 }

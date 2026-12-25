@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Slug } from '@sentineldesk/contracts';
-import { Prisma } from '@sentineldesk/database';
+import { Prisma, saveAuditEvent, saveSecurityEvent } from '@sentineldesk/database';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { ZodError, type ZodType } from 'zod';
@@ -201,9 +201,9 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
     network,
     userAgent: req.headers['user-agent'] ?? '',
     security: async (kind, userId) => {
-      await db.accounts.securityEvent.create({
-        data: { kind, userId: userId ?? null, ip, requestId },
-      });
+      await db.accountsTransaction((accounts) =>
+        saveSecurityEvent(accounts, { kind, userId: userId ?? null, ip, requestId }),
+      );
     },
     after: (task) => afterwards.push(task),
     warn: (task) => res.once('finish', () => void attempt(task)),
@@ -270,18 +270,16 @@ async function inOrganization(
       organization: { id: organization.id, slug: organization.slug, name: organization.name },
       membership: { id: membership.id, role: membership.role },
       audit: async (entry: AuditEntry) => {
-        await tenant.auditEvent.create({
-          data: {
-            organizationId: organization.id,
-            actorId: membership.id,
-            actorName: session.user.name,
-            action: entry.action,
-            recordType: entry.recordType,
-            recordId: entry.recordId,
-            changes: (entry.changes ?? {}) as Prisma.InputJsonObject,
-            reason: entry.reason ?? null,
-            requestId: shared.requestId,
-          },
+        await saveAuditEvent(tenant, {
+          organizationId: organization.id,
+          actorId: membership.id,
+          actorName: session.user.name,
+          action: entry.action,
+          recordType: entry.recordType,
+          recordId: entry.recordId,
+          changes: (entry.changes ?? {}) as Prisma.InputJsonObject,
+          reason: entry.reason ?? null,
+          requestId: shared.requestId,
         });
       },
     } as never),
