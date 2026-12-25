@@ -44,7 +44,7 @@ erDiagram
 ## Notifications (Milestone 3)
 | Table | Main fields |
 |---|---|
-| `notification` | recipient_id, kind, record_type, record_id, read_at |
+| `notification` | recipient_id, kind (assigned, comment, due soon, late), task_id, actor_id, ends_on (reminders only), read_at |
 
 ## Security Lab (Milestone 4)
 | Table | Main fields |
@@ -86,7 +86,7 @@ Closing or reopening a finding, finishing a task and archiving a project lock ro
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`
 - `finding (organization_id, status, severity)`, `finding (organization_id, task_id)` and unique `finding (organization_id, number)`
 - `audit_event (organization_id, at)` and `audit_event (organization_id, record_type, record_id)`
-- `notification (recipient_id, read_at)`
+- `notification (organization_id, recipient_id, created_at, id)`, and the unread ones by recipient
 
 ## Seed data
 The prototype's Halden Systems, plus a second organization so isolation can be tested by hand. Dates are relative to the day of seeding. Seeding refuses to run in production, and seeded passwords are random and printed once.

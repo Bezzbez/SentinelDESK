@@ -84,6 +84,7 @@ Error shape, the same everywhere:
 - Ends after 1 hour without use or 24 hours in total.
 - Up to 10 full sessions per person. An eleventh ends the oldest. Sessions still waiting for a code do not count, so someone with only the password cannot push the owner out.
 - A new id is issued at sign-in and after re-entering the password.
+- Requests the web app makes on a timer are marked `background` in the contract. They need a session but do not extend it.
 - A password change or reset ends all other sessions. Suspension ends all of them.
 
 ## CSRF

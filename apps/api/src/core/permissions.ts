@@ -18,6 +18,10 @@ const matrix = {
   'task.read': ['admin', 'manager', 'member'],
   'task.manage': ['admin', 'manager'],
   'comment.write': ['admin', 'manager', 'member'],
+  // Everyone has these. What is in them depends on the person: modules/{audit,notifications,home}.
+  'audit.read': ['admin', 'manager', 'member'],
+  'notification.own': ['admin', 'manager', 'member'],
+  'home.read': ['admin', 'manager', 'member'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof matrix;

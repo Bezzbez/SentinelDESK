@@ -84,3 +84,11 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D29. At most 200 teams, with 200 people each.** *Why:* the list of teams comes in one answer. Without a limit, one manager could make it too large to load for everyone.
 
 **D30. History keeps names and ids.** Audit events store the names as they were, and the ids of the people and teams next to them. A task's history also shows when someone has another name today. *Why:* anyone can change their own name, so a name alone could point to the wrong person, and audit rows can never be corrected.
+
+**D31. Reminders go to a task's owner, once.** "Due soon" comes two days before the end date and "late" the day after it, by the organization's own time zone. A new end date or a new owner starts again. The API looks for them every 10 minutes, and a unique key in the database makes a second reminder impossible, also with two API processes. *Why:* no extra service to run, and managers see late tasks on their home page.
+
+**D32. Notifications hold no text.** They point to a task, and its title is read when someone opens the list. A notification about a task its reader can no longer see is left out, also from the number. They are removed after 90 days, except the reminder of a task's present end date, which stops the same one from being sent again. Marking one as read is not in the audit trail, because it changes nobody's work.
+
+**D33. What the audit trail shows.** Managers see the events of projects they can see now, and tasks in them, but not their other actions. Members see what they did themselves. A record is named, and its changes are shown, only if the reader can open it now. Days are counted in the organization's time zone.
+
+**D34. The home page comes first.** It opens after signing in and starts with "Needs attention today". For members that is their own late tasks; for managers and admins, all late tasks they can see. Each number opens the list it counts.

@@ -171,7 +171,7 @@ async function handle(deps: Deps, enter: Turnstile, route: Route, req: Request, 
 
   // 1 and 2. Session and account.
   const token = readCookie(req);
-  const session = token ? await findSession(db.accounts, token) : null;
+  const session = token ? await findSession(db.accounts, token, endpoint) : null;
   if (session) res.locals.userId = session.user.id;
   // Until the code is entered this may be someone else, who must not use up the owner's requests.
   const who =

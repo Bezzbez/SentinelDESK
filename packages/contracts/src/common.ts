@@ -85,6 +85,13 @@ export const TimeZone = z.string().refine((zone) => {
   }
 }, 'Choose a valid time zone.');
 
+/** A page of a list. Send `next` back as `cursor` to get the following one; null means the end. */
+export const Paging = {
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+};
+export const Next = z.string().nullable();
+
 export const ApiError = z.strictObject({
   error: z.strictObject({
     code: z.string(),

@@ -185,6 +185,8 @@ model Membership {
   ledProjects    Project[]
   tasks          Task[]
   comments       Comment[]
+  notifications  Notification[]  @relation("recipient")
+  causedNotices  Notification[]  @relation("actor")
 
   @@unique([organizationId, id])
   @@unique([organizationId, userId])
@@ -309,23 +311,24 @@ model ProjectTeam {
 }
 
 model Task {
-  id             String     @id @default(uuid(7)) @db.Uuid
-  organizationId String     @map("organization_id") @db.Uuid
-  projectId      String     @map("project_id") @db.Uuid
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  projectId      String         @map("project_id") @db.Uuid
   title          String
-  description    String     @default("")
-  ownerId        String     @map("owner_id") @db.Uuid
-  status         TaskStatus @default(todo)
-  priority       Priority   @default(normal)
-  startsOn       DateTime   @map("starts_on") @db.Date
-  endsOn         DateTime   @map("ends_on") @db.Date
-  doneAt         DateTime?  @map("done_at") @db.Timestamptz(3)
-  version        Int        @default(1)
-  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  project        Project    @relation(fields: [organizationId, projectId], references: [organizationId, id])
-  owner          Membership @relation(fields: [organizationId, ownerId], references: [organizationId, id])
+  description    String         @default("")
+  ownerId        String         @map("owner_id") @db.Uuid
+  status         TaskStatus     @default(todo)
+  priority       Priority       @default(normal)
+  startsOn       DateTime       @map("starts_on") @db.Date
+  endsOn         DateTime       @map("ends_on") @db.Date
+  doneAt         DateTime?      @map("done_at") @db.Timestamptz(3)
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project        @relation(fields: [organizationId, projectId], references: [organizationId, id])
+  owner          Membership     @relation(fields: [organizationId, ownerId], references: [organizationId, id])
   comments       Comment[]
+  notifications  Notification[]
 
   @@unique([organizationId, id])
   @@index([organizationId, projectId, status])
@@ -351,4 +354,35 @@ model Comment {
   @@unique([organizationId, id])
   @@index([organizationId, taskId, createdAt])
   @@map("comment")
+}
+
+enum NotificationKind {
+  assigned
+  comment
+  due_soon
+  late
+
+  @@map("notification_kind")
+}
+
+/// Tells one person about one task. It holds no text, so nothing in it can outlive someone's access.
+model Notification {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  recipientId    String           @map("recipient_id") @db.Uuid
+  kind           NotificationKind
+  taskId         String           @map("task_id") @db.Uuid
+  actorId        String?          @map("actor_id") @db.Uuid // empty for reminders
+  endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end date they are about
+  readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  recipient      Membership       @relation("recipient", fields: [organizationId, recipientId], references: [organizationId, id])
+  actor          Membership?      @relation("actor", fields: [organizationId, actorId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  task           Task             @relation(fields: [organizationId, taskId], references: [organizationId, id])
+
+  // One reminder of each kind for each person, task and end date, however often the job runs.
+  // Rows without an end date never count as equal.
+  @@unique([organizationId, taskId, recipientId, kind, endsOn], map: "notification_once")
+  @@index([organizationId, recipientId, createdAt, id])
+  @@map("notification")
 }

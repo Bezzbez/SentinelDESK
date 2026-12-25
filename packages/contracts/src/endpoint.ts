@@ -11,6 +11,8 @@ export interface Endpoint {
   body?: z.ZodType;
   /** Leave out when the answer is 204 with no body. */
   response?: z.ZodType;
+  /** Asked for by a timer, not by a person. Never counts as using the session. */
+  background?: true;
 }
 
 export const endpoint = <const E extends Endpoint>(e: E): E => e;

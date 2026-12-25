@@ -5,6 +5,7 @@ import {
   type ResponseOf,
   type Task,
   type TaskDetails,
+  type TaskNumbers,
   type tasks,
   type TaskStatus,
   wrongOrder,
@@ -13,6 +14,7 @@ import { fromDay, toDay, todayIn } from '../../core/dates';
 import { conflict, invalid, notAllowed, stale } from '../../core/errors';
 import { toPage } from '../../core/paging';
 import { can } from '../../core/permissions';
+import { placeOf, toPlace } from '../../core/place';
 import {
   type Context,
   currentCaller,
@@ -22,8 +24,8 @@ import {
   requireActive,
   visibleTo,
 } from '../projects/access';
+import { notify } from '../notifications/notify';
 import { type Changes, replaced, toPerson } from '../teams/people';
-import { placeOf, toPlace } from './place';
 import * as repo from './repository';
 import type { TaskRow } from './repository';
 
@@ -35,7 +37,7 @@ const auditTask = (c: Context, action: string, taskId: string, changes: Changes)
 
 // ---------- Reading ----------
 
-async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise<Task[]> {
+export async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise<Task[]> {
   const withAccess = await ownersWithAccess(c.tenant, c.organization.id, rows);
   return rows.map((task) => ({
     id: task.id,
@@ -55,7 +57,8 @@ async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise
   }));
 }
 
-const today = async (c: Context) => todayIn(await repo.timeZoneOf(c.tenant, c.organization.id));
+export const today = async (c: Context) =>
+  todayIn(await repo.timeZoneOf(c.tenant, c.organization.id));
 
 async function presentDetails(c: Context, row: TaskRow): Promise<TaskDetails> {
   const [task] = await presentTasks(c, [row], await today(c));
@@ -66,10 +69,10 @@ async function presentDetails(c: Context, row: TaskRow): Promise<TaskDetails> {
   };
 }
 
-/** `unfinished` and `late` only narrow the list when they are true. */
+/** `unfinished`, `late` and `dueSoon` only narrow the list when they are true. */
 export async function listTasks(
   c: Context,
-  { cursor, limit, owner, late, ...filters }: QueryOf<typeof tasks.list>,
+  { cursor, limit, owner, ...filters }: QueryOf<typeof tasks.list>,
 ): Promise<ResponseOf<typeof tasks.list>> {
   const after = toPlace(cursor);
   const caller = await currentCaller(c);
@@ -81,13 +84,32 @@ export async function listTasks(
     {
       ...filters,
       ownerId: owner === 'me' ? caller.id : owner,
-      lateOn: late ? now : undefined,
     },
+    now,
     after,
     limit + 1,
   );
   const { page, next } = toPage(rows, limit, (task) => placeOf(task.endsOn, task.id));
   return { tasks: await presentTasks(c, page, now), next };
+}
+
+/** For the home page. The same rules as the list, so a number and the list behind it agree. */
+export async function countTasks(c: Context, of: 'me' | 'everyone'): Promise<TaskNumbers> {
+  const caller = await currentCaller(c);
+  const now = await today(c);
+  const count = (filter: 'unfinished' | 'late' | 'dueSoon') =>
+    repo.countTasks(
+      c.tenant,
+      c.organization.id,
+      visibleTo(caller),
+      { [filter]: true, ownerId: of === 'me' ? caller.id : undefined },
+      now,
+    );
+  return {
+    unfinished: await count('unfinished'),
+    late: await count('late'),
+    dueSoon: await count('dueSoon'),
+  };
 }
 
 export async function getTask(c: Context, id: string): Promise<TaskDetails> {
@@ -127,6 +149,7 @@ export async function createTask(
     startsOn: { from: null, to: startsOn },
     endsOn: { from: null, to: endsOn },
   });
+  await notify(c, task.ownerId, 'assigned', task.id);
   return presentDetails(c, task);
 }
 
@@ -170,6 +193,7 @@ export async function updateTask(
     endsOn: fromDay(endsOn),
   });
   await auditTask(c, 'task.updated', id, changes);
+  if (changes.owner) await notify(c, after.ownerId, 'assigned', id);
   return presentDetails(c, after);
 }
 

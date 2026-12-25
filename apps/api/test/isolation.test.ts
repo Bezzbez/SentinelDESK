@@ -50,7 +50,15 @@ beforeAll(async () => {
         requestId: 'x',
       },
     });
-    Object.assign(idsB, { teams: team.id, tasks: taskB.id, comments: comment.id });
+    const notice = await t.notification.create({
+      data: { organizationId, recipientId: membershipId, kind: 'assigned', taskId: taskB.id },
+    });
+    Object.assign(idsB, {
+      notifications: notice.id,
+      teams: team.id,
+      tasks: taskB.id,
+      comments: comment.id,
+    });
   });
   await raw.connect();
 });
@@ -153,6 +161,15 @@ describe('the database, as the API user', () => {
         await expect(asOrg(a.id, sql), sql).rejects.toThrow(/permission denied/);
   });
 
+  it('changes nothing of a notification but the time it was read', async () => {
+    const notice = [idsB.notifications];
+    const set = (what: string) => `update notification set ${what} where id = $1`;
+    expect((await asOrg(b.id, set('read_at = now()'), notice)).rowCount).toBe(1);
+    expect((await asOrg(a.id, set('read_at = now()'), notice)).rowCount).toBe(0);
+    for (const what of ['recipient_id = recipient_id', 'task_id = task_id', 'kind = kind'])
+      await expect(asOrg(b.id, set(what), notice), what).rejects.toThrow(/permission denied/);
+  });
+
   it('has no special powers', async () => {
     const { rows } = await asOrg(
       null,
@@ -204,6 +221,7 @@ const validBody: Record<string, object | undefined> = {
   'POST /orgs/:org/tasks/:id/comments': { body: 'Hello' },
   'PATCH /orgs/:org/comments/:id': { body: 'Hello', version: 1 },
   'DELETE /orgs/:org/comments/:id': undefined,
+  'POST /orgs/:org/notifications/:id/read': undefined,
 };
 
 describe('every route', () => {

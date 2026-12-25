@@ -1,6 +1,9 @@
 import type { Route } from './core/route';
+import { auditRoutes } from './modules/audit/routes';
 import { authRoutes } from './modules/auth/routes';
+import { homeRoutes } from './modules/home/routes';
 import { meRoutes } from './modules/me/routes';
+import { notificationRoutes } from './modules/notifications/routes';
 import { organizationRoutes } from './modules/organizations/routes';
 import { platformRoutes } from './modules/platform/routes';
 import { projectRoutes } from './modules/projects/routes';
@@ -16,4 +19,7 @@ export const routes: Route[] = [
   ...teamRoutes,
   ...projectRoutes,
   ...taskRoutes,
+  ...homeRoutes,
+  ...notificationRoutes,
+  ...auditRoutes,
 ];

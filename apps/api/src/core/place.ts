@@ -1,8 +1,8 @@
 import { Id } from '@sentineldesk/contracts';
-import { invalid } from '../../core/errors';
-import { fromCursor } from '../../core/paging';
+import { invalid } from './errors';
+import { fromCursor } from './paging';
 
-/** Every list here is sorted by a date and then by id. */
+/** For lists sorted by a date and then by id. */
 export interface Place {
   date: Date;
   id: string;

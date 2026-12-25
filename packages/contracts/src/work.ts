@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Day, Id, longText, Name, Slug, Timestamp, Title, Version } from './common';
+import { Day, Id, longText, Name, Next, Paging, Slug, Timestamp, Title, Version } from './common';
 import { endpoint } from './endpoint';
 
 const Org = z.strictObject({ org: Slug });
@@ -8,13 +8,6 @@ const OrgProject = z.strictObject({ org: Slug, project: Slug });
 const Summary = longText(300);
 const Description = longText(10_000);
 const Ids = z.array(Id).max(100);
-
-/** A page of a list. Send `next` back as `cursor` to get the following one; null means the end. */
-const Paging = {
-  cursor: z.string().max(200).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-};
-const Next = z.string().nullable();
 
 /** `active` is false for someone who is suspended or, for a task owner, has lost access to the project. */
 export const Person = z.strictObject({ id: Id, name: z.string(), active: z.boolean() });
@@ -235,6 +228,8 @@ export const tasks = {
       unfinished: z.stringbool().optional(),
       priority: Priority.optional(),
       late: z.stringbool().optional(),
+      /** Unfinished and not late, but ending within `dueSoonDays`. */
+      dueSoon: z.stringbool().optional(),
       /** Part of the title. */
       search: longText(120).optional(),
       ...Paging,

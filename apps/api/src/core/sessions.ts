@@ -60,7 +60,12 @@ export async function endSessions(
   });
 }
 
-export async function findSession(db: AccountDb, token: string): Promise<CurrentSession | null> {
+/** `background` checks the session without counting as use, so that a timer cannot keep it alive. */
+export async function findSession(
+  db: AccountDb,
+  token: string,
+  { background = false } = {},
+): Promise<CurrentSession | null> {
   const now = new Date();
   const found = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
@@ -73,7 +78,7 @@ export async function findSession(db: AccountDb, token: string): Promise<Current
     return null;
   }
   // Once a minute is precise enough and saves a write on every request.
-  if (now.getTime() - found.lastUsedAt.getTime() > minutes(1))
+  if (!background && now.getTime() - found.lastUsedAt.getTime() > minutes(1))
     await db.session.update({ where: { id: found.id }, data: { lastUsedAt: now } });
   const { id, name, email, isPlatformAdmin } = found.user;
   return { id: found.id, stage: found.stage, user: { id, name, email, isPlatformAdmin } };

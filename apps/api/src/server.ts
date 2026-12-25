@@ -4,6 +4,7 @@ import { createApp, describeError } from './core/app';
 import { loadConfig } from './core/config';
 import { createLimits } from './core/limits';
 import { smtpMail } from './core/mail';
+import { startReminders } from './modules/notifications/reminders';
 import { routes } from './routes';
 
 const config = loadConfig();
@@ -21,7 +22,13 @@ const server = createApp({ config, db, limits, mail, log }, routes).listen(
   () => log.info({ port: config.API_PORT }, 'API ready'),
 );
 
+const stopReminders = startReminders(db, log);
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, () => {
-    server.close(() => void Promise.all([db.close(), limits.close()]).then(() => process.exit(0)));
+    server.close(() => {
+      void stopReminders()
+        .then(() => Promise.all([db.close(), limits.close()]))
+        .then(() => process.exit(0));
+    });
   });

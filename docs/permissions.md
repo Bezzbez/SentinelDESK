@@ -31,6 +31,7 @@ A person has one role in each organization and may differ between organizations.
 | Finding | all | participant, owner, or linked to their project | participant, owner, or linked to their project |
 | Evidence links | all | participant, owner, or managing the linked project | participant or finding owner |
 | Audit trail | all | events of their projects | their own events |
+| Notifications | their own | their own | their own |
 
 Membership in a project comes from being added directly or through a team.
 

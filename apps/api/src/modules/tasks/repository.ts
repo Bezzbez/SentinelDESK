@@ -1,11 +1,11 @@
-import type { Priority, TaskStatus } from '@sentineldesk/contracts';
+import { dueSoonDays, type Priority, type TaskStatus } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
-import { fromDay } from '../../core/dates';
+import { addDays, fromDay } from '../../core/dates';
+import type { Place } from '../../core/place';
 import { canSeeProject } from '../projects/access';
 import { person } from '../teams/people';
-import type { Place } from './place';
 
-const withPeople = { project: true, owner: person } as const;
+export const withPeople = { project: true, owner: person } as const;
 
 export async function timeZoneOf(db: TenantDb, organizationId: string) {
   const { timeZone } = await db.organization.findUniqueOrThrow({
@@ -23,43 +23,60 @@ export interface TaskFilters {
   status?: TaskStatus | undefined;
   priority?: Priority | undefined;
   unfinished?: boolean | undefined;
-  /** Today's date in the organization, to leave out what is not late. */
-  lateOn?: string | undefined;
+  late?: boolean | undefined;
+  dueSoon?: boolean | undefined;
+  /** Unfinished and not late. */
+  upcoming?: boolean | undefined;
   search?: string | undefined;
 }
+
+/** Every number and list of tasks goes through here, so that they always agree. */
+const matching = (
+  organizationId: string,
+  visible: Prisma.ProjectWhereInput,
+  filters: TaskFilters,
+  today: string,
+): Prisma.TaskWhereInput => {
+  // Nobody can work on what is left in a project that has ended.
+  const unfinished = { status: { not: 'done' }, project: { status: 'active' } } as const;
+  return {
+    organizationId,
+    ownerId: filters.ownerId,
+    status: filters.status,
+    priority: filters.priority,
+    AND: [
+      { project: visible },
+      { project: { slug: filters.project } },
+      filters.unfinished ? unfinished : {},
+      filters.late ? { ...unfinished, endsOn: { lt: fromDay(today) } } : {},
+      filters.upcoming ? { ...unfinished, endsOn: { gte: fromDay(today) } } : {},
+      filters.dueSoon
+        ? {
+            ...unfinished,
+            endsOn: { gte: fromDay(today), lte: fromDay(addDays(today, dueSoonDays)) },
+          }
+        : {},
+      // Prisma leaves the wildcards of LIKE as they are.
+      filters.search
+        ? { title: { contains: filters.search.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } }
+        : {},
+    ],
+  };
+};
 
 export const listTasks = (
   db: TenantDb,
   organizationId: string,
   visible: Prisma.ProjectWhereInput,
   filters: TaskFilters,
+  today: string,
   after: Place | null,
   take: number,
 ) =>
   db.task.findMany({
     where: {
-      organizationId,
-      ownerId: filters.ownerId,
-      status: filters.status,
-      priority: filters.priority,
       AND: [
-        { project: visible },
-        { project: { slug: filters.project } },
-        // Nobody can work on what is left in a project that has ended.
-        filters.unfinished ? { status: { not: 'done' }, project: { status: 'active' } } : {},
-        filters.lateOn
-          ? {
-              status: { not: 'done' },
-              endsOn: { lt: fromDay(filters.lateOn) },
-              project: { status: 'active' },
-            }
-          : {},
-        // Prisma leaves the wildcards of LIKE as they are.
-        filters.search
-          ? {
-              title: { contains: filters.search.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' },
-            }
-          : {},
+        matching(organizationId, visible, filters, today),
         after
           ? { endsOn: { gte: after.date }, NOT: { endsOn: after.date, id: { lte: after.id } } }
           : {},
@@ -69,6 +86,14 @@ export const listTasks = (
     orderBy: [{ endsOn: 'asc' }, { id: 'asc' }],
     take,
   });
+
+export const countTasks = (
+  db: TenantDb,
+  organizationId: string,
+  visible: Prisma.ProjectWhereInput,
+  filters: TaskFilters,
+  today: string,
+) => db.task.count({ where: matching(organizationId, visible, filters, today) });
 
 export const findTask = (db: TenantDb, organizationId: string, id: string) =>
   db.task.findUniqueOrThrow({
@@ -167,13 +192,3 @@ export const listEvents = (
     orderBy: [{ at: 'desc' }, { id: 'desc' }],
     take,
   });
-export type EventRow = Awaited<ReturnType<typeof listEvents>>[number];
-
-/** What the people behind these events are called today. */
-export async function namesOf(db: TenantDb, organizationId: string, events: EventRow[]) {
-  const people = await db.membership.findMany({
-    where: { organizationId, id: { in: events.flatMap(({ actorId }) => actorId ?? []) } },
-    select: { id: true, user: { select: { name: true } } },
-  });
-  return new Map(people.map(({ id, user }) => [id, user.name]));
-}

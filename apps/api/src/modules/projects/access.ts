@@ -1,5 +1,5 @@
 import type { Role } from '@sentineldesk/contracts';
-import type { Prisma, TenantDb } from '@sentineldesk/database';
+import { Prisma, type TenantDb } from '@sentineldesk/database';
 import { conflict, notAllowed, notFound } from '../../core/errors';
 import { can, type Permission } from '../../core/permissions';
 import type { InOrganization } from '../../core/route';
@@ -36,10 +36,23 @@ export const canSeeProject = (projectId: string): Prisma.MembershipWhereInput =>
   ],
 });
 
-/**
- * Which of these tasks have an owner who can still see the project. The same rule as canSeeProject,
- * for a whole page in one query, however many teams there are.
- */
+/** The same rule as canSeeProject, for the owners (m, u) of many tasks (t) in one query. */
+export const ownerHasAccess = Prisma.sql`(
+  m.status = 'active' and u.status = 'active'
+  and (
+    m.role = 'admin'
+    or exists (
+      select 1 from project_member pm
+      where pm.organization_id = t.organization_id
+        and pm.project_id = t.project_id and pm.membership_id = m.id)
+    or exists (
+      select 1 from project_team pt
+        join team_member tm
+          on tm.organization_id = pt.organization_id and tm.team_id = pt.team_id
+      where pt.organization_id = t.organization_id
+        and pt.project_id = t.project_id and tm.membership_id = m.id)))`;
+
+/** Which of these tasks have an owner who can still see the project. */
 export async function ownersWithAccess(
   db: TenantDb,
   organizationId: string,
@@ -51,19 +64,7 @@ export async function ownersWithAccess(
       join "user" u on u.id = m.user_id
     where t.organization_id = ${organizationId}::uuid
       and t.id = any(${tasks.map((task) => task.id)}::uuid[])
-      and m.status = 'active' and u.status = 'active'
-      and (
-        m.role = 'admin'
-        or exists (
-          select 1 from project_member pm
-          where pm.organization_id = t.organization_id
-            and pm.project_id = t.project_id and pm.membership_id = m.id)
-        or exists (
-          select 1 from project_team pt
-            join team_member tm
-              on tm.organization_id = pt.organization_id and tm.team_id = pt.team_id
-          where pt.organization_id = t.organization_id
-            and pt.project_id = t.project_id and tm.membership_id = m.id))`;
+      and ${ownerHasAccess}`;
   return new Set(rows.map((row) => row.id));
 }
 

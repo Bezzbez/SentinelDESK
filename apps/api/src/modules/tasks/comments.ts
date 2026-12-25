@@ -1,8 +1,9 @@
 import type { BodyOf, Comment, comments, QueryOf, ResponseOf } from '@sentineldesk/contracts';
 import { conflict, notAllowed, notFound, stale } from '../../core/errors';
 import { toPage } from '../../core/paging';
+import { placeOf, toPlace } from '../../core/place';
+import { notify } from '../notifications/notify';
 import { type Context, openTask, requireActive } from '../projects/access';
-import { placeOf, toPlace } from './place';
 import * as repo from './repository';
 import type { CommentRow } from './repository';
 
@@ -51,6 +52,7 @@ export async function addComment(
     body,
   });
   await auditComment(c, 'comment.added', comment);
+  await notify(c, task.ownerId, 'comment', taskId);
   return presentComment(c, comment);
 }
 
