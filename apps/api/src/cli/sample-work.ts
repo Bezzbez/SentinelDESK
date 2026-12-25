@@ -1,5 +1,5 @@
 import type { TaskStatus } from '@sentineldesk/contracts';
-import type { TenantDb } from '@sentineldesk/database';
+import { saveAuditEvent, type TenantDb } from '@sentineldesk/database';
 import { fromDay, todayIn } from '../core/dates';
 import {
   haldenAssessments,
@@ -156,17 +156,15 @@ export async function seedWork(
   const day = (offset: number) => new Date(today + offset * 86_400_000);
   const member = (name: string) => people.get(name)!;
   const add = (action: string, recordType: string, recordId: string, name: string) =>
-    tenant.auditEvent.create({
-      data: {
-        organizationId,
-        actorName: 'SentinelDesk platform',
-        action,
-        recordType,
-        recordId,
-        changes: { name: { from: null, to: name } },
-        reason: 'Sample data',
-        requestId: 'command-line',
-      },
+    saveAuditEvent(tenant, {
+      organizationId,
+      actorName: 'SentinelDesk platform',
+      action,
+      recordType,
+      recordId,
+      changes: { name: { from: null, to: name } },
+      reason: 'Sample data',
+      requestId: 'command-line',
     });
 
   const teamIds = new Map<string, string>();

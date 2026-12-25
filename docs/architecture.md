@@ -45,7 +45,7 @@ A change to another module's records goes through that module's service or throu
 4. Load the session, account and membership.
 5. Validate params, query and body with Zod. Unknown fields are rejected.
 6. Check visibility, permission and state, in the order given in `permissions.md`.
-7. Run the change and its audit event in one transaction.
+7. Run the change and its audit event in one transaction. The event is sealed as the last step of it.
 8. Return the contract's response shape and nothing else.
 
 A route without a declared permission fails at startup.
@@ -89,6 +89,14 @@ Error shape, the same everywhere:
 - Requests the web app makes on a timer are marked `background` in the contract. They need a session but do not extend it.
 - A password change or reset ends all other sessions. Suspension ends all of them. Leaving an organization ends none, because sessions are shared with the person's other organizations.
 - `__Host-email-proof` holds a one-time token for 10 minutes after someone used a link sent to their email. Signing in uses it up. Adding the first authenticator app needs it, or a link of its own.
+
+## Seals of the audit trail
+Events are saved only with `saveAuditEvent` and `saveSecurityEvent` of `packages/database`, inside a transaction. When that transaction ends, the package seals what it saved (`data-model.md`, "Seals").
+
+- `pnpm audit:verify` checks every chain, 500 events at a time, while the API may be running. It prints one line for each organization, with the first problem or the number of events, and exits with 1 when there is a problem. It prints ids, numbers and times, and nothing else about an event.
+- `pnpm audit:seal-old` seals the events from before Milestone 6. It works once. Until it has run, the check reports a problem, also on a new database.
+- The API logs an error when it finds that the end of a chain was changed.
+- Write down the numbers of a check, somewhere else than on the database's computer. They only grow: a smaller number means that an older copy of the database was put back.
 
 ## CSRF
 State-changing requests must pass all of these: `Content-Type: application/json`, an `X-SentinelDesk: 1` header, and an `Origin` equal to the web origin. The API sends no CORS permission, so another site cannot add the header.

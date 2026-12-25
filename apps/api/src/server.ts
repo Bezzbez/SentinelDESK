@@ -9,7 +9,11 @@ import { routes } from './routes';
 
 const config = loadConfig();
 const log = pino({ base: undefined });
-const db = createDatabase(config.DATABASE_URL);
+const db = createDatabase(config.DATABASE_URL, {
+  secretKey: config.SECRET_KEY,
+  onBrokenChain: (organizationId) =>
+    log.error({ organizationId }, 'audit trail changed outside the app: run pnpm audit:verify'),
+});
 const limits = createLimits(config.DATABASE_URL, (error) =>
   log.error({ error: describeError(error) }, 'database connection lost'),
 );

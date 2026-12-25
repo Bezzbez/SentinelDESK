@@ -1,3 +1,4 @@
+import { saveAuditEvent, saveSecurityEvent } from '@sentineldesk/database';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { routes } from '../src/routes';
@@ -42,15 +43,13 @@ beforeAll(async () => {
         expiresAt: new Date(),
       },
     });
-    await t.auditEvent.create({
-      data: {
-        organizationId,
-        actorName: 'x',
-        action: 'x',
-        recordType: 'x',
-        recordId: team.id,
-        requestId: 'x',
-      },
+    await saveAuditEvent(t, {
+      organizationId,
+      actorName: 'x',
+      action: 'x',
+      recordType: 'x',
+      recordId: team.id,
+      requestId: 'x',
     });
     const notice = await t.notification.create({
       data: { organizationId, recipientId: membershipId, kind: 'assigned', taskId: taskB.id },
@@ -211,6 +210,7 @@ describe('the database, as the API user', () => {
       closure: `reason = 'x'`,
       finding_involvement: 'cycle = 9',
       task_ownership: 'membership_id = membership_id',
+      audit_seal: 'later = true',
     };
     for (const table of [
       'audit_event',
@@ -219,6 +219,7 @@ describe('the database, as the API user', () => {
       'closure',
       'finding_involvement',
       'task_ownership',
+      'audit_seal',
     ])
       for (const sql of [
         `update ${table} set ${changed[table] ?? "request_id = 'x'"}`,
@@ -226,6 +227,22 @@ describe('the database, as the API user', () => {
         `truncate ${table}`,
       ])
         await expect(asOrg(a.id, sql), sql).rejects.toThrow(/permission denied/);
+  });
+
+  it('keeps the chain of account events from everyone who does not ask for it', async () => {
+    await h.db.accountsTransaction((t) => saveSecurityEvent(t, { kind: 'x', requestId: 'x' }));
+    for (const table of ['audit_seal', 'audit_chain'])
+      for (const id of [null, a.id]) {
+        const rows = await asOrg(id, `select * from ${table} where organization_id is null`);
+        expect(rows.rowCount, table).toBe(0);
+      }
+  });
+
+  it('moves only the end of a chain, and never removes one', async () => {
+    const change = (what: string) => asOrg(b.id, `update audit_chain set ${what}`);
+    expect((await change('number = number')).rowCount).toBe(1);
+    await expect(change('organization_id = organization_id')).rejects.toThrow(/permission denied/);
+    await expect(asOrg(b.id, 'delete from audit_chain')).rejects.toThrow(/permission denied/);
   });
 
   it('never removes a finding', async () => {

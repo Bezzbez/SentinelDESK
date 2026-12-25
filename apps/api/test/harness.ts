@@ -64,9 +64,11 @@ export function createHarness() {
     NODE_ENV: 'test',
     WEB_ORIGIN: 'http://localhost:3000',
   });
-  const db = createDatabase(config.DATABASE_URL);
+  const db = createDatabase(config.DATABASE_URL, { secretKey: config.SECRET_KEY });
   /** For what only the owner may do: making platform admins. */
-  const ownerDb = createDatabase(process.env.DATABASE_OWNER_URL!);
+  const ownerDb = createDatabase(process.env.DATABASE_OWNER_URL!, {
+    secretKey: config.SECRET_KEY,
+  });
   const limits = createLimits(config.DATABASE_URL);
   const outbox: Mail[] = [];
   const logs: string[] = [];

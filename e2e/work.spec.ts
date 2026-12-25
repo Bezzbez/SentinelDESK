@@ -149,6 +149,26 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
   await mara.goto(taskAddress);
   await checkLayout(mara, 'task', info);
 
+  // On the board a card can be dragged one step at a time. Elsewhere it returns, and nothing opens.
+  const board = `${home}/projects/portal-at-1366?view=board`;
+  await mara.goto(board);
+  const card = 'Billing history at 1366';
+  const column = (name: RegExp) => mara.getByRole('region', { name });
+  const dragTo = async (name: RegExp) => {
+    await mara.getByRole('link', { name: card }).hover();
+    await mara.mouse.down();
+    const { x, y, width } = (await column(name).boundingBox())!;
+    await mara.mouse.move(x + width / 2, y + 30, { steps: 10 });
+    await mara.mouse.up();
+  };
+  await dragTo(/^To do/);
+  await expect(column(/^Done/).getByRole('link', { name: card })).toBeVisible();
+  for (const name of [/^In progress/, /^In review/, /^Done/]) {
+    await dragTo(name);
+    await expect(column(name).getByRole('link', { name: card })).toBeVisible();
+  }
+  expect(new URL(mara.url()).pathname + new URL(mara.url()).search).toBe(board);
+
   // A completed project stays readable, but nothing in it changes.
   await mara.goto(portal);
   await mara.getByRole('button', { name: 'Actions for Portal at 1366' }).click();

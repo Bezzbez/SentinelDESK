@@ -33,6 +33,8 @@ erDiagram
 | `membership` | user_id, role (admin, manager, member), status, left_at. Unique per person and organization |
 | `invitation` | email, role, token_hash, invited_by, expires_at, accepted_at |
 | `audit_event` | actor_id, actor_name, action, record_type, record_id, changes, reason, request_id, at |
+| `audit_seal` (Milestone 6) | event_id, number (its place in the chain), format, key_id, later, after_break, seal. Without an organization: the seal of a `security_event` |
+| `audit_chain` (Milestone 6) | one row for each chain: number and last_seal (where it ends), key_id, seal |
 
 ## Work (Milestone 2)
 | Table | Main fields |
@@ -87,9 +89,10 @@ erDiagram
 - A notification is about exactly one task or one finding.
 - A trigger adds the owner of a task to `task_ownership` whenever a task gets one.
 - A reminder has a date and no sender, and comes once for each person, kind, date, and task or finding.
+- The API's database user cannot save an `audit_event` or a `security_event` without its seal. This is checked when the transaction ends.
 - The time of a retest and of a closure comes from the database's clock.
 - One organization cannot reference another's rows (composite keys).
-- The API's database user can insert and read `audit_event`, `security_event`, `retest`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system.
+- The API's database user can insert and read `audit_event`, `security_event`, `audit_seal`, `retest`, `closure`, `finding_involvement` and `task_ownership`, but not change or delete them. It cannot delete a finding, an assessment or a system. Of an `audit_chain` it can only move the end.
 
 ## Not stored, always calculated
 Blocked, At risk, Late, Overdue, days short, progress and dashboard counts. Storing them would let them disagree with the facts.
@@ -97,12 +100,27 @@ Blocked, At risk, Late, Overdue, days short, progress and dashboard counts. Stor
 ## Locking
 Closing or reopening a finding, finishing a task and archiving a project lock rows in this order: organization, project, task, assessment, finding. A finding that moves to another task locks both, in the order of their ids. Two findings are locked in the order of their numbers. The reminders touch tasks and findings in the same order. Changes to work lock the organization `for key share`; changes to roles, suspensions and teams lock it `for update`, so nobody saves a change after losing the right to. This stops a project being archived while a finding under it reopens.
 
+The end of the audit chain is always the last lock. It is taken after everything else a transaction does, by `packages/database` itself, first the organization's chain and then the one of account events. So it cannot cause a deadlock, and others wait only for two short queries and the commit.
+
+## Seals
+Every event has a seal that covers the event and the seal before it. There is one chain for each organization, and one for account events. The code is `packages/database/src/seal.ts`.
+
+- **Key:** HKDF-SHA-256 of `SECRET_KEY`, no salt, label `sentineldesk/audit-seal/1`, 32 bytes. `key_id` is the first 8 hex digits of HMAC(key, "key id").
+- **Seal:** HMAC-SHA-256 of a JSON array without spaces: `[table, format, chain, number, later, after_break, seal before it or null, columns]`. The table is `audit_event` or `security_event`, the format is 1, the chain is the organization's id or an id of zeros, and seals are written in hex.
+- **Columns:** an array with the text PostgreSQL gives for each, or null. `audit_event`: id, organization_id, at (seconds since 1970, with 6 decimals), actor_id, actor_name, action, record_type, record_id, changes, reason, request_id. `security_event`: id, at, user_id, kind, ip, request_id.
+- **End of a chain:** HMAC-SHA-256 of `["end", format, chain, number, last seal]`. Without it, removing the last events would not show.
+- **`later`:** the event is older than the seals. `pnpm audit:seal-old` sealed it once, and nothing proves what it said before.
+- **`after_break`:** the end of the chain was wrong when this event was saved. Work goes on, but the check reports it from then on.
+
+A new `SECRET_KEY` makes a new seal key. Old seals can then be checked only with the old one, and the first event after the change is marked `after_break`. Changing the key properly would need a list of older keys that are only used for checking, and new encryption of the authenticator secrets. This is not built.
+
 ## Indexes to start with
 - `task (organization_id, project_id, status)` and `task (organization_id, owner_id, status)`
 - `finding (organization_id, status, severity)` and `(organization_id, severity, due_on, number)`, the order of the list
 - `finding` by `task_id`, `assessment_id` and `owner_id`, and unique by `number`, each within the organization
 - `assessment (organization_id, starts_on, id)`
 - `audit_event (organization_id, at)`, `(organization_id, actor_id, at)` and `(organization_id, record_type, record_id)`
+- `audit_seal` by `event_id`, and unique by `(organization_id, number)`
 - `notification (organization_id, recipient_id, created_at, id)`, and the unread ones by recipient
 - For the reminders: unfinished tasks by `ends_on` and open findings by `due_on`, each within the organization
 

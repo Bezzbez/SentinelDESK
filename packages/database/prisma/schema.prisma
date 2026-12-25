@@ -172,6 +172,7 @@ model Organization {
   memberships  Membership[]
   invitations  Invitation[]
   auditEvents  AuditEvent[]
+  auditChain   AuditChain?
   teams        Team[]
   projects     Project[]
   systems      System[]
@@ -248,11 +249,42 @@ model AuditEvent {
   at             DateTime     @default(now()) @db.Timestamptz(3)
   organization   Organization @relation(fields: [organizationId], references: [id])
   actor          Membership?  @relation(fields: [organizationId, actorId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  seals          AuditSeal[] // one
 
+  @@unique([organizationId, id])
   @@index([organizationId, at])
   @@index([organizationId, actorId, at])
   @@index([organizationId, recordType, recordId])
   @@map("audit_event")
+}
+
+/// One for each audit event and each security event (these have no organization). See src/seal.ts.
+model AuditSeal {
+  eventId        String      @id @map("event_id") @db.Uuid
+  organizationId String?     @map("organization_id") @db.Uuid
+  number         Int // the place in the chain
+  format         Int         @db.SmallInt
+  keyId          String      @map("key_id")
+  later          Boolean // added by "pnpm audit:seal-old", so nothing proves the time before
+  afterBreak     Boolean     @map("after_break") // the end of the chain was wrong when this was added
+  seal           Bytes
+  event          AuditEvent? @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([organizationId, number]) // nulls not distinct
+  @@map("audit_seal")
+}
+
+/// Where each chain ends, so that removing its last events shows.
+model AuditChain {
+  id             String        @id @db.Uuid // the organization, or zeros for account events
+  organizationId String?       @unique @map("organization_id") @db.Uuid // nulls not distinct
+  number         Int
+  lastSeal       Bytes         @map("last_seal")
+  keyId          String        @map("key_id")
+  seal           Bytes
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  @@map("audit_chain")
 }
 
 model Team {

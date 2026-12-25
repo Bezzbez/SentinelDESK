@@ -14,6 +14,7 @@ pnpm env:init      # creates .env with random secrets
 pnpm services      # PostgreSQL on 5433, test mailbox on 8025
 pnpm db:generate
 pnpm db:migrate
+pnpm audit:seal-old  # once: seals audit events from before there were seals
 pnpm db:seed       # sample organizations; prints their passwords once
 pnpm dev
 ```
@@ -29,6 +30,14 @@ To create a platform admin, who can add organizations but cannot see inside them
 ```sh
 pnpm admin:create "Your Name" you@example.com
 ```
+
+To check that nobody changed the audit trail directly in the database:
+
+```sh
+pnpm audit:verify
+```
+
+It names the first problem of each organization. Keep the numbers it prints: they only grow.
 
 ## Check it
 

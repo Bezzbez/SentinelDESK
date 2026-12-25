@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Name } from '@sentineldesk/contracts';
-import { createDatabase } from '@sentineldesk/database';
+import { createDatabase, saveSecurityEvent } from '@sentineldesk/database';
 import pg from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import { networkOf } from '../src/core/address';
@@ -270,7 +270,7 @@ describe('the database', () => {
     url.searchParams.set('application_name', 'dropped');
     const lost: Error[] = [];
     const limits = createLimits(url.toString(), (error) => lost.push(error));
-    const db = createDatabase(url.toString());
+    const db = createDatabase(url.toString(), { secretKey: h.config.SECRET_KEY });
     await limits.use('read', randomUUID());
     await db.accounts.user.count();
     const owner = new pg.Client({ connectionString: process.env.DATABASE_OWNER_URL });
@@ -293,9 +293,9 @@ describe('the database', () => {
     await expect(
       h.db.accounts.user.update({ where: { id: user.id }, data: { isPlatformAdmin: true } }),
     ).rejects.toThrow();
-    const event = await h.db.accounts.securityEvent.create({
-      data: { kind: 'test', requestId: 'test', at: new Date(0) },
-    });
+    const event = await h.db.accountsTransaction((accounts) =>
+      saveSecurityEvent(accounts, { kind: 'test', requestId: 'test', at: new Date(0) }),
+    );
     const saved = await h.db.accounts.securityEvent.findUniqueOrThrow({ where: { id: event.id } });
     expect(Date.now() - saved.at.getTime()).toBeLessThan(60_000);
   });
