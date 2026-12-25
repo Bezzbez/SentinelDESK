@@ -39,6 +39,7 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
   for (const page of [mara, tomas, jun, priya, leo])
     await page.setViewportSize({ width: 1366, height: 768 });
 
+  let project = '';
   await test.step('a manager prepares the project and an authorized assessment', async () => {
     await tomas.goto(`${home}/projects`);
     await tomas.getByRole('button', { name: 'New project' }).first().click();
@@ -46,6 +47,8 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await dialog(tomas).getByRole('checkbox', { name: 'Jun Park' }).check();
     await press(tomas, 'Create the project');
     await expect(tomas.getByRole('heading', { level: 1, name: 'Tenant isolation' })).toBeVisible();
+    project = new URL(tomas.url()).pathname;
+    expect(project).toMatch(new RegExp(`^${home}/projects/tenant-isolation-[a-z0-9]{4}$`));
 
     await tomas.goto(`${home}/findings/systems`);
     await press(tomas, 'New system');
@@ -83,6 +86,8 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
   });
   const assessment = new URL(tomas.url()).pathname;
 
+  // Their numbers are random, so the addresses are read from the browser.
+  const recorded: string[] = [];
   await test.step('a tester records two findings', async () => {
     for (const [title, severity] of [
       [critical, 'Critical'],
@@ -103,9 +108,12 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
       await expect(priya.getByText('No task yet')).toBeVisible();
       // Only a manager decides about the work.
       await expect(priya.getByRole('button', { name: 'Plan the fix' })).toHaveCount(0);
+      const address = new URL(priya.url()).pathname;
+      expect(address).toMatch(new RegExp(`^${home}/findings/\\d{4}$`));
+      recorded.push(address);
     }
   });
-  const finding = `${home}/findings/1`;
+  const [finding, other] = recorded as [string, string];
 
   await test.step('the plan ends too late, and every view says so', async () => {
     await tomas.goto(finding);
@@ -125,10 +133,10 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await expect(tomas.getByRole('list', { name: "Dates that don't fit" })).toContainText(
       '7 days too late',
     );
-    await tomas.goto(`${home}/projects/tenant-isolation`);
+    await tomas.goto(project);
     await expect(tomas.getByText('Blocked by 1 critical finding')).toBeVisible();
     await expect(tomas.getByRole('table', { name: 'Findings' })).toContainText('7 days short');
-    await tomas.goto(`${home}/projects/tenant-isolation?view=timeline`);
+    await tomas.goto(`${project}?view=timeline`);
     await expect(tomas.getByRole('region', { name: 'Timeline' })).toContainText('Finding due');
     await tomas.goto(`${home}/findings?plan=conflict`);
     await expect(tomas.getByRole('table').getByRole('link', { name: critical })).toBeVisible();
@@ -159,7 +167,7 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
   });
 
   await test.step('the open critical finding blocks its project', async () => {
-    await tomas.goto(`${home}/projects/tenant-isolation`);
+    await tomas.goto(project);
     await pick(tomas, 'Actions for Tenant isolation', 'Complete the project');
     await expect(dialog(tomas)).toContainText('1 critical finding is still open.');
     await dialog(tomas).getByRole('button', { name: 'Complete the project' }).click();
@@ -221,7 +229,7 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     await expect(step(mara)).toHaveText('Closed');
     await expect(mara.getByText('Fixed. Mara Lindqvist retested it.')).toBeVisible();
 
-    await mara.goto(`${home}/projects/tenant-isolation`);
+    await mara.goto(project);
     await expect(mara.getByText('1 of 1 task done').first()).toBeVisible();
     await expect(mara.getByText(/^Blocked by/)).toHaveCount(0);
     await mara.goto(home);
@@ -273,8 +281,8 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     ['home-lab', home],
     ['findings', `${home}/findings?status=any`],
     ['finding', finding],
-    ['finding-unplanned', `${home}/findings/2`],
-    ['map', `${home}/findings/map?finding=1`],
+    ['finding-unplanned', other],
+    ['map', `${home}/findings/map?finding=${finding.split('/').at(-1)}`],
     ['systems', `${home}/findings/systems`],
     ['assessments', `${home}/findings/assessments`],
     ['assessment', assessment],

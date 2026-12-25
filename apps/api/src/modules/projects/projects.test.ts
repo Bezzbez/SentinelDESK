@@ -62,7 +62,7 @@ describe('creating a project', () => {
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      slug: 'tenant-isolation',
+      slug: expect.stringMatching(/^tenant-isolation-[a-z0-9]{4}$/),
       name: 'Tenant Isolation',
       summary: 'Keep them apart',
       endsOn: '2027-03-01',
@@ -122,24 +122,19 @@ describe('creating a project', () => {
       Array.from({ length: 6 }, () => () => create(all.admin, { name: 'New' })),
     );
     expect(answers.map((res) => res.status)).toEqual(Array(6).fill(200));
-    expect(answers.map((res) => res.body.slug).sort()).toEqual([
-      'project-new',
-      'project-new-2',
-      'project-new-3',
-      'project-new-4',
-      'project-new-5',
-      'project-new-6',
-    ]);
+    const slugs = answers.map((res) => res.body.slug as string);
+    expect(new Set(slugs).size).toBe(6);
+    for (const slug of slugs) expect(slug).toMatch(/^new-[a-z0-9]{4}$/);
   });
 
-  it('may use the address another organization uses', async () => {
-    const foreign = await createPeople(h);
-    await create(all.admin);
-    const res = await foreign.admin.client.call('post', `/orgs/${foreign.org.slug}/projects`, {
-      name: 'Alpha',
-      leadId: foreign.admin.membershipId,
-    });
-    expect(res.body.slug).toBe('alpha');
+  it('gets an address that never tells whether a hidden project has the same name', async () => {
+    const free = await create(other, { leadId: other.membershipId });
+    const hidden = await create(all.manager, { name: 'Beta' });
+    expect((await other.client.call('get', `${projects()}/${hidden.body.slug}`)).status).toBe(404);
+    const taken = await create(other, { name: 'Beta', leadId: other.membershipId });
+    expect([free.status, taken.status]).toEqual([200, 200]);
+    expect(free.body.slug).toMatch(/^alpha-[a-z0-9]{4}$/);
+    expect(taken.body.slug).toMatch(/^beta-[a-z0-9]{4}$/);
   });
 });
 

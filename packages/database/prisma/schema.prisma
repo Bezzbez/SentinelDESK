@@ -154,7 +154,7 @@ model Organization {
   slug         String        @unique
   timeZone     String        @default("UTC") @map("time_zone")
   status       AccountStatus @default(active)
-  findingCount Int           @default(0) @map("finding_count") // the last finding number given out
+  findingCount Int           @default(0) @map("finding_count") // how many findings there are
   activatedAt  DateTime?     @map("activated_at") @db.Timestamptz(3) // when the first person joined
   version      Int           @default(1)
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -275,7 +275,7 @@ model TeamMember {
 model Project {
   id             String          @id @default(uuid(7)) @db.Uuid
   organizationId String          @map("organization_id") @db.Uuid
-  slug           String // made from the first name and never changed, so links keep working
+  slug           String // made from the first name with a random end, and never changed, so links keep working
   name           String
   summary        String          @default("")
   leadId         String          @map("lead_id") @db.Uuid

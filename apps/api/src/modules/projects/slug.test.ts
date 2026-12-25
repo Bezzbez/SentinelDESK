@@ -1,6 +1,6 @@
 import { Slug } from '@sentineldesk/contracts';
 import { expect, it } from 'vitest';
-import { firstFree, slugFrom } from './slug';
+import { addressFrom, slugFrom } from './slug';
 
 it.each([
   ['Tenant Isolation', 'tenant-isolation'],
@@ -13,26 +13,24 @@ it.each([
   ['مشروع', 'project'],
   ['🚀', 'project'],
   ['---', 'project'],
-  ['A', 'project-a'],
-  ['7', 'project-7'],
-  ['New', 'project-new'],
-  ['Édit', 'project-edit'],
-  ['Newer', 'newer'],
+  ['A', 'a'],
+  ['New', 'new'],
   ['../../me', 'me'],
-])('makes an address from %j', (name, slug) => {
+])('starts an address with %j', (name, slug) => {
   expect(slugFrom(name)).toBe(slug);
 });
 
-it('stays valid for the longest names, with a number after it', () => {
-  for (const name of ['a'.repeat(120), 'ab '.repeat(40), 'ß'.repeat(120), `${'x'.repeat(49)} y`]) {
-    const slug = slugFrom(name);
-    expect(Slug.safeParse(slug).success, slug).toBe(true);
-    expect(Slug.safeParse(`${slug}-99999`).success, slug).toBe(true);
+it('is valid for the shortest and the longest names', () => {
+  const long = ['a'.repeat(120), 'ab '.repeat(40), 'ß'.repeat(120), `${'x'.repeat(49)} y`];
+  for (const name of ['A', '🚀', 'New', ...long]) {
+    const address = addressFrom(name);
+    expect(Slug.safeParse(address).success, address).toBe(true);
   }
 });
 
-it('takes the first free number', () => {
-  expect(firstFree('alpha', new Set(['alphabet']))).toBe('alpha');
-  expect(firstFree('alpha', new Set(['alpha', 'alpha-3']))).toBe('alpha-2');
-  expect(firstFree('alpha', new Set(['alpha', 'alpha-2', 'alpha-3']))).toBe('alpha-4');
+it('ends differently every time', () => {
+  const addresses = Array.from({ length: 50 }, () => addressFrom('Alpha'));
+  for (const address of addresses) expect(address).toMatch(/^alpha-[b-df-hj-km-np-tv-xz2-9]{4}$/);
+  // Two of 50 may be equal by chance, about once in 400 runs. Three pairs never are.
+  expect(new Set(addresses).size).toBeGreaterThan(47);
 });

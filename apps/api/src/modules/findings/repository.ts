@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { type FindingStatus, Severity } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { type Caller, visibleTo } from '../projects/access';
@@ -141,17 +142,35 @@ export const findFull = (db: TenantDb, organizationId: string, id: string): Prom
     include: withEverything,
   });
 
+/** Numbers of this length are drawn first. Short enough to say aloud. */
+const fewestDigits = 4;
+/** Still fits in the column, and in what the search takes for a number. */
+const mostDigits = 9;
+
 /**
- * Numbers count up without gaps in one organization. Two at once wait for each other here, and a
- * request that fails gives its number back.
+ * A random number that no finding of this organization has, so that nobody can tell from numbers
+ * how many findings they cannot see. Two at once wait for each other at the counter, so they never
+ * get the same one, and a request that fails is not counted.
  */
-export async function nextNumber(db: TenantDb, organizationId: string) {
+export async function newNumber(db: TenantDb, organizationId: string): Promise<number> {
   const { findingCount } = await db.organization.update({
     where: { id: organizationId },
     data: { findingCount: { increment: 1 } },
     select: { findingCount: true },
   });
-  return findingCount;
+  // About one in ten numbers of a length is used before they get longer. So one of twenty is as
+  // good as always free, and if none is, a digit more surely has one.
+  const enough = String(findingCount * 10).length;
+  for (let digits = Math.max(fewestDigits, enough); digits <= mostDigits; digits++) {
+    const drawn = Array.from({ length: 20 }, () => randomInt(10 ** (digits - 1), 10 ** digits));
+    const taken = await db.finding.findMany({
+      where: { organizationId, number: { in: drawn } },
+      select: { number: true },
+    });
+    const free = drawn.find((number) => !taken.some((one) => one.number === number));
+    if (free !== undefined) return free;
+  }
+  throw new Error('No free number for a finding');
 }
 
 export const updateFinding = (

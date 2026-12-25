@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+
 /** Letters that stay whole when accents are taken off. */
 const spelled: Record<string, string> = {
   ß: 'ss',
@@ -10,10 +12,7 @@ const spelled: Record<string, string> = {
   ł: 'l',
   ı: 'i',
 };
-/** Addresses the web app uses, or may want, next to the ones of projects. */
-const reserved = ['new', 'edit', 'active', 'completed', 'archived', 'settings'];
-
-/** The start of an address: at most 50 characters, so that a number still fits after it. */
+/** The start of an address: at most 50 characters, so that the end still fits after it. */
 export function slugFrom(name: string): string {
   const slug = name
     .normalize('NFKD')
@@ -23,14 +22,16 @@ export function slugFrom(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, 50)
     .replace(/^-+|-+$/g, '');
-  if (!slug) return 'project';
-  return slug.length < 2 || reserved.includes(slug) ? `project-${slug}` : slug;
+  return slug || 'project';
 }
 
-/** The first free one of alpha, alpha-2, alpha-3 and so on. */
-export function firstFree(slug: string, taken: Set<string>): string {
-  if (!taken.has(slug)) return slug;
-  let number = 2;
-  while (taken.has(`${slug}-${number}`)) number++;
-  return `${slug}-${number}`;
-}
+/** Without vowels, so that they never spell a word, and without letters that look like digits. */
+const signs = 'bcdfghjkmnpqrstvwxz23456789';
+
+/**
+ * Such as tenant-isolation-7k2m. Every address ends like this, whether or not the name is taken:
+ * otherwise a short one would tell that no hidden project has this name. It also never equals a
+ * word that the web app uses next to the addresses of projects, such as "new".
+ */
+export const addressFrom = (name: string): string =>
+  `${slugFrom(name)}-${Array.from({ length: 4 }, () => signs[randomInt(signs.length)]).join('')}`;

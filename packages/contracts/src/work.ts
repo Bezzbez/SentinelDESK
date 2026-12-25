@@ -16,7 +16,7 @@ export type Person = z.infer<typeof Person>;
 /** The most serious first. Here because projects and tasks say how serious their findings are. */
 export const Severity = z.enum(['critical', 'high', 'medium', 'low']);
 export type Severity = z.infer<typeof Severity>;
-/** Counts up in each organization and is shown as SD-106. */
+/** Random and unique in each organization, so that it tells nothing about others. Shown as SD-4821. */
 export const FindingNumber = z.coerce.number().int().min(1).max(2_147_483_647);
 
 // ---------- Teams ----------

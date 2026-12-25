@@ -6,6 +6,7 @@ import { hashToken } from '../core/crypto';
 import { verifyPassword } from '../modules/auth/passwords';
 import { requireTestDatabase } from '../modules/organizations/testing';
 import { sampleOrganizations } from './sample-data';
+import { haldenAssessments } from './sample-findings';
 
 // The commands below write to whatever database the settings name.
 requireTestDatabase(process.env);
@@ -132,17 +133,20 @@ describe('seed', () => {
 
   it('adds the findings of the prototype, with its three date conflicts', async () => {
     const { id } = (await find('halden-systems'))!;
-    const rows = await h.db.forOrganization(id, (t) =>
+    const found = await h.db.forOrganization(id, (t) =>
       t.finding.findMany({
-        orderBy: { number: 'asc' },
         include: { task: true, retests: true, involvements: true },
       }),
     );
-    expect(rows.map(({ number }) => number)).toEqual(rows.map((_, index) => index + 1));
+    for (const { number } of found) expect(String(number)).toMatch(/^\d{4}$/);
+    // The prototype counts them from 101, in the order of the sample.
+    const titles = haldenAssessments.flatMap(({ systems }) =>
+      systems.flatMap(({ findings }) => findings.map(({ title }) => title)),
+    );
+    const rows = titles.map((title) => found.find((row) => row.title === title)!);
+    expect([rows.length, new Set(found.map(({ number }) => number)).size]).toEqual([14, 14]);
     const shown = (which: (row: (typeof rows)[number]) => boolean) =>
-      rows.filter(which).map(({ number }) => number + 100);
-    expect(rows).toHaveLength(14);
-    // The numbers of the prototype are these plus 100.
+      rows.flatMap((row, index) => (which(row) ? 101 + index : []));
     expect(shown((row) => !row.task)).toEqual([103, 108, 114]);
     expect(shown((row) => row.status === 'closed')).toEqual([102, 109, 113]);
     expect(shown((row) => row.severity === 'critical')).toEqual([106]);

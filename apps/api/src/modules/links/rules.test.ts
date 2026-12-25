@@ -754,7 +754,8 @@ describe('closing without a fix (D37)', () => {
     const [self, unseen, missing] = [
       await as(one, one.number),
       await as(one, hidden.number),
-      await as(one, 9_999),
+      // New ones have at least four digits.
+      await as(one, 999),
     ];
     expect([self.status, unseen.status, missing.status]).toEqual([400, 400, 400]);
     expect(unseen.body.error.message).toBe(missing.body.error.message);

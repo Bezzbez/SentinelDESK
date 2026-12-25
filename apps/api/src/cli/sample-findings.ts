@@ -1,5 +1,6 @@
 import type { FindingStatus, Severity, SystemKind } from '@sentineldesk/contracts';
 import type { TenantDb } from '@sentineldesk/database';
+import { newNumber } from '../modules/findings/repository';
 
 /** Days are counted from the day of seeding. */
 interface SampleFinding {
@@ -25,7 +26,7 @@ export interface SampleAssessment {
   systems: { name: string; kind: SystemKind; findings: SampleFinding[] }[];
 }
 
-/** The findings of design/prototype/data.js, in the same order, so that they get the same numbers. */
+/** The findings of design/prototype/data.js, in the same order. Their numbers are random, as in the app. */
 export const haldenAssessments: SampleAssessment[] = [
   {
     name: 'Portal review',
@@ -340,10 +341,7 @@ async function seedFinding(
   const task = taskTitle
     ? await tenant.task.findFirstOrThrow({ where: { organizationId, title: taskTitle } })
     : null;
-  const { findingCount: number } = await tenant.organization.update({
-    where: { id: organizationId },
-    data: { findingCount: { increment: 1 } },
-  });
+  const number = await newNumber(tenant, organizationId);
   const { id: findingId } = await tenant.finding.create({
     data: {
       ...of,
