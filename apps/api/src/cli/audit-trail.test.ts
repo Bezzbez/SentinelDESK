@@ -321,7 +321,7 @@ describe('writing', () => {
 });
 
 describe('the commands', () => {
-  const run = (file: string, env: NodeJS.ProcessEnv = {}) =>
+  const run = (file: string, env: Record<string, string> = {}) =>
     new Promise<{ code: number; output: string }>((resolve) => {
       execFile(
         process.execPath,
@@ -331,7 +331,7 @@ describe('the commands', () => {
           resolve({ code: error ? Number(error.code) : 0, output: stdout + stderr }),
       );
     });
-  const verify = (env?: NodeJS.ProcessEnv) => run('./audit-verify.ts', env);
+  const verify = (env?: Record<string, string>) => run('./audit-verify.ts', env);
 
   it('seal older events once, can be stopped halfway, and then find everything in order', async () => {
     // Everything above was tampered with, so start again: two organizations from before the seals.
