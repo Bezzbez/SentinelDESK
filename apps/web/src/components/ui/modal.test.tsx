@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useRef, useState } from 'react';
-import { afterEach, expect, test } from 'vitest';
-import { Modal } from './modal';
+import { afterEach, expect, test, vi } from 'vitest';
+import { Modal, ModalActions, ModalFields } from './modal';
 
 afterEach(cleanup);
 
@@ -69,4 +69,67 @@ test('Escape asks first, and an emptied field is not worth asking about', async 
   write('');
   escape();
   await gone();
+});
+
+test('going on writing returns to the field and to the place in it', async () => {
+  render(<Example />);
+  const field = text() as HTMLTextAreaElement;
+  write('A long description');
+  field.focus();
+  field.setSelectionRange(6, 6);
+
+  escape();
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on writing' }));
+  await waitFor(() => expect(document.activeElement).toBe(field));
+  expect([field.selectionStart, field.selectionEnd]).toEqual([6, 6]);
+
+  // Escape again means the same.
+  escape();
+  await screen.findByRole('alertdialog');
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Go on writing'));
+  escape();
+  await waitFor(() => expect(document.activeElement).toBe(field));
+  expect(field.selectionStart).toBe(6);
+});
+
+test('only the fields scroll, and a fading edge says that there are more', () => {
+  let measure: () => void = () => undefined;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(done: () => void) {
+        measure = done;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  render(
+    <Modal title="New" onClose={() => undefined} opener={{ current: null }}>
+      <ModalFields>
+        <textarea aria-label="Text" />
+      </ModalFields>
+      <ModalActions>
+        <button>Save</button>
+      </ModalActions>
+    </Modal>,
+  );
+  const box = text().closest('.overflow-y-auto')!;
+  expect(box.getAttribute('role')).toBeNull();
+  expect(box.contains(screen.getByRole('button', { name: 'Save' }))).toBe(false);
+  expect(box.contains(screen.getByRole('heading', { name: 'New' }))).toBe(false);
+
+  const edges = () =>
+    [...box.parentElement!.children]
+      .slice(1)
+      .map((edge) => 'more' in (edge as HTMLElement).dataset);
+  expect(edges()).toEqual([false, false]);
+  Object.defineProperties(box, { scrollHeight: { value: 900 }, clientHeight: { value: 500 } });
+  act(() => measure());
+  expect(edges()).toEqual([false, true]);
+  fireEvent.scroll(box, { target: { scrollTop: 200 } });
+  expect(edges()).toEqual([true, true]);
+  fireEvent.scroll(box, { target: { scrollTop: 400 } });
+  expect(edges()).toEqual([true, false]);
+  vi.unstubAllGlobals();
 });

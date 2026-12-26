@@ -2,7 +2,7 @@
 
 import type { ReactNode, SubmitEventHandler } from 'react';
 import { Button } from './ui/button';
-import { Modal, ModalActions, type FocusTarget } from './ui/modal';
+import { Modal, ModalActions, ModalFields, type FocusTarget } from './ui/modal';
 import { Problem } from './ui/notice';
 
 interface Props {
@@ -29,8 +29,8 @@ export function FormDialog({
 }: Props) {
   return (
     <Modal title={title} opener={opener} onClose={onClose}>
-      <form method="post" noValidate onSubmit={onSubmit} className="grid gap-4">
-        {children}
+      <form method="post" noValidate onSubmit={onSubmit} className="contents">
+        <ModalFields>{children}</ModalFields>
         <Problem>{problem}</Problem>
         <ModalActions>
           <Button look="quiet" onClick={onClose}>

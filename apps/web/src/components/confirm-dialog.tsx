@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { ApiFailure } from '@/lib/api';
 import { HoldButton } from './hold-button';
 import { Button } from './ui/button';
-import { Modal, ModalActions, type FocusTarget } from './ui/modal';
+import { Modal, ModalActions, ModalFields, type FocusTarget } from './ui/modal';
 import { Problem } from './ui/notice';
 
 interface Props<Result> {
@@ -48,10 +48,12 @@ export function ConfirmDialog<Result>({
   });
   return (
     <Modal title={title} onClose={onClose} opener={opener}>
-      <div className="grid gap-2 text-soft wrap-anywhere">{children}</div>
-      {held && !instead && (
-        <p className="text-sm text-soft">Keep the button pressed until it is full.</p>
-      )}
+      <ModalFields>
+        <div className="grid gap-2 text-soft wrap-anywhere">{children}</div>
+        {held && !instead && (
+          <p className="text-sm text-soft">Keep the button pressed until it is full.</p>
+        )}
+      </ModalFields>
       <Problem>{error?.message}</Problem>
       <ModalActions>
         <Button look="quiet" onClick={onClose}>

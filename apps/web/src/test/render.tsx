@@ -5,6 +5,9 @@ import { vi } from 'vitest';
 import { Announcer } from '@/components/announcer';
 import { createQueryClient } from '@/lib/query-client';
 
+// The test browser has no layout, so nothing to scroll.
+Element.prototype.scrollIntoView ??= () => {};
+
 /** Renders with everything the pages expect around them, and a stand-in for the API. */
 export function renderPage(
   page: ReactNode,
