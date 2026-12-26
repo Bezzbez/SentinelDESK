@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   atLeast,
+  chosenId,
   Day,
   Id,
   longText,
@@ -29,6 +30,7 @@ const Org = z.strictObject({ org: Slug });
 const OrgRecord = z.strictObject({ org: Slug, id: Id });
 const OrgFinding = z.strictObject({ org: Slug, number: FindingNumber });
 const Ids = z.array(Id).max(100);
+const FixerId = chosenId('Choose who fixes it.');
 /** Why a rule was bent, or why something closed. Shown in the history. */
 const Reason = longText(1_000).superRefine(atLeast(10, 'Give a reason, in a few words.'));
 
@@ -347,9 +349,9 @@ export const findings = {
       title: Title,
       description: Text.default(''),
       fix: Text.default(''),
-      systemId: Id,
+      systemId: chosenId('Choose a system.'),
       severity: Severity,
-      ownerId: Id,
+      ownerId: FixerId,
       dueOn: Day,
       asvsRef: AsvsRef.default(''),
     }),
@@ -369,7 +371,7 @@ export const findings = {
       title: Title.optional(),
       description: Text.optional(),
       fix: Text.optional(),
-      ownerId: Id.optional(),
+      ownerId: FixerId.optional(),
       asvsRef: AsvsRef.optional(),
       severity: Severity.optional(),
       dueOn: Day.optional(),
@@ -388,7 +390,7 @@ export const findings = {
       .strictObject({
         project: Slug,
         title: Title,
-        ownerId: Id,
+        ownerId: FixerId,
         priority: Priority.default('normal'),
         startsOn: Day,
         endsOn: Day,
@@ -406,7 +408,7 @@ export const findings = {
     path: '/orgs/:org/findings/:number/task',
     params: OrgFinding,
     body: z.strictObject({
-      taskId: Id.nullable(),
+      taskId: chosenId('Choose a task.').nullable(),
       /** Needed when it already has a task (R10). */
       reason: Reason.optional(),
       version: Version,

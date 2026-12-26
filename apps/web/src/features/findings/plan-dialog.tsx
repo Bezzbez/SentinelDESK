@@ -3,7 +3,6 @@
 import {
   Day,
   findings,
-  Id,
   Priority,
   Slug,
   Title,
@@ -11,7 +10,7 @@ import {
   type Project,
 } from '@sentineldesk/contracts';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
@@ -20,7 +19,7 @@ import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
-import { Modal, ModalActions, type FocusTarget } from '@/components/ui/modal';
+import { Modal, ModalActions, ModalFields, type FocusTarget } from '@/components/ui/modal';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
@@ -49,6 +48,9 @@ export function PlanDialog(props: Props) {
   const { today, ...organization } = useTodayQuery();
   const [how, setHow] = useState<How>(finding.planned ? 'existing' : 'new');
   const [chosen, setChosen] = useState(finding.task?.project.slug);
+  // The buttons stay in view below the fields, so they are outside of the form.
+  const formId = useId();
+  const [form, setForm] = useState<FormState>({ busy: false });
 
   const title = finding.planned ? 'Change the plan' : `Plan the fix of ${sd(finding.number)}`;
   const waiting = !projects.data || projects.hasNextPage || !today;
@@ -74,62 +76,97 @@ export function PlanDialog(props: Props) {
       </Modal>
     );
   const project = projects.data.find(({ slug }) => slug === chosen)?.slug ?? projects.data[0]!.slug;
-  const inProject = { ...props, project, projects: projects.data, onProject: setChosen };
+  const inProject = {
+    ...props,
+    formId,
+    onForm: setForm,
+    project,
+    projects: projects.data,
+    onProject: setChosen,
+  };
+  const action = how === 'none' ? 'Take it out' : finding.planned ? 'Move the fix' : 'Plan the fix';
 
   return (
     <Modal title={title} onClose={onClose} opener={opener}>
-      {finding.planned ? (
-        // R10: an open critical finding always has a task.
-        finding.severity !== 'critical' && (
-          <Choices legend="What should change?">
+      <ModalFields>
+        {finding.planned ? (
+          // R10: an open critical finding always has a task.
+          finding.severity !== 'critical' && (
+            <Choices legend="What should change?">
+              <Choice
+                name="how"
+                title="Move it to another task"
+                checked={how === 'existing'}
+                onChange={() => setHow('existing')}
+              />
+              <Choice
+                name="how"
+                title="Take it out of its task"
+                about="It shows as “No task yet” until someone plans it again."
+                checked={how === 'none'}
+                onChange={() => setHow('none')}
+              />
+            </Choices>
+          )
+        ) : (
+          <Choices legend="Which task fixes it?">
             <Choice
               name="how"
-              title="Move it to another task"
+              title="A new task"
+              checked={how === 'new'}
+              onChange={() => setHow('new')}
+            />
+            <Choice
+              name="how"
+              title="A task that exists"
+              about="One task can fix several findings."
               checked={how === 'existing'}
               onChange={() => setHow('existing')}
             />
-            <Choice
-              name="how"
-              title="Take it out of its task"
-              about="It shows as “No task yet” until someone plans it again."
-              checked={how === 'none'}
-              onChange={() => setHow('none')}
-            />
           </Choices>
-        )
-      ) : (
-        <Choices legend="Which task fixes it?">
-          <Choice
-            name="how"
-            title="A new task"
-            checked={how === 'new'}
-            onChange={() => setHow('new')}
-          />
-          <Choice
-            name="how"
-            title="A task that exists"
-            about="One task can fix several findings."
-            checked={how === 'existing'}
-            onChange={() => setHow('existing')}
-          />
-        </Choices>
-      )}
-      {how === 'new' ? (
-        <NewTask today={today} {...inProject} />
-      ) : (
-        <OtherTask key={how} unlink={how === 'none'} {...inProject} />
-      )}
+        )}
+        {how === 'new' ? (
+          <NewTask today={today} {...inProject} />
+        ) : (
+          <OtherTask key={how} unlink={how === 'none'} {...inProject} />
+        )}
+      </ModalFields>
+      <Problem>{form.problem}</Problem>
+      <ModalActions>
+        <Button look="quiet" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" form={formId} busy={form.busy}>
+          {action}
+        </Button>
+      </ModalActions>
     </Modal>
   );
 }
 
+/** What the buttons below the form need to know about it. */
+interface FormState {
+  busy: boolean;
+  problem?: string;
+}
+
 interface InProject extends Props {
+  formId: string;
+  onForm: (state: FormState) => void;
   project: string;
   projects: Project[];
   onProject: (slug: string) => void;
 }
 
-function ProjectField({ project, projects, onProject }: Omit<InProject, keyof Props>) {
+function useFormState(onForm: InProject['onForm'], busy: boolean, problem?: string) {
+  useEffect(() => onForm({ busy, problem }), [onForm, busy, problem]);
+}
+
+function ProjectField({
+  project,
+  projects,
+  onProject,
+}: Pick<InProject, 'project' | 'projects' | 'onProject'>) {
   return (
     <Field label="Project">
       {(control) => (
@@ -145,40 +182,28 @@ function ProjectField({ project, projects, onProject }: Omit<InProject, keyof Pr
   );
 }
 
-function Actions({
-  action,
-  pending,
-  onClose,
-}: {
-  action: string;
-  pending: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <ModalActions>
-      <Button look="quiet" onClick={onClose}>
-        Cancel
-      </Button>
-      <Button type="submit" busy={pending}>
-        {action}
-      </Button>
-    </ModalActions>
-  );
-}
-
 const newTask = z.strictObject({
   title: Title,
-  ownerId: Id,
+  ownerId: findings.plan.body.shape.ownerId,
   priority: Priority,
   startsOn: Day,
   endsOn: Day,
 });
 
-function NewTask({ finding, project, today, onClose, ...rest }: InProject & { today: string }) {
+function NewTask({
+  finding,
+  formId,
+  onForm,
+  project,
+  today,
+  onClose,
+  ...rest
+}: InProject & { today: string }) {
   const { slug: org } = useOrganization();
   const announce = useAnnounce();
   const { params, put, ...shared } = useFindingForm(finding);
-  const people = useQuery(projectQuery(org, project)).data?.people;
+  const query = useQuery(projectQuery(org, project));
+  const people = query.data?.people;
   const { form, errors, problem, pending, submit } = useApiForm({
     schema: newTask,
     defaultValues: {
@@ -204,9 +229,22 @@ function NewTask({ finding, project, today, onClose, ...rest }: InProject & { to
   useEffect(() => {
     if (ownerGone) form.setValue('ownerId', '');
   }, [ownerGone, form]);
+  const loading = !people && query.isFetching;
+  useFormState(onForm, pending || loading, problem);
 
   return (
-    <form method="post" noValidate onSubmit={submit} className="grid gap-4">
+    <form
+      id={formId}
+      method="post"
+      noValidate
+      onSubmit={(event) => {
+        if (people) return submit(event);
+        // Nobody is sent as the owner whom the field does not show.
+        event.preventDefault();
+        void query.refetch();
+      }}
+      className="grid gap-4"
+    >
       <ProjectField project={project} {...rest} />
       <Field label="Title" error={errors.title?.message}>
         {(control) => <Input {...control} {...form.register('title')} autoComplete="off" />}
@@ -214,9 +252,15 @@ function NewTask({ finding, project, today, onClose, ...rest }: InProject & { to
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Owner" error={errors.ownerId?.message}>
           {(control) => (
-            <Select key={people ? project : 'loading'} {...control} {...form.register('ownerId')}>
-              {people?.some(({ id }) => id === form.getValues('ownerId')) || (
-                <option value="">Choose someone</option>
+            <Select
+              {...control}
+              {...form.register('ownerId')}
+              // Set here and not by the form, so that new choices need no new field.
+              value={people ? ownerId : ''}
+              disabled={!people}
+            >
+              {people?.some(({ id }) => id === ownerId) || (
+                <option value="">{loading ? 'Loading' : 'Choose someone'}</option>
               )}
               {people?.map(({ id, name }) => (
                 <option key={id} value={id}>
@@ -252,19 +296,20 @@ function NewTask({ finding, project, today, onClose, ...rest }: InProject & { to
           {(control) => <DateInput {...control} {...form.register('endsOn')} />}
         </Field>
       </div>
-      <Problem>{problem}</Problem>
-      <Actions action="Plan the fix" pending={pending} onClose={onClose} />
+      {query.isError && !people && <LoadProblem failure={query.error} retry={query.refetch} />}
     </form>
   );
 }
 
 const otherTask = z.strictObject({
-  taskId: Id.or(z.null()),
+  taskId: findings.link.body.shape.taskId,
   reason: findings.link.body.shape.reason,
 });
 
 function OtherTask({
   finding,
+  formId,
+  onForm,
   project,
   unlink,
   onClose,
@@ -304,9 +349,12 @@ function OtherTask({
   useEffect(() => {
     if (taskGone) form.setValue('taskId', '');
   }, [taskGone, form]);
+  // Tasks arrive in pages. The ones that came before a failure can be chosen.
+  const loading = !unlink && !query.isError && (!tasks || query.hasNextPage);
+  useFormState(onForm, pending || loading, problem ?? query.error?.message);
 
   return (
-    <form method="post" noValidate onSubmit={submit} className="grid gap-4">
+    <form id={formId} method="post" noValidate onSubmit={submit} className="grid gap-4">
       {!unlink && (
         <>
           <ProjectField project={project} {...rest} />
@@ -319,11 +367,16 @@ function OtherTask({
                 ? `The finding is due on ${dayText(finding.dueOn)}.`
                 : 'This project has no other unfinished task.')
             }
-            error={errors.taskId && 'Choose a task.'}
+            error={errors.taskId?.message}
           >
             {(control) => (
-              <Select key={`${project} ${tasks?.length}`} {...control} {...form.register('taskId')}>
-                <option value="">{tasks ? 'Choose a task' : 'Loading'}</option>
+              <Select
+                {...control}
+                {...form.register('taskId')}
+                value={taskId ?? ''}
+                disabled={loading || !tasks}
+              >
+                <option value="">{loading ? 'Loading' : 'Choose a task'}</option>
                 {tasks?.map(({ id, title, endsOn }) => (
                   <option key={id} value={id}>
                     {title}, ends {dayText(endsOn)}
@@ -354,12 +407,6 @@ function OtherTask({
           {finding.taskAlsoFixes.length === 1 ? 'stays' : 'stay'} there.
         </p>
       )}
-      <Problem>{problem ?? query.error?.message}</Problem>
-      <Actions
-        action={unlink ? 'Take it out' : finding.planned ? 'Move the fix' : 'Plan the fix'}
-        pending={pending}
-        onClose={onClose}
-      />
     </form>
   );
 }
