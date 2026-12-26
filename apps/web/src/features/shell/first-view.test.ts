@@ -78,7 +78,7 @@ test('the first page brings who is signed in and what it shows', async () => {
   expect(answers.map(({ key }) => key)).toEqual([
     ['me'],
     ['organization', 'halden', 'notifications', 'unread'],
-    ['organization', 'halden', 'projects', 'list', 'active'],
+    ['organization', 'halden', 'projects', 'list', 'active', ''],
   ]);
   expect(asked.map(({ url }) => url)).toEqual([
     '/me',

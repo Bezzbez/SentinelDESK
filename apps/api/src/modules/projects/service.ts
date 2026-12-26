@@ -108,7 +108,7 @@ async function findPlace(c: Context, caller: Caller, cursor: string | undefined)
 
 export async function listProjects(
   c: Context,
-  { status, health, cursor, limit }: QueryOf<typeof projects.list>,
+  { status, health, search, cursor, limit }: QueryOf<typeof projects.list>,
 ): Promise<ResponseOf<typeof projects.list>> {
   const caller = await currentCaller(c);
   const after = await findPlace(c, caller, cursor);
@@ -120,6 +120,7 @@ export async function listProjects(
         : health === 'at_risk'
           ? isAtRisk(c.tenant, todayIn(await repo.findTimeZone(c.tenant, c.organization.id)))
           : {},
+    search,
     after,
     take: limit + 1,
   });

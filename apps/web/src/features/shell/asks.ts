@@ -51,7 +51,7 @@ export function asksOf(path: string, search: URLSearchParams): Ask[] {
     case 'projects':
       return id
         ? [one(projectQuery(org, id)), list(tasksQuery(org, { project: id, limit: 100 })), settings]
-        : [list(projectsQuery(org, 'active'))];
+        : unfiltered(search, list(projectsQuery(org, 'active')));
     case 'tasks':
       return id
         ? [one(taskQuery(org, id))]

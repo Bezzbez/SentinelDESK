@@ -1,16 +1,21 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
+import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
+import { SearchInput } from '@/components/search-input';
 import { Segments } from '@/components/segments';
 import { Button } from '@/components/ui/button';
+import { addressOf } from '@/lib/address';
+import { cn } from '@/lib/cn';
+import { useTyped } from '@/lib/use-typed';
 import { projectsPath } from '@/lib/paths';
 import { count, projectStatusName } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
@@ -29,9 +34,18 @@ const lists: { value: ProjectList; name: string }[] = [
 export function Projects() {
   const { slug: org, role } = useOrganization();
   const manages = role !== 'member';
-  const wanted = useSearchParams().get('status');
+  const params = useSearchParams();
+  const wanted = params.get('status');
+  const search = (params.get('search') ?? '').trim().slice(0, 120);
   const list = lists.find(({ value }) => value === wanted) ?? lists[0]!;
-  const projects = useInfiniteQuery(projectsQuery(org, list.value));
+  const projects = useInfiniteQuery({
+    ...projectsQuery(org, list.value, search),
+    placeholderData: search ? keepPreviousData : undefined,
+  });
+  const pathTo = (status: string, text: string) =>
+    projectsPath(org) + addressOf({ status, search: text }, { status: 'active', search: '' });
+  const find = (text: string) => window.history.replaceState(null, '', pathTo(list.value, text));
+  const [text, setText] = useTyped(search, find);
   const [creating, setCreating] = useState(false);
   const newButton = useRef<HTMLButtonElement>(null);
 
@@ -52,8 +66,15 @@ export function Projects() {
         items={lists.map(({ value, name }) => ({
           value,
           name,
-          href: projectsPath(org) + (value === 'active' ? '' : `?status=${value}`),
+          href: pathTo(value, search),
         }))}
+      />
+
+      <SearchInput
+        text={text}
+        onText={setText}
+        placeholder="Search by name or summary"
+        label="Search projects by name or summary"
       />
 
       {projects.data ? (
@@ -61,7 +82,10 @@ export function Projects() {
           <>
             <ul
               aria-label={list.value === 'at-risk' ? 'Projects at risk' : `${list.name} projects`}
-              className="animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4"
+              className={cn(
+                'animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 transition-opacity duration-150',
+                projects.isPlaceholderData && 'opacity-60',
+              )}
             >
               {projects.data.map((project) => (
                 <ProjectCard key={project.id} project={project} />
@@ -73,13 +97,20 @@ export function Projects() {
               end={`${count(projects.data.length, 'project')} shown, that is all.`}
             />
           </>
+        ) : search ? (
+          <NoMatch
+            title="No matching projects"
+            advice="Try another word, or look in another list."
+            action="Show all of this list"
+            onClear={() => find('')}
+          />
         ) : (
           <NoProjects list={list.value} manages={manages} />
         )
       ) : projects.isError ? (
         <LoadProblem failure={projects.error} retry={projects.refetch} />
       ) : (
-        <Loading what="Loading projects" />
+        <LoadingRows what="Loading projects" />
       )}
       {creating && <NewProjectDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>

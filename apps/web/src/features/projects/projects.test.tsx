@@ -89,6 +89,35 @@ test('at risk has its own list', async () => {
   expect(screen.getByRole('link', { name: 'At risk' }).getAttribute('aria-current')).toBe('page');
 });
 
+test('the search stays while I look into another list, and clearing shows everything', async () => {
+  goTo('/?search=portal');
+  vi.spyOn(window.history, 'replaceState').mockImplementation((_state, _title, url) =>
+    goTo(String(url)),
+  );
+  renderPages('list', 'manager', {
+    'GET /orgs/halden/projects?status=active&search=portal': json({
+      projects: [listed()],
+      next: null,
+    }),
+    'GET /orgs/halden/projects?status=active&search=nothing': json({ projects: [], next: null }),
+    'GET /orgs/halden/projects?status=active': json({
+      projects: [listed(), listed({ id: id(7), slug: 'other', name: 'Other work' })],
+      next: null,
+    }),
+  });
+  await screen.findByRole('link', { name: 'Customer portal' });
+  expect(screen.getByRole('link', { name: 'Archived' }).getAttribute('href')).toBe(
+    '/o/halden/projects?status=archived&search=portal',
+  );
+  const field = screen.getByLabelText<HTMLInputElement>('Search projects by name or summary');
+  expect(field.value).toBe('portal');
+  fireEvent.change(field, { target: { value: 'nothing ' } });
+  await screen.findByRole('heading', { name: 'No matching projects' });
+  press('Show all of this list');
+  await screen.findByRole('link', { name: 'Other work' });
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+});
+
 test('the browser tab says which project it is, and stops when I leave', async () => {
   document.title = 'Project · SentinelDesk';
   renderPages('one', 'member');

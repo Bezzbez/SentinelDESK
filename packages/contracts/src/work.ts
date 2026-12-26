@@ -128,6 +128,8 @@ export const projects = {
     query: z.strictObject({
       status: ProjectStatus.default('active'),
       health: ProjectHealth.optional(),
+      /** Part of the name or the summary. */
+      search: longText(120).optional(),
       ...Paging,
     }),
     response: z.strictObject({ projects: z.array(Project), next: Next }),

@@ -68,6 +68,26 @@ describe('pages of projects', () => {
     expect(same).toEqual([...same].sort());
   });
 
+  it('finds part of a name or summary, of any letter as it is, and only what I may see', async () => {
+    for (const name of names) await named(name);
+    const found = async (person: Person, search: string) => {
+      const { status, body } = await list(person, `?search=${encodeURIComponent(search)}`);
+      expect(status).toBe(200);
+      return body.projects.map((row: Project) => row.name);
+    };
+    expect((await found(all.manager, ' ALPH ')).sort()).toEqual(['ALPHA', 'Alpha', 'alpha']);
+    // These have a meaning in a database pattern, and none here.
+    expect(await found(all.manager, '%_\\')).toEqual(["O'Neil 100%_\\"]);
+    expect(await found(all.manager, '_lpha')).toEqual([]);
+    expect(await found(all.member, 'alpha')).toEqual([]);
+    const { id } = await named('Hidden name');
+    await h.db.forOrganization(all.org.id, (t) =>
+      t.project.update({ where: { id }, data: { summary: 'Replaces the old portal' } }),
+    );
+    expect(await found(all.manager, 'OLD portal')).toEqual(['Hidden name']);
+    expect((await list(all.manager, `?search=${'x'.repeat(121)}`)).status).toBe(400);
+  });
+
   it('works with the longest names', async () => {
     for (const letter of ['安', 'x', '"']) await named(letter.repeat(120));
     expect(await readAll(all.manager, 1)).toHaveLength(3);

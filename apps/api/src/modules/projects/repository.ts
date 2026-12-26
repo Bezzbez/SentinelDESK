@@ -1,6 +1,7 @@
 import type { ProjectStatus } from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { byName, person } from '../teams/people';
+import { contains } from '../../core/search';
 import { canSeeProject } from './access';
 import { addressFrom } from './slug';
 
@@ -13,9 +14,16 @@ export const listProjects = (
   {
     status,
     health,
+    search,
     after,
     take,
-  }: { status: ProjectStatus; health: Prisma.ProjectWhereInput; after: Place | null; take: number },
+  }: {
+    status: ProjectStatus;
+    health: Prisma.ProjectWhereInput;
+    search?: string | undefined;
+    after: Place | null;
+    take: number;
+  },
 ) =>
   db.project.findMany({
     where: {
@@ -24,6 +32,7 @@ export const listProjects = (
       AND: [
         visible,
         health,
+        search ? { OR: [{ name: contains(search) }, { summary: contains(search) }] } : {},
         // The database compares names here exactly as it sorts them below.
         after
           ? { OR: [{ name: { gt: after.name } }, { name: after.name, id: { gt: after.id } }] }

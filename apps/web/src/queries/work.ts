@@ -6,9 +6,9 @@ import { inPages, joinPages } from '@/lib/pages';
 /** The lists of the projects page. The API works out which ones are blocked or at risk. */
 export type ProjectList = ProjectStatus | 'at-risk' | 'blocked';
 
-export const projectsQuery = (org: string, list: ProjectList) =>
+export const projectsQuery = (org: string, list: ProjectList, search = '') =>
   infiniteQueryOptions({
-    queryKey: ['organization', org, 'projects', 'list', list],
+    queryKey: ['organization', org, 'projects', 'list', list, search],
     queryFn: ({ pageParam }) =>
       call(projects.list, {
         params: { org },
@@ -18,6 +18,7 @@ export const projectsQuery = (org: string, list: ProjectList) =>
             : list === 'blocked'
               ? { health: 'blocked' }
               : { status: list }),
+          search: search || undefined,
           cursor: pageParam,
         },
       }),
