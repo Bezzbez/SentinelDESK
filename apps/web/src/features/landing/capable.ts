@@ -4,12 +4,13 @@ interface Connection extends EventTarget {
 }
 
 /**
- * Waits until the network is good enough for the 3D scene. The browser only guesses how fast it is,
- * from everything it loads, and the guess changes within seconds. So a bad one is not the end.
+ * Waits while data is being saved or the network is very slow. "3g" does not count: browsers guess
+ * it from everything they load, and say it for minutes on lines that are fast enough. The page
+ * never waits for the scene, so a line that really is that slow only shows the picture for longer.
  */
 export function goodNetwork(signal: AbortSignal): Promise<void> {
   const { connection } = navigator as Navigator & { connection?: Connection };
-  const good = () => !connection?.saveData && !/2g|3g/.test(connection?.effectiveType ?? '');
+  const good = () => !connection?.saveData && !/2g/.test(connection?.effectiveType ?? '');
   if (good()) return Promise.resolve();
   return new Promise((done) => {
     connection?.addEventListener('change', () => good() && done(), { signal });

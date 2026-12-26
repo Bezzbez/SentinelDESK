@@ -131,23 +131,31 @@ for (const [when, wait] of [
     expect(problems).toEqual([]);
   });
 
-test('the scene comes back while the browser thinks that the network is slow', async ({ page }) => {
-  // Browsers guess that from whatever they load, and are often wrong for a few seconds.
-  const say = (speed: string) =>
-    page.evaluate((effectiveType) => {
-      const { connection } = navigator as Navigator & { connection: EventTarget };
-      Object.defineProperty(connection, 'effectiveType', { value: effectiveType, writable: true });
-      connection.dispatchEvent(new Event('change'));
-    }, speed);
+test('the scene does not depend on what the browser thinks of the network', async ({ page }) => {
+  // It guesses that from whatever it loads, and says "3g" for minutes where nothing is slow.
+  await page.addInitScript(() => {
+    const { connection } = navigator as Navigator & { connection?: EventTarget };
+    if (connection)
+      Object.defineProperty(connection, 'effectiveType', { value: '3g', writable: true });
+  });
   await page.goto('/');
-  await say('4g');
-  const started = await page
-    .waitForSelector('[data-scene=on]', { timeout: 15_000 })
+  const canvas = await page
+    .waitForSelector('[data-scene] canvas', { state: 'attached', timeout: 10_000 })
     .catch(() => null);
-  test.skip(!started, 'This computer cannot draw the scene');
+  const drawsHere = await page.evaluate(() => {
+    const how = { failIfMajorPerformanceCaveat: true };
+    return document.createElement('canvas').getContext('webgl2', how) !== null;
+  });
+  test.skip(!canvas && !drawsHere, 'This computer cannot draw the scene');
+  await expect(scene(page)).toHaveAttribute('data-scene', 'on', { timeout: 15_000 });
+
+  // Someone who comes back has it already, so by then not even a very slow network matters.
   await page.getByRole('link', { name: 'Sign in' }).first().click();
   await expect(page.getByLabel('Email')).toBeVisible();
-  await say('3g');
+  await page.evaluate(() => {
+    const { connection } = navigator as Navigator & { connection?: EventTarget };
+    if (connection) Object.assign(connection, { effectiveType: '2g' });
+  });
   await page.goBack();
   await expect(scene(page)).toHaveAttribute('data-scene', 'on', { timeout: 15_000 });
 });

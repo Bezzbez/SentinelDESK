@@ -36,20 +36,22 @@ const answer = async (signal = new AbortController().signal) => {
   return () => Promise.resolve().then(() => good);
 };
 
-test('a good network, or one the browser says nothing about, is not waited for', async () => {
+test('a network that is good enough, or that the browser says nothing about, is not waited for', async () => {
   device();
   expect(await (await answer())()).toBe(true);
-  device({ connection: network({ effectiveType: '4g' }) });
-  expect(await (await answer())()).toBe(true);
+  for (const effectiveType of ['4g', '3g']) {
+    device({ connection: network({ effectiveType }) });
+    expect(await (await answer())()).toBe(true);
+  }
 });
 
-test('a network that looks slow for a moment only delays the scene', async () => {
-  const connection = network({ effectiveType: '3g' });
+test.each(['2g', 'slow-2g'])('a network of "%s" only delays the scene', async (effectiveType) => {
+  const connection = network({ effectiveType });
   device({ connection });
   const good = await answer();
   connection.dispatchEvent(new Event('change'));
   expect(await good()).toBe(false);
-  Object.assign(connection, { effectiveType: '4g' }).dispatchEvent(new Event('change'));
+  Object.assign(connection, { effectiveType: '3g' }).dispatchEvent(new Event('change'));
   expect(await good()).toBe(true);
 });
 
