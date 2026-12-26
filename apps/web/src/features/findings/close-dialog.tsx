@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
 import { FormDialog } from '@/components/form-dialog';
+import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
@@ -115,7 +116,7 @@ export function CloseDialog({ finding, opener, onClose }: Props) {
           hint="Within a year. From that day it appears under “Needs attention today”."
           error={errors.reviewOn?.message}
         >
-          {(control) => <Input {...control} {...form.register('reviewOn')} type="date" />}
+          {(control) => <DateInput {...control} {...form.register('reviewOn')} />}
         </Field>
       )}
       <Field label="Reason" error={errors.reason?.message}>

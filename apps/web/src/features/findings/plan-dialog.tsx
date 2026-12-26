@@ -18,6 +18,7 @@ import { Choice, Choices } from '@/components/choice';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Modal, ModalActions, type FocusTarget } from '@/components/ui/modal';
 import { Problem } from '@/components/ui/notice';
@@ -237,7 +238,7 @@ function NewTask({ finding, project, today, onClose, ...rest }: InProject & { to
           )}
         </Field>
         <Field label="Start date" error={errors.startsOn?.message}>
-          {(control) => <Input {...control} {...form.register('startsOn')} type="date" />}
+          {(control) => <DateInput {...control} {...form.register('startsOn')} />}
         </Field>
         <Field
           label="End date"
@@ -248,7 +249,7 @@ function NewTask({ finding, project, today, onClose, ...rest }: InProject & { to
           }
           error={errors.endsOn?.message}
         >
-          {(control) => <Input {...control} {...form.register('endsOn')} type="date" />}
+          {(control) => <DateInput {...control} {...form.register('endsOn')} />}
         </Field>
       </div>
       <Problem>{problem}</Problem>

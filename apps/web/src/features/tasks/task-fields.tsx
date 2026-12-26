@@ -1,5 +1,6 @@
 import { Priority, type Person } from '@sentineldesk/contracts';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { priorityName } from '@/lib/words';
 
@@ -46,10 +47,10 @@ export function TaskFields({ register, errors, owners }: Props) {
           )}
         </Field>
         <Field label="Start date" error={errors.startsOn?.message}>
-          {(control) => <Input {...control} {...register('startsOn')} type="date" />}
+          {(control) => <DateInput {...control} {...register('startsOn')} />}
         </Field>
         <Field label="End date" error={errors.endsOn?.message}>
-          {(control) => <Input {...control} {...register('endsOn')} type="date" />}
+          {(control) => <DateInput {...control} {...register('endsOn')} />}
         </Field>
       </div>
     </>

@@ -1,5 +1,6 @@
 import { Severity } from '@sentineldesk/contracts';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { severityName } from '@/lib/words';
 
@@ -41,7 +42,7 @@ export function FindingFields({ register, errors, owners }: Props) {
           )}
         </Field>
         <Field label="Due date" error={errors.dueOn?.message}>
-          {(control) => <Input {...control} {...register('dueOn')} type="date" />}
+          {(control) => <DateInput {...control} {...register('dueOn')} />}
         </Field>
         <Field label="Owner" hint="Fixes it, and cannot retest it." error={errors.ownerId?.message}>
           {(control) => (

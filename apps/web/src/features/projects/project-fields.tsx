@@ -1,5 +1,6 @@
 import type { Person } from '@sentineldesk/contracts';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 
 /** An empty date field means that there is no end date. */
@@ -45,7 +46,7 @@ export function ProjectFields({ register, errors, leads }: Props) {
         </Field>
         <Field label="End date" hint="Optional." error={errors.endsOn?.message}>
           {(control) => (
-            <Input {...control} {...register('endsOn', { setValueAs: emptyToNull })} type="date" />
+            <DateInput {...control} {...register('endsOn', { setValueAs: emptyToNull })} />
           )}
         </Field>
       </div>
