@@ -94,6 +94,20 @@ A new AI agent judged commit `ff63dd8` on 26 December 2026 with the same prompt,
 
 A difference of half a point or less can come from the judge as much as from the app.
 
-All seven medium issues (B1, B2, B3, B5, D5, P1, X2) were repeated with a separate script and are real. The low ones were not repeated. Nothing is fixed yet: the project owner reads the audit first.
+All seven medium issues (B1, B2, B3, B5, D5, P1, X2) were repeated with a separate script and are real. The low ones were not repeated.
 
-Found beside it, not by the judge: after leaving the landing page and coming back, the 3D scene sometimes does not start again and the picture stays. It failed in one complete browser run and in one of three repeats, but in none of 44 tries with a separate script. The cause is not known.
+The project owner read the audit and asked to fix the medium issues and the animation. The small ones were fixed in the same days. Nobody has judged the interface again since.
+
+| Issue | Result |
+|---|---|
+| B1, B2, B3, D5 | Fixed: clear messages, the focus stays, comments wait in the memory of the tab, and dialogs keep their buttons in view (D94) |
+| B5 | Fixed: without a connection the app stays and opens the page later (D99). An error page of the proxy (502) still takes its place |
+| X2 | Fixed: at 200 % the two bars on a phone take 20 % of the screen instead of 52 %, and no card overflows (D100). Some names of steps still break inside a word |
+| P1 | Fixed: at 60 pictures a second the main thread is busy for 1.3 % instead of 14 % of the time, and 5.4 % instead of 59 % with the processor slowed 4 times. Edge, median of 5 runs (D36) |
+| D1, D2 | Fixed: the picture comes from the 3D scene (D101), and the dark ground has no hard edge |
+| B4, B6, B7, B8, B9, D3, D4, D6, D7, A1, P2, S1 | Fixed (D98) |
+| A2 | Kept: the answer is still 200, for the reason given at BUG-09 |
+| P3 | Kept: most of the size is React, Next and the checks of the forms |
+| M1 | Kept until something is published. The page is hidden from search engines on purpose |
+
+Found beside it, not by the judge: the 3D scene sometimes did not start, or not again after coming back. The browser had guessed a slow network. Fixed (D53): before, 20 of 128 visits in 64 new browsers stayed without the scene; now none of 88 in 44.

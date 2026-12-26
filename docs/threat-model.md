@@ -109,3 +109,9 @@ ZAP 2.17.1 against the server setup of `deployment.md` on a developer's computer
 - The other four were remarks without a risk.
 
 Not covered: routes with an id in the address, and mistakes in the rules about who may do what. The tests cover those, and Burp Suite should too.
+
+### Burp Suite, 26 December 2026
+30 requests were sent through Burp Suite Community 2026.10.1 to a local copy with sample data, commit `70554c6`. They were written by the same assistant that built the app, and sent by a program. The Community Edition has no scanner. The project owner has a guide to repeat them by hand and to try their own.
+
+- **Tried:** no session and a changed one; another organization, by its address and by the ids of its records; hidden records in the own organization; actions of a higher role; extra fields; changes from another website; database code and a script as text; a list that is too long; retesting one's own fix and confirming one's own retest; five equal changes at once; an old session after signing out; deleting the audit trail; which emails have an account; guessing a password.
+- **Result:** every answer was the expected one. The script in a comment was shown as text.
