@@ -113,6 +113,9 @@ Two tools never animate the same element. With reduced motion set, nothing moves
 - "Download as CSV" stands above the list, across from the number of rows. What went wrong or was left out is said below it.
 - An answer that cannot be undone is never chosen in advance.
 - A click outside does not close a dialog in which something was typed, and Escape asks first.
+- The title and the buttons of a dialog stay in view (`ModalFields` in `components/ui/modal.tsx`). Only the fields scroll, and a fading edge shows that there are more. Where that leaves too little room, such as on a phone with letters twice as large, the whole dialog scrolls.
+- A choice that is missing is asked for in words, such as "Choose who fixes it." (`chosenId` in the contracts). A choice whose list still loads is switched off and says so.
+- A comment that is not sent waits for its writer while they look at other pages. It is only in the memory of the tab, and the browser asks before that is lost (`lib/drafts.ts`).
 
 ## Accessibility
 WCAG 2.2 AA. Everything works by keyboard with visible focus. Forms have real labels, and errors sit next to the field and are announced. The map has the same content as a list.
