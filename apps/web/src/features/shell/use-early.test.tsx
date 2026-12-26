@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -58,6 +58,35 @@ test('what someone types and presses before the page is ready counts as soon as 
   // From now on the page does everything itself, once.
   act(() => screen.getByRole('button').click());
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+test('it waits for what is around the page, such as Next following the address', async () => {
+  let following = false;
+  const chosen = vi.fn();
+  function Filter() {
+    useEarly();
+    return (
+      <select aria-label="Sort by" onChange={() => chosen(following)}>
+        <option>date</option>
+        <option>priority</option>
+      </select>
+    );
+  }
+  function Around() {
+    useEffect(() => {
+      following = true;
+    }, []);
+    return <Filter />;
+  }
+  const box = document.body.appendChild(document.createElement('div'));
+  box.innerHTML = renderToString(<Around />);
+  new Function(rememberEarly)();
+  const sort = screen.getByLabelText<HTMLSelectElement>('Sort by');
+  sort.value = 'priority';
+  sort.dispatchEvent(new Event('input', { bubbles: true }));
+
+  await act(async () => void hydrateRoot(box, <Around />));
+  expect(chosen).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 test('a page that the browser drew itself has nothing to catch up on', () => {

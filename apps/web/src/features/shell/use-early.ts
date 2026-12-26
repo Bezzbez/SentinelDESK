@@ -7,16 +7,20 @@ export function useEarly() {
     if (!early) return;
     early.stop.abort();
     window.early = undefined;
-    for (const [field, text] of early.typed) {
-      if (!field.isConnected) continue;
-      // React notes what is set through the field itself, and only tells a page about a difference.
-      field.value = `${text} `;
-      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(
-        field,
-        text,
-      );
-      field.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    if (early.pressed?.isConnected) early.pressed.click();
+    // Next follows changes of the address from its own effect, which runs after this one. A filter
+    // that is chosen again before that changes the address, but not the list.
+    queueMicrotask(() => {
+      for (const [field, text] of early.typed) {
+        if (!field.isConnected) continue;
+        // React notes what is set through the field itself, and only tells a page about a difference.
+        field.value = `${text} `;
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(
+          field,
+          text,
+        );
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (early.pressed?.isConnected) early.pressed.click();
+    });
   }, []);
 }
