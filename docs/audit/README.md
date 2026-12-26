@@ -53,4 +53,22 @@ A new AI agent judged commit `8f924c2` with the same prompt, in its own copy of 
 | Animation Quality | 7 | 8.5 |
 | Production Readiness | 6.5 | 7.5 |
 
-Measured again with a separate script: F-01 on a task (the finding case was only read in the code), F-02 with a Mac user agent, F-05 (71 px) and F-07 (908 px). The others were not repeated. Nothing in the second list is fixed yet: the project owner sees it first.
+Measured again with a separate script: F-01 on a task (the finding case was only read in the code), F-02 with a Mac user agent, F-05 (71 px) and F-07 (908 px). The others were not repeated.
+
+The project owner saw it and asked for the improvements. On 26 December 2026:
+
+| Issue | Result |
+|---|---|
+| F-01 | Fixed: after one step the buttons rest for 0.6 s, so a double click moves one step |
+| F-02, F-03, F-04, F-05, F-07, F-08, F-09, F-11, F-12, F-16 | Fixed (`e2e/repairs.spec.ts` repeats the main ones) |
+| F-06 | Partly: the command center says everything once and has the work first. It is still longer than one screen |
+| F-10 | Open: which time zone to show is a decision of the owner |
+| F-13 | Open: the first answer of the command center takes longer than that of other pages |
+| F-14 | Open |
+| F-15 | Fixed for Mac keys, and Firefox runs three of the journeys. Safari was never tried |
+| F-17 | Kept: `e2e/speed.spec.ts` asks with two people at once and compares |
+| F-20 | Built: the projects can be searched by name and summary |
+| F-21 | Fixed: the date in words below every date field of a form |
+| F-22 | Kept: the refusal is real, and the API stays honest about it |
+
+Found on the way: the API hung up on idle connections after about 6 seconds, and one sign-in of the browser tests failed at such a moment. The API now leaves that to the web app. This is the likely cause, but it could not be repeated on purpose.

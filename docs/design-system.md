@@ -33,8 +33,9 @@ All of these are in the theme of `apps/web/src/app/globals.css`. The severity on
 
 - Severity colors mean severity and nothing else. Late, Blocked, At risk and Suspended use an icon and a word.
 - Color never carries meaning alone. Severity always shows its name.
-- Text contrast was calculated on every background above: the lowest is 6.1 to 1, and WCAG AA needs 4.5.
-- The prototype's input borders are too faint, at 1.8 to 2.0 to 1 where 3 is needed. `field` fixes this at 3.4 or better.
+- Text contrast was calculated on every background above and on the paper: on average the lowest is 5.9 to 1, on its lightest fibre 5.0. WCAG AA needs 4.5.
+- The prototype's input borders are too faint, at 1.8 to 2.0 to 1 where 3 is needed. `field` fixes this: at least 3.4 against the inside of the field, which is always plain `bg`.
+- A date field says its date in words below, because every browser writes 01/05/2027 its own way.
 
 ## Type
 Montserrat 600 and 700 for page titles and headings. Figtree 400, 500 and 600 for everything else. Both are self-hosted.
