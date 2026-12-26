@@ -24,7 +24,9 @@ test('the sign-in page moves, can be paused, and is still for people who want th
         .flatMap(Object.keys)
         .filter(
           (name) =>
-            !/^(transform|scale|opacity|offset|computedOffset|easing|composite)$/.test(name),
+            !/^(transform|translate|rotate|scale|opacity|offset|computedOffset|easing|composite)$/.test(
+              name,
+            ),
         );
       return target instanceof SVGElement || others.length ? [`${target?.tagName} ${others}`] : [];
     }),
