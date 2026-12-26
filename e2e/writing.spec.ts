@@ -175,6 +175,7 @@ test('long dialogs keep their title and buttons in view', async ({ browserName }
       await mara.setViewportSize({ width, height });
       await mara.goto(task);
       await press(mara, 'Edit the task');
+      await expect(mara.getByRole('dialog').getByLabel('Title')).toBeFocused();
       const now = await measure(mara);
       expect(now).toMatchObject({ scrolls: false, inside: true, sideways: false });
       await mara.screenshot({ path: info.outputPath(`large-letters-${width}.png`) });
