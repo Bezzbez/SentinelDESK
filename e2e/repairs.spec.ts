@@ -102,6 +102,7 @@ test('what the second judgment found stays repaired', async ({ browser }) => {
     await pressTwice(mara, 'Start the fix', 250);
     await expect(step(mara)).toHaveText('In progress');
     await expect(mara.getByText(/Someone else changed/)).toHaveCount(0);
+    await expect(shown(mara, 'Send to retest')).toBeEnabled();
     await shown(mara, 'Send to retest').press('Enter');
     await expect(step(mara)).toHaveText('Retest');
     await expect(mara.getByRole('region', { name: 'Status' })).toBeFocused();
@@ -123,7 +124,8 @@ test('what the second judgment found stays repaired', async ({ browser }) => {
   await test.step('on a phone the first finding is in view, and the map fits', async () => {
     await mara.setViewportSize({ width: 390, height: 844 });
     await mara.goto(`${home}/findings`);
-    const first = mara.getByRole('link', { name: /^Reports readable/ });
+    // Both are due on the same day, so either may come first.
+    const first = mara.getByRole('table').getByRole('link').first();
     await expect(first).toBeVisible();
     expect((await first.boundingBox())!.y).toBeLessThan(700);
     await expect(mara.getByLabel('Plan', { exact: true })).toBeHidden();

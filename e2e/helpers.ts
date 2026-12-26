@@ -58,10 +58,11 @@ const onTestDatabase = (url: string) =>
   Object.assign(new URL(url), { pathname: `/${process.env.E2E_DATABASE}` }).toString();
 
 /**
- * All people of all tests share one network address, and together they open more invitations than
- * one address may. So each test starts its own count. The limit itself stays on.
+ * All people of all tests share one network address, and together they sign in and open invitations
+ * more often than one address may. So each test starts its own count. The limits themselves stay on.
  */
-const forgetOpenedLinks = () => changeDatabase("delete from rate_limit where key like 'tokenIp:%'");
+const forgetEarlierTests = () =>
+  changeDatabase("delete from rate_limit where key like 'tokenIp:%' or key like 'signInIp:%'");
 
 /** For what no page can do, such as moving something into the past. Runs as the tables' owner. */
 export async function changeDatabase(sql: string, values: unknown[] = []) {
@@ -157,7 +158,7 @@ export function createPeople(browser: Browser, organization: string) {
 
   /** A platform admin who has set everything up and created the organization. */
   const createOrganization = async (platformAdmin: string, slug: string, firstAdmin: string) => {
-    await forgetOpenedLinks();
+    await forgetEarlierTests();
     const page = await open(createPlatformAdmin('Pat Platform', platformAdmin));
     await page.getByLabel('New password').fill(password);
     await page.getByRole('button', { name: 'Save the new password' }).click();

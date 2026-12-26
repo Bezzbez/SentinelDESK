@@ -170,7 +170,7 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
 function Lead({ item, finding, gap }: Omit<AttentionProps, 'first'> & { finding: Finding }) {
   const { slug: org } = useOrganization();
   const { says, Icon } = reasonFor(item);
-  const { number, task, owner, daysShort } = finding;
+  const { number, task, owner } = finding;
   const late = item.why === 'late' ? item.task : undefined;
   const href = late ? taskPath(org, late.id) : findingPath(org, number);
   return (
@@ -192,7 +192,6 @@ function Lead({ item, finding, gap }: Omit<AttentionProps, 'first'> & { finding:
               ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
               : `Owned by ${owner.name}`}
             {!late && task && `. “${task.title}” ${ending(task)}`}
-            {!late && daysShort !== null && `, ${tooLate(daysShort)}`}
           </p>
           {!late && gap(finding)}
           {!(late?.owner ?? owner).active && (

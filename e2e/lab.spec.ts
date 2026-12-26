@@ -131,9 +131,9 @@ test('a critical finding is planned, fixed, retested by someone else and reporte
     const top = tomas.getByRole('list', { name: 'Needs attention today' });
     await expect(top.getByRole('listitem').first()).toContainText(critical);
     await expect(top.getByRole('list', { name: 'Where it belongs' })).toContainText(fix);
-    await expect(tomas.getByRole('list', { name: "Dates that don't fit" })).toContainText(
-      '7 days too late',
-    );
+    await expect(top.getByRole('listitem').first()).toContainText('Fix 7 days too late');
+    // It says so there, and not once more below.
+    await expect(tomas.getByRole('heading', { name: "Dates that don't fit" })).toHaveCount(0);
     await tomas.goto(project);
     await expect(tomas.getByText('Blocked by 1 critical finding')).toBeVisible();
     await expect(tomas.getByRole('table', { name: 'Findings' })).toContainText(

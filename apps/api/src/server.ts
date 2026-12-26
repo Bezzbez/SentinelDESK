@@ -29,6 +29,10 @@ const server = createApp({ config, db, limits, mail, log }, routes).listen(
   () => log.info({ port: config.API_PORT }, 'API ready'),
 );
 
+// The web app keeps its connections and uses them again. If this side hung up on an idle one, as Node
+// does after some seconds, a request on its way at that moment would fail. So only the web app does.
+server.keepAliveTimeout = 0;
+
 const stopReminders = startReminders(db, log, 60_000, (signal) =>
   removeOldRecords(db, config, log, { signal }),
 );

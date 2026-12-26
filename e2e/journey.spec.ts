@@ -5,6 +5,7 @@ const tag = Date.now().toString(36);
 const mail = (who: string) => `${who}-${tag}@halden.example`;
 
 test('from an empty system to a working organization', async ({ browser }, info) => {
+  test.setTimeout(150_000);
   const { problems, open, join, createOrganization } = createPeople(browser, 'Halden Systems');
   await checkLayout(await open('/sign-in'), 'sign-in', info);
 

@@ -166,7 +166,7 @@ test('a finding whose dates do not fit is on the page once', async () => {
       }),
     ),
   );
-  await screen.findByText(/, 5 days too late$/);
+  await screen.findByText('Fix 5 days too late');
   expect(screen.queryByRole('heading', { name: "Dates that don't fit" })).toBeNull();
 });
 

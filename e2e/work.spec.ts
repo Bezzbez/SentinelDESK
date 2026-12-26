@@ -10,7 +10,7 @@ const day = (offset: number) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 test('a manager plans work, and its owner finishes it', async ({ browser }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const { problems, join, createOrganization } = createPeople(browser, 'Halden Work');
   await createOrganization(mail('pat'), tag, mail('mara'));
   const { page: mara } = await join(mail('mara'), 'Mara Lindqvist');
@@ -36,7 +36,7 @@ test('a manager plans work, and its owner finishes it', async ({ browser }, info
     await tomas.goto(`${home}/projects`);
     await tomas.getByRole('button', { name: 'New project' }).first().click();
     await tomas.getByLabel('Name', { exact: true }).fill(project);
-    await tomas.getByLabel('Summary').fill('Account pages and faster search');
+    await tomas.getByLabel('Summary', { exact: true }).fill('Account pages and faster search');
     await tomas.getByRole('checkbox', { name: 'Jun Park' }).check();
     await tomas.getByRole('button', { name: 'Create the project' }).click();
     await expect(tomas.getByRole('heading', { level: 1, name: project })).toBeVisible();

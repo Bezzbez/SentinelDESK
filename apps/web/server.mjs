@@ -59,6 +59,9 @@ if (import.meta.main) {
     }
     void handle(req, res);
   });
+  // Longer than the proxy in front keeps an idle connection (Caddy: 2 minutes), so that this side
+  // never hangs up while a request is on its way.
+  server.keepAliveTimeout = 150_000;
   // Next answers these itself, so the headers must be clean before it sees them.
   server.prependListener('upgrade', cleanHeaders);
   server.listen({ port, host }, () =>
