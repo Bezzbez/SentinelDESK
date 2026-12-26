@@ -8,7 +8,7 @@ const title = (page: Page, name: string) => page.getByRole('heading', { level: 1
 /** Only where screen readers find it too, which an open dialog can prevent. */
 const message = (page: Page) =>
   page.locator(
-    '[aria-live="assertive"]:not([aria-hidden="true"] *) > p:has-text("This page stays open")',
+    '[aria-live="assertive"]:not([aria-hidden="true"] *) > p:has-text("Pages open again")',
   );
 
 /** What Next asks the web server for on the way to a page. The API does not count. */

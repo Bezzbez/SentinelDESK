@@ -23,8 +23,8 @@ test('tells a lost connection from a server that is out of reach', () => {
   useOffline.mockReturnValue(true);
   const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   const { rerender } = render(<NoConnection />);
-  expect(region().textContent).toMatch(/^You are offline\. This page stays open/);
+  expect(region().textContent).toMatch(/^You are offline\. Pages open again/);
   online.mockReturnValue(true);
   rerender(<NoConnection />);
-  expect(region().textContent).toMatch(/^We can't reach SentinelDesk\. This page/);
+  expect(region().textContent).toMatch(/^We can't reach SentinelDesk\. Pages open again/);
 });

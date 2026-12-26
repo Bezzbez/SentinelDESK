@@ -15,8 +15,8 @@ export function NoConnection() {
         <p className="mx-auto flex w-fit max-w-xl items-start gap-2.5 rounded-lg border border-field bg-navy px-4 py-3 font-medium shadow-xl shadow-bg tight:text-sm">
           <WifiOff aria-hidden="true" className="mt-0.5 size-5 shrink-0 tight:hidden" />
           <span className="min-w-0">
-            {navigator.onLine ? "We can't reach SentinelDesk." : 'You are offline.'} This page stays
-            open, and the next one opens when the connection is back.
+            {navigator.onLine ? "We can't reach SentinelDesk." : 'You are offline.'} Pages open
+            again when the connection is back.
           </span>
         </p>
       )}
