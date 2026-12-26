@@ -2,6 +2,7 @@ import { auth, type Me } from '@sentineldesk/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { call } from './api';
+import { draftsBelongTo } from './drafts';
 import { forgetInvitation, noteInvitation } from './kept-invitation';
 import { forgetPlace } from './kept-place';
 import { meQuery } from './me-query';
@@ -11,7 +12,14 @@ import { leaveTo } from './query-client';
 export { meQuery };
 
 /** The signed-in person. Without a session this leads to the sign-in page. */
-export const useMe = () => useQuery({ ...meQuery, meta: {} });
+export function useMe() {
+  const me = useQuery({ ...meQuery, meta: {} });
+  const person = me.data?.user.id;
+  useEffect(() => {
+    if (person) draftsBelongTo(person);
+  }, [person]);
+  return me;
+}
 /** The same, for pages that also work without a session. */
 export const useVisitor = () => useQuery({ ...meQuery, meta: { visitor: true } });
 

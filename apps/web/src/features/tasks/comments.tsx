@@ -2,7 +2,8 @@
 
 import { comments, type Comment } from '@sentineldesk/contracts';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { Avatar } from '@/components/avatar';
@@ -16,6 +17,7 @@ import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { useAllPages } from '@/lib/use-all-pages';
 import { useApiForm } from '@/lib/use-api-form';
+import { draftAt, draftPlace, dropDraft, keepDraft, onDropped, type Draft } from '@/lib/drafts';
 import { useOrganization } from '@/lib/organization';
 import { commentsQuery, putComment } from '@/queries/tasks';
 
@@ -70,24 +72,53 @@ export function Comments({ taskId, open }: Props) {
   );
 }
 
+type Start = Omit<Draft, 'text'>;
+const nothingSaved: Start = { saved: '', version: 0 };
+const draftHint = 'You typed this before. Nobody else can see it yet.';
+
+/** Keeps what is typed until it is sent or given up, also while the person is on another page. */
+function useDraft(
+  { setValue }: Pick<UseFormReturn<{ body: string }, unknown, { body: string }>, 'setValue'>,
+  place: string,
+  start: Start,
+  onDrop: () => void,
+) {
+  const [before, setBefore] = useState(() => draftAt(place)?.text);
+  useEffect(() => {
+    if (before !== undefined) setValue('body', before, { shouldDirty: true });
+  }, [before, setValue]);
+  const drop = useEffectEvent(() => {
+    setBefore(undefined);
+    onDrop();
+  });
+  useEffect(() => onDropped(place, () => drop()), [place]);
+  return {
+    restored: before !== undefined,
+    onChange: (event: { target: { value: string } }) =>
+      keepDraft(place, { ...start, text: event.target.value }),
+  };
+}
+
 function NewComment({ taskId }: { taskId: string }) {
-  const { slug: org } = useOrganization();
+  const { slug: org, membershipId } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
+  const place = draftPlace(membershipId, taskId);
   const { form, errors, problem, pending, submit } = useApiForm({
     schema: comments.add.body,
     defaultValues: { body: '' },
     send: (body) => call(comments.add, { params: { org, id: taskId }, body }),
-    onDone: (added) => {
+    onDone: (added, { body }) => {
       putComment(client, org, taskId, added);
-      form.reset();
+      dropDraft(place, body);
       announce('Comment added.');
     },
   });
+  const { restored, onChange } = useDraft(form, place, nothingSaved, () => form.reset());
   return (
     <form method="post" noValidate onSubmit={submit} className="grid gap-3">
-      <Field label="New comment" error={errors.body?.message}>
-        {(control) => <Textarea {...control} {...form.register('body')} />}
+      <Field label="New comment" hint={restored && draftHint} error={errors.body?.message}>
+        {(control) => <Textarea {...control} {...form.register('body', { onChange })} />}
       </Field>
       <Problem>{problem}</Problem>
       <Button type="submit" look="quiet" busy={pending} className="justify-self-start">
@@ -98,13 +129,20 @@ function NewComment({ taskId }: { taskId: string }) {
 }
 
 function CommentRow({ taskId, comment, open }: Props & { comment: Comment }) {
-  const { slug: org } = useOrganization();
+  const { slug: org, membershipId } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
-  const [doing, setDoing] = useState<'edit' | 'delete'>();
+  const place = draftPlace(membershipId, taskId, comment.id);
+  const [doing, setDoing] = useState<'edit' | 'delete' | undefined>(() =>
+    open && draftAt(place) ? 'edit' : undefined,
+  );
   const opener = useRef<HTMLElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const { author, body, createdAt, edited, mine } = comment;
+  useEffect(() => {
+    // Deleted in another tab: there is nothing left to change.
+    if (body === null) dropDraft(place);
+  }, [body, place]);
 
   // The edit button is away while the form is open, so it gets its focus back after it returns.
   const wasEditing = useRef(false);
@@ -132,6 +170,7 @@ function CommentRow({ taskId, comment, open }: Props & { comment: Comment }) {
             taskId={taskId}
             comment={comment}
             body={body}
+            place={place}
             onClose={() => setDoing(undefined)}
           />
         ) : (
@@ -184,26 +223,31 @@ interface EditProps {
   taskId: string;
   comment: Comment;
   body: string;
+  place: string;
   onClose: () => void;
 }
 
-function EditComment({ taskId, comment, body, onClose }: EditProps) {
+function EditComment({ taskId, comment, body, place, onClose }: EditProps) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
+  // A draft goes on from what was saved when it began. A change since then is a clash, not lost.
+  const [start] = useState<Start>(
+    () => draftAt(place) ?? { saved: body, version: comment.version },
+  );
   const { form, errors, problem, theirs, pending, submit } = useApiForm({
     schema: comments.add.body,
-    defaultValues: { body },
-    version: comment.version,
+    defaultValues: { body: start.saved },
+    version: start.version,
     send: (changed, version) =>
       call(comments.edit, {
         params: { org, id: comment.id },
         body: { ...changed, version },
       }),
-    onDone: (saved) => {
+    onDone: (saved, { body }) => {
       putComment(client, org, taskId, saved);
       announce('Comment saved.');
-      onClose();
+      dropDraft(place, body);
     },
     // Only the author can get here, so a clash means the same person in another tab.
     newest: async () => {
@@ -213,15 +257,19 @@ function EditComment({ taskId, comment, body, onClose }: EditProps) {
       return { values: { body: now?.body ?? '' }, version: now?.version ?? comment.version };
     },
   });
+  const { restored, onChange } = useDraft(form, place, start, onClose);
   const cancel = () => {
-    onClose();
+    dropDraft(place);
     // A refusal means that the list is out of date. Until now it kept the typed text on screen.
     if (problem) void client.invalidateQueries(commentsQuery(org, taskId));
   };
   return (
     <form method="post" noValidate onSubmit={submit} className="grid gap-3">
-      <Field label="Your comment" error={errors.body?.message}>
-        {(control) => <Textarea {...control} {...form.register('body')} autoFocus />}
+      <Field label="Your comment" hint={restored && draftHint} error={errors.body?.message}>
+        {(control) => (
+          // Only after a press on "Edit". On arrival the page itself has the focus.
+          <Textarea {...control} {...form.register('body', { onChange })} autoFocus={!restored} />
+        )}
       </Field>
       <Problem>{problem}</Problem>
       <ChangedMeanwhile changes={[['Comment', theirs.body]]} />

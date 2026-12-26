@@ -1,4 +1,4 @@
-import type { Comment, HistoryEvent, Person, TaskDetails } from '@sentineldesk/contracts';
+import type { Comment, HistoryEvent, Me, Person, TaskDetails } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { catchDownloads, file } from '@/test/file';
@@ -16,6 +16,7 @@ import {
   useAddress,
 } from '@/test/work';
 import { ProjectTasks } from '../projects/project-tasks';
+import { forgetDrafts, hasDrafts } from '@/lib/drafts';
 import { OrganizationGate } from '@/lib/organization';
 // The page fetches the board only when it is shown. Here it is ready from the start.
 import './board';
@@ -35,7 +36,10 @@ beforeEach(() => {
     goTo(String(url)),
   );
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  forgetDrafts();
+});
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 /** Lists leave out what only the task's own page shows. */
@@ -604,6 +608,94 @@ test('a comment deleted in another tab keeps my text until I cancel', async () =
     expect(screen.queryByRole('button', { name: 'Edit your comment' })).toBeNull(),
   );
   screen.getByText('This comment was deleted.');
+});
+
+const written = (label: string) => screen.getByLabelText<HTMLTextAreaElement>(label).value;
+const write = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test('a comment that is not sent is there again after another page, until it is sent', async () => {
+  const answers = { [`POST ${address}/comments`]: json(comment(4, { body: 'Half a thought' })) };
+  renderTask('member', answers);
+  await screen.findByText('No comments yet. Ask a question or say how it is going.');
+  write('New comment', 'Half a thought');
+  cleanup();
+
+  const { requests } = renderTask('member', answers);
+  await screen.findByText('You typed this before. Nobody else can see it yet.');
+  expect(written('New comment')).toBe('Half a thought');
+  press('Add the comment');
+  await screen.findByText('Comment added.');
+  expect(requests.find(({ body }) => body)?.body).toEqual({ body: 'Half a thought' });
+  expect(written('New comment')).toBe('');
+  expect(screen.queryByText(/^You typed this before/)).toBeNull();
+  expect(hasDrafts()).toBe(false);
+});
+
+test('somebody else who signs in never sees what the last person typed', async () => {
+  const { client } = renderTask('member', {});
+  await screen.findByText('No comments yet. Ask a question or say how it is going.');
+  write('New comment', 'Half a thought');
+  const me = client.getQueryData<Me>(['me'])!;
+  // In another tab. This one hears it when it asks again who is signed in.
+  client.setQueryData(['me'], {
+    ...me,
+    user: { ...me.user, id: id(901), name: mara.name },
+    organizations: me.organizations.map((one) => ({ ...one, membershipId: mara.id })),
+  });
+  await waitFor(() => expect(written('New comment')).toBe(''));
+  expect(hasDrafts()).toBe(false);
+});
+
+test('a changed comment is there again too, and Cancel gives it up', async () => {
+  const answers = {
+    [`GET ${address}/comments?limit=100`]: json({
+      comments: [comment(1), comment(2)],
+      next: null,
+    }),
+  };
+  renderTask('member', answers);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Edit your comment' }))[0]!);
+  write('Your comment', 'Better words');
+  cleanup();
+
+  renderTask('member', answers);
+  expect((await screen.findByLabelText<HTMLTextAreaElement>('Your comment')).value).toBe(
+    'Better words',
+  );
+  expect(written('New comment')).toBe('');
+  press('Cancel');
+  await screen.findByText('Comment 1');
+  expect(hasDrafts()).toBe(false);
+});
+
+test('a changed comment that comes back does not undo a later change', async () => {
+  let saved = comment(1);
+  const answers = {
+    [`GET ${address}/comments?limit=100`]: () => json({ comments: [saved], next: null })(),
+    [`PATCH /orgs/halden/comments/${id(301)}`]: () => clashed(),
+  };
+  renderTask('member', answers);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit your comment' }));
+  write('Your comment', 'Better words');
+  cleanup();
+
+  // From another tab, while this one showed another page.
+  saved = comment(1, { body: 'Other words', version: 2 });
+  const { requests } = renderTask('member', answers);
+  await screen.findByLabelText('Your comment');
+  press('Save the comment');
+  await screen.findByText('Comment, as someone else saved it');
+  screen.getByText('Other words');
+  expect(requests.find(({ body }) => body)?.body).toEqual({ body: 'Better words', version: 1 });
+  expect(written('Your comment')).toBe('Better words');
+  press('Save the comment');
+  await waitFor(() =>
+    expect(requests.filter(({ body }) => body)[1]?.body).toEqual({
+      body: 'Better words',
+      version: 2,
+    }),
+  );
 });
 
 test('a task that is not there, or not mine to see, is the normal not-found page', async () => {
