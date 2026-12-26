@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiFailure } from './api';
+import { forgetDrafts } from './drafts';
 import { keepPlace } from './kept-place';
 
 declare module '@tanstack/react-query' {
@@ -11,7 +12,11 @@ declare module '@tanstack/react-query' {
 }
 
 /** A full page load, so nothing of the last person stays in memory. */
-export const leaveTo = (path: string) => window.location.replace(path);
+export function leaveTo(path: string) {
+  // With a draft the browser would ask first, and "Stay" would keep the page of someone who is out.
+  forgetDrafts();
+  window.location.replace(path);
+}
 
 /**
  * A 401 anywhere ends the page: cached data is dropped and the person goes to sign in.

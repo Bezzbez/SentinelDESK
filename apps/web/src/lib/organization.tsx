@@ -24,9 +24,10 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
   if (!me.data) return <Loading what="Loading" />;
   const organization = me.data.organizations.find(({ slug }) => slug === org);
   if (!organization) return <PageMissing />;
-  // The key drops filters and open dialogs when the organization changes.
+  // The key drops filters, open dialogs and typed text when the organization changes, or the person:
+  // somebody else can sign in in another tab.
   return (
-    <Current value={organization} key={organization.slug}>
+    <Current value={organization} key={organization.membershipId}>
       {children}
     </Current>
   );

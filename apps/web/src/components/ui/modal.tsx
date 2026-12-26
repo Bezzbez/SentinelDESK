@@ -1,7 +1,14 @@
 'use client';
 
 import { AlertDialog, Dialog } from 'radix-ui';
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { cn } from '@/lib/cn';
 import { lastInputWasKey } from '@/lib/by-key';
 import { hasUnsaved } from '@/lib/unsaved';
@@ -21,7 +28,7 @@ interface Props {
 
 const placeStyle = {
   middle:
-    'top-1/2 grid gap-4 p-6 max-h-[calc(100dvh-2rem)] max-w-lg -translate-y-1/2 overflow-y-auto',
+    'top-1/2 flex max-h-[calc(100dvh-2rem)] max-w-lg -translate-y-1/2 flex-col gap-4 overflow-y-auto p-6',
   hanging:
     'top-4 flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-3 p-4 sm:top-[10vh] sm:max-h-[80vh] sm:gap-4 sm:p-6',
 };
@@ -32,7 +39,8 @@ const placeStyle = {
  */
 export function Modal({ title, children, onClose, opener, hanging }: Props) {
   const content = useRef<HTMLDivElement>(null);
-  const [asking, setAsking] = useState(false);
+  /** Where the person was when Escape asked whether to close. */
+  const [asking, setAsking] = useState<Element | null>(null);
   // The search opens with a shortcut, many times a day.
   const [atOnce] = useState(() => hanging && lastInputWasKey());
   useLayoutEffect(() => {
@@ -47,45 +55,61 @@ export function Modal({ title, children, onClose, opener, hanging }: Props) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-20 bg-bg/80" />
-        <Dialog.Content
-          ref={content}
-          aria-describedby={undefined}
-          onInteractOutside={(event) => {
-            if (unsaved()) event.preventDefault();
-          }}
-          onEscapeKeyDown={(event) => {
-            if (!unsaved()) return;
-            event.preventDefault();
-            setAsking(true);
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const back = opener.current?.isConnected
-              ? opener.current
-              : document.querySelector('h1');
-            back?.focus();
-          }}
-          className={cn(
-            'lit fixed inset-x-4 z-30 mx-auto rounded-xl',
-            !atOnce && 'animate-open',
-            placeStyle[hanging ? 'hanging' : 'middle'],
-          )}
-        >
-          <Dialog.Title className="text-xl">{title}</Dialog.Title>
-          {children}
-          {asking && <AskFirst onStay={() => setAsking(false)} onLeave={onClose} />}
-        </Dialog.Content>
+        {/* Measured by `tight:`. It lets clicks through to what is behind it. */}
+        <div className="pointer-events-none fixed inset-0 z-30 [container:dialog/size]">
+          <Dialog.Content
+            ref={content}
+            aria-describedby={undefined}
+            onInteractOutside={(event) => {
+              if (unsaved()) event.preventDefault();
+            }}
+            onEscapeKeyDown={(event) => {
+              if (!unsaved()) return;
+              event.preventDefault();
+              setAsking(document.activeElement);
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const back = opener.current?.isConnected
+                ? opener.current
+                : document.querySelector('h1');
+              back?.focus();
+            }}
+            className={cn(
+              'lit fixed inset-x-4 mx-auto rounded-xl',
+              !atOnce && 'animate-open',
+              placeStyle[hanging ? 'hanging' : 'middle'],
+            )}
+          >
+            <Dialog.Title className="text-xl">{title}</Dialog.Title>
+            {children}
+            {asking && <AskFirst from={asking} onStay={() => setAsking(null)} onLeave={onClose} />}
+          </Dialog.Content>
+        </div>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-function AskFirst({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+interface AskFirstProps {
+  /** The focus goes back there. A field still knows where its cursor was. */
+  from: Element;
+  onStay: () => void;
+  onLeave: () => void;
+}
+
+function AskFirst({ from, onStay, onLeave }: AskFirstProps) {
   return (
     <AlertDialog.Root open onOpenChange={(open) => !open && onStay()}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-bg/80" />
-        <AlertDialog.Content className="lit animate-open fixed inset-x-4 top-1/2 z-50 mx-auto grid max-w-sm -translate-y-1/2 gap-3 rounded-xl p-6">
+        <AlertDialog.Content
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (from instanceof HTMLElement) from.focus();
+          }}
+          className="lit animate-open fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-[calc(100dvh-2rem)] max-w-sm -translate-y-1/2 gap-3 overflow-y-auto rounded-xl p-6"
+        >
           <AlertDialog.Title className="text-xl">Close without saving?</AlertDialog.Title>
           <AlertDialog.Description className="text-soft">
             What you filled in will be lost.
@@ -104,6 +128,51 @@ function AskFirst({ onStay, onLeave }: { onStay: () => void; onLeave: () => void
   );
 }
 
+/**
+ * What scrolls when a dialog is longer than the screen. Its title and `ModalActions` stay in view,
+ * and a fading edge shows that there is more. In a tight place the whole dialog scrolls instead.
+ */
+export function ModalFields({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ above: false, below: false });
+  const look = () => {
+    const { scrollTop, scrollHeight, clientHeight } = box.current!;
+    const above = scrollTop > 1;
+    const below = scrollTop + clientHeight < scrollHeight - 1;
+    setMore((was) => (was.above === above && was.below === below ? was : { above, below }));
+  };
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const watcher = new ResizeObserver(look);
+    // The place, and what is in it.
+    watcher.observe(box.current!);
+    watcher.observe(box.current!.firstElementChild!);
+    return () => watcher.disconnect();
+  }, []);
+  const edge =
+    'pointer-events-none absolute inset-x-0 h-8 from-panel to-transparent opacity-0 transition-opacity duration-fast data-more:opacity-100 tight:hidden';
+  return (
+    // As wide as the dialog, so that the focus ring of a field is not cut off.
+    <div className="relative -mx-6 -my-1 flex min-h-0 flex-col tight:shrink-0">
+      <div
+        ref={box}
+        onScroll={look}
+        className="min-h-0 scroll-py-10 overflow-y-auto overscroll-contain px-6 py-1 tight:overflow-visible"
+      >
+        <div className="grid gap-4">{children}</div>
+      </div>
+      <div
+        data-more={more.above || undefined}
+        className={cn(edge, 'top-0 border-t border-line bg-linear-to-b')}
+      />
+      <div
+        data-more={more.below || undefined}
+        className={cn(edge, 'bottom-0 border-b border-line bg-linear-to-t')}
+      />
+    </div>
+  );
+}
+
 export function ModalActions({ children }: { children: ReactNode }) {
-  return <div className="mt-1 flex flex-wrap justify-end gap-3">{children}</div>;
+  return <div className="mt-1 flex shrink-0 flex-wrap justify-end gap-3">{children}</div>;
 }

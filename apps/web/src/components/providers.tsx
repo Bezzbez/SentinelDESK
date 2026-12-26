@@ -2,6 +2,7 @@
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { hasDrafts } from '@/lib/drafts';
 import { createQueryClient, leaveTo } from '@/lib/query-client';
 import { hasUnsaved } from '@/lib/unsaved';
 import { Announcer } from './announcer';
@@ -12,7 +13,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() =>
     createQueryClient(leaveTo, () => {
       // Long texts only. A date or a choice is quick to fill in again.
-      const stays = hasUnsaved(document, 'textarea');
+      // A draft can belong to a page that the person has left.
+      const stays = hasUnsaved(document, 'textarea') || hasDrafts();
       if (stays) setEnded(true);
       return stays;
     }),

@@ -77,6 +77,10 @@
 @custom-variant columns (@container table (width >= 52rem));
 @custom-variant rows (@container table (width < 52rem));
 
+/* A dialog without room for a title and buttons that stay in place: a phone on its side, or letters
+   twice as large. */
+@custom-variant tight (@container dialog ((height < 24rem) or (width < 18rem)));
+
 /* People who open like a fan: components/avatar-stack.tsx. */
 @custom-variant fan {
   .group:is(:hover, :focus-within, [open]) & {

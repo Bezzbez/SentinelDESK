@@ -1,6 +1,8 @@
+import * as contracts from '@sentineldesk/contracts';
 import type { FindingDetails, Role } from '@sentineldesk/contracts';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { z } from 'zod';
 import { empty, failure, json, renderPage } from '@/test/render';
 import {
   assessment,
@@ -181,7 +183,7 @@ const address = '/orgs/halden/findings/6';
 const renderFinding = (
   role: Role,
   shown: FindingDetails,
-  answers: Record<string, () => Response> = {},
+  answers: Record<string, () => Response | Promise<Response>> = {},
 ) =>
   renderPage(
     <OrganizationGate>
@@ -562,6 +564,77 @@ test('a task of the project shown before is never sent', async () => {
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Plan the fix' }));
   await screen.findByText('Choose a task.');
   expect(sent(requests)).toEqual([]);
+});
+
+test('planning asks for an owner in plain words when nobody in the project is chosen', async () => {
+  const { requests } = renderFinding(
+    'manager',
+    finding(6, { ...unplanned, owner: { ...jun, id: id(99) }, may: { plan: true } }),
+    projects,
+  );
+  await screen.findByText(/^Nobody works on this yet\./);
+  press('Plan the fix');
+  await screen.findByRole('option', { name: 'Choose someone' });
+  const send = within(screen.getByRole('dialog')).getByRole('button', { name: 'Plan the fix' });
+  fireEvent.click(send);
+  await screen.findByText('Choose who fixes it.');
+  expect(screen.queryByText(/uuid/i)).toBeNull();
+  expect(sent(requests)).toEqual([]);
+});
+
+test('the owner waits for the people of the project, and nothing is sent before', async () => {
+  let arrive: () => void = () => undefined;
+  const people = new Promise<void>((resolve) => (arrive = resolve));
+  let works = false;
+  const { requests } = renderFinding('manager', finding(6, { ...unplanned, may: { plan: true } }), {
+    ...projects,
+    'GET /orgs/halden/projects/portal': async () => {
+      await people;
+      return works ? json(project())() : failure(400, 'INVALID', 'Not now.')();
+    },
+    [`POST ${address}/plan`]: json(finding(6, { version: 5 })),
+  });
+  await screen.findByText(/^Nobody works on this yet\./);
+  press('Plan the fix');
+  const owner = await screen.findByLabelText<HTMLSelectElement>('Owner');
+  const send = within(screen.getByRole('dialog')).getByRole('button', { name: 'Plan the fix' });
+  expect([owner.disabled, owner.selectedOptions[0]?.text]).toEqual([true, 'Loading']);
+  expect(send.getAttribute('aria-disabled')).toBe('true');
+  const title = screen.getByLabelText('Title');
+  title.focus();
+
+  arrive();
+  await screen.findByText('Not now.');
+  fireEvent.submit(title.closest('form')!);
+  works = true;
+  press('Try again');
+  await screen.findByRole('option', { name: 'Mara Lindqvist' });
+  // The same field as before, so whoever is in it stays there.
+  expect(screen.getByLabelText('Owner')).toBe(owner);
+  expect([owner.disabled, owner.value]).toEqual([false, jun.id]);
+  expect(sent(requests)).toEqual([]);
+  fireEvent.click(send);
+  await screen.findByText('The fix of SD-6 is planned.');
+  expect(sent(requests)[0]).toMatchObject({ ownerId: jun.id });
+});
+
+test('no choice of any form is called by its technical name', () => {
+  const asks = (schema: z.ZodType, field: string) =>
+    schema.safeParse({ [field]: '' }).error?.issues.find(({ path }) => path[0] === field)?.message;
+  expect(asks(contracts.findings.create.body, 'systemId')).toBe('Choose a system.');
+  expect(asks(contracts.findings.create.body, 'ownerId')).toBe('Choose who fixes it.');
+  expect(asks(contracts.findings.update.body, 'ownerId')).toBe('Choose who fixes it.');
+  expect(asks(contracts.findings.link.body, 'taskId')).toBe('Choose a task.');
+  expect(asks(contracts.tasks.create.body, 'ownerId')).toBe('Choose an owner.');
+  expect(asks(contracts.tasks.update.body, 'ownerId')).toBe('Choose an owner.');
+  expect(asks(contracts.projects.create.body, 'leadId')).toBe('Choose a lead.');
+  expect(asks(contracts.projects.update.body, 'leadId')).toBe('Choose a lead.');
+  // As strict as before: only an id is one.
+  for (const wrong of ['', 'x', null, undefined, 7, `${jun.id}0`])
+    expect(contracts.Id.safeParse(wrong).error?.issues[0]?.message).toBe(
+      'Choose one from the list.',
+    );
+  expect(contracts.Id.parse(jun.id.toUpperCase())).toBe(jun.id);
 });
 
 test('planning says when it cannot load, and can try again', async () => {

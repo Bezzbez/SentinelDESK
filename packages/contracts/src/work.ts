@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  chosenId,
   Day,
   Id,
   longText,
@@ -21,6 +22,8 @@ const OrgProject = z.strictObject({ org: Slug, project: Slug });
 const Summary = longText(300);
 const Description = longText(10_000);
 const Ids = z.array(Id).max(100);
+const LeadId = chosenId('Choose a lead.');
+const OwnerId = chosenId('Choose an owner.');
 
 /** `active` is false for someone who is suspended or, for a task owner, has lost access to the project. */
 export const Person = z.strictObject({ id: Id, name: z.string(), active: z.boolean() });
@@ -142,7 +145,7 @@ export const projects = {
     body: z.strictObject({
       name: Name,
       summary: Summary.default(''),
-      leadId: Id,
+      leadId: LeadId,
       endsOn: Day.nullable().default(null),
       memberIds: Ids.default([]),
       teamIds: Ids.default([]),
@@ -162,7 +165,7 @@ export const projects = {
     body: z.strictObject({
       name: Name.optional(),
       summary: Summary.optional(),
-      leadId: Id.optional(),
+      leadId: LeadId.optional(),
       endsOn: Day.nullable().optional(),
       version: Version,
     }),
@@ -299,7 +302,7 @@ export const tasks = {
       .strictObject({
         title: Title,
         description: Description.default(''),
-        ownerId: Id,
+        ownerId: OwnerId,
         priority: Priority.default('normal'),
         startsOn: Day,
         endsOn: Day,
@@ -321,7 +324,7 @@ export const tasks = {
       .strictObject({
         title: Title.optional(),
         description: Description.optional(),
-        ownerId: Id.optional(),
+        ownerId: OwnerId.optional(),
         priority: Priority.optional(),
         startsOn: Day.optional(),
         endsOn: Day.optional(),

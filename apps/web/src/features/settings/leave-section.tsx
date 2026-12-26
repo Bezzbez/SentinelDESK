@@ -11,6 +11,7 @@ import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { call } from '@/lib/api';
+import { forgetDrafts } from '@/lib/drafts';
 import { findingPath, peoplePath, projectPath, taskPath } from '@/lib/paths';
 import { sd } from '@/lib/words';
 import { Section } from '@/components/section';
@@ -42,6 +43,7 @@ export function LeaveSection() {
 }
 
 function Leave({ org, name, left }: { org: string; name: string; left: Leaving }) {
+  const { membershipId } = useOrganization();
   const client = useQueryClient();
   const router = useRouter();
   const announce = useAnnounce();
@@ -81,6 +83,7 @@ function Leave({ org, name, left }: { org: string; name: string; left: Leaving }
           onDone={() => {
             // Nothing of this organization may stay in memory.
             client.clear();
+            forgetDrafts(membershipId);
             announce(`You left ${name}.`);
             router.replace('/');
           }}

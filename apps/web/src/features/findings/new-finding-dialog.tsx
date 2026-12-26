@@ -1,6 +1,6 @@
 'use client';
 
-import { findings, Id, type Assessment } from '@sentineldesk/contracts';
+import { chosenId, findings, type Assessment } from '@sentineldesk/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useAnnounce } from '@/components/announcer';
@@ -32,7 +32,7 @@ export function NewFindingDialog(props: Props) {
   return <NewFindingForm people={people} {...props} />;
 }
 
-const schema = findings.create.body.extend({ assessmentId: Id });
+const schema = findings.create.body.extend({ assessmentId: chosenId('Choose an assessment.') });
 
 function NewFindingForm({
   assessments,

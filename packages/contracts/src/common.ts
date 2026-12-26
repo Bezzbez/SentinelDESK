@@ -6,8 +6,13 @@ export type Role = z.infer<typeof Role>;
 
 export const AccountStatus = z.enum(['active', 'suspended']);
 
-/** One spelling, so that ids can be compared as text. */
-export const Id = z.uuid().toLowerCase();
+/** The id of a record. `ask` is what someone reads next to a field in which nothing is chosen. */
+export const chosenId = (ask: string) =>
+  z
+    .uuid(ask)
+    // One spelling, so that ids can be compared as text.
+    .toLowerCase();
+export const Id = chosenId('Choose one from the list.');
 export const Email = z
   .string()
   .trim()
