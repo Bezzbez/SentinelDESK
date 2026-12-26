@@ -39,7 +39,7 @@ export function FindingTable({ findings, label = 'Findings', withTask = true, so
           <Cell className="py-1.5 columns:min-w-48">
             <Link
               href={findingPath(org, finding.number)}
-              className="flex min-h-9 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline rows:min-h-11"
+              className="flex min-h-11 pointer-fine:min-h-9 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline rows:min-h-11"
             >
               {finding.title}
             </Link>

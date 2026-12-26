@@ -60,8 +60,9 @@ The project owner saw it and asked for the improvements. On 26 December 2026:
 | Issue | Result |
 |---|---|
 | F-01 | Fixed: after one step the buttons rest for 0.6 s, so a double click moves one step |
-| F-02, F-03, F-04, F-05, F-07, F-08, F-09, F-11, F-12, F-16 | Fixed (`e2e/repairs.spec.ts` repeats the main ones) |
-| F-06 | Partly: the command center says everything once and has the work first. It is still longer than one screen |
+| F-02, F-03, F-04, F-05, F-07, F-09, F-11, F-12, F-16 | Fixed (`e2e/repairs.spec.ts` repeats the main ones) |
+| F-06 | Fixed: links that stand alone are at least 44 px tall for a finger. With a mouse they may be lower, and links inside a sentence keep the height of their line |
+| F-08 | Partly: the command center says everything once and has the work first. It is still longer than one screen |
 | F-10 | Open: which time zone to show is a decision of the owner |
 | F-13 | Open: the first answer of the command center takes longer than that of other pages |
 | F-14 | Open |

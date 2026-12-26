@@ -42,7 +42,7 @@ export function FixedBy({ finding: { task, planned, status } }: { finding: Findi
       <span className="block leading-snug wrap-anywhere">
         <Link
           href={taskPath(org, task.id)}
-          className="inline-flex min-h-6 items-center font-medium transition-colors duration-150 hover:text-blue hover:underline"
+          className="inline-flex min-h-11 pointer-fine:min-h-6 items-center font-medium transition-colors duration-150 hover:text-blue hover:underline"
         >
           {task.title}
         </Link>

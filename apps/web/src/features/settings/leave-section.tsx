@@ -133,7 +133,10 @@ function HandOver({ org, left: { projects, tasks, findings, more, hidden } }: Ha
             {work.map(({ href, kind, name }) => (
               <li key={href} className="leading-snug wrap-anywhere">
                 <span className="block text-sm text-soft">{kind}</span>
-                <Link href={href} className="text-blue underline">
+                <Link
+                  href={href}
+                  className="inline-flex min-h-11 items-center text-blue underline pointer-fine:min-h-6"
+                >
                   {name}
                 </Link>
               </li>

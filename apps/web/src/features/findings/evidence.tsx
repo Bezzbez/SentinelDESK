@@ -25,10 +25,10 @@ export function EvidenceLink({ url }: { url: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-6 items-baseline gap-1.5 font-medium text-blue wrap-anywhere hover:underline"
+      className="inline-flex min-h-11 items-center pointer-fine:min-h-6 gap-1.5 font-medium text-blue wrap-anywhere hover:underline"
     >
       <span className="line-clamp-2">{url}</span>
-      <ExternalLink aria-hidden="true" className="size-4 shrink-0 translate-y-0.5" />
+      <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );

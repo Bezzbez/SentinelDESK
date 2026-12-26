@@ -50,7 +50,7 @@ Montserrat 600 and 700 for page titles and headings. Figtree 400, 500 and 600 fo
 | Smallest text | 13 px |
 
 ## Shape and space
-Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls are at least 44 px tall. The lit blue-to-violet edge is for the one or two most important panels on a page.
+Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls and links that stand alone are at least 44 px tall for a finger; with a mouse, links in lists may be lower. The lit blue-to-violet edge is for the one or two most important panels on a page.
 
 ## Widths to support
 1440, 1366, 1200, 860 and 390 px. No sideways page scrolling at any of them. Lists come before decoration. On phones, the filters of a list wait behind one button that says how many are in use, tables become labelled rows and the map becomes an outline.

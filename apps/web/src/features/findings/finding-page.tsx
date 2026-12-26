@@ -185,7 +185,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
               <Fact name="Assessment">
                 <Link
                   href={assessmentPath(org, assessment.id)}
-                  className="inline-flex min-h-6 items-center hover:text-blue hover:underline"
+                  className="inline-flex min-h-11 pointer-fine:min-h-6 items-center hover:text-blue hover:underline"
                 >
                   {assessment.name}
                 </Link>
