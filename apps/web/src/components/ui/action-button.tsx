@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { answer } from '@/lib/motion';
 import { DrawnCheck } from '../drawn-check';
 import { Button } from './button';
 
@@ -14,9 +15,6 @@ interface Props extends Omit<ComponentProps<typeof Button>, 'resting'> {
   /** From 0 to 1, when it is known. */
   progress?: number;
 }
-
-/** How long the check stays. */
-const shown = 1_800;
 
 /**
  * For work that leaves its button on the page. The button flattens into a bar while the server
@@ -32,20 +30,27 @@ export function ActionButton({
   children,
   ...rest
 }: Props) {
-  const [was, setWas] = useState({ busy, worked: false });
-  if (was.busy !== busy) setWas({ busy, worked: was.busy && !failed });
-  const { worked } = was;
+  const [look, setLook] = useState<'busy' | 'done'>();
+  if (busy && look !== 'busy') setLook('busy');
+  if (!busy && failed && look) setLook(undefined);
+  const since = useRef(0);
   useEffect(() => {
-    if (!worked) return;
-    const over = setTimeout(() => setWas((now) => ({ ...now, worked: false })), shown);
-    return () => clearTimeout(over);
-  }, [worked]);
+    if (busy) since.current = performance.now();
+  }, [busy]);
+  useEffect(() => {
+    if (busy || !look) return;
+    const working = look === 'busy';
+    const left = working ? since.current + answer.working - performance.now() : answer.done;
+    const next = setTimeout(() => setLook(working ? 'done' : undefined), Math.max(0, left));
+    return () => clearTimeout(next);
+  }, [busy, look]);
+  const working = look === 'busy';
   return (
     <Button
       {...rest}
-      aria-disabled={busy || undefined}
-      onClick={busy ? (event) => event.preventDefault() : rest.onClick}
-      data-state={busy ? 'busy' : worked ? 'done' : undefined}
+      aria-disabled={working || undefined}
+      onClick={working ? (event) => event.preventDefault() : rest.onClick}
+      data-state={look}
       className={cn('action-button', className)}
     >
       <span className="action-label inline-flex items-center gap-2">{children}</span>
@@ -55,10 +60,10 @@ export function ActionButton({
           style={progress === undefined ? undefined : { scale: `${progress} 1` }}
         />
       </span>
-      {worked && (
+      {look === 'done' && (
         <span
           aria-hidden="true"
-          className="animate-rise absolute inset-0 inline-flex items-center justify-center gap-2"
+          className="animate-count-up absolute inset-0 inline-flex items-center justify-center gap-2"
         >
           <DrawnCheck arriving />
           {done}

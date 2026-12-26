@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { hold } from '@/lib/motion';
+import { answer, hold } from '@/lib/motion';
 import { AvatarStack } from './avatar-stack';
 import { HoldButton } from './hold-button';
 import { ActionButton } from './ui/action-button';
@@ -158,8 +158,13 @@ it('shows a check only after an answer that was not a refusal', () => {
 
   rerender(show(true, false));
   rerender(show(false, false));
+  // A quick answer: the bar stays a moment, and nothing can be sent twice meanwhile.
+  expect(screen.queryByText('Saved')).toBeNull();
+  fireEvent.click(button());
+  expect(onClick).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(answer.working));
   screen.getByText('Saved');
-  act(() => vi.advanceTimersByTime(2_000));
+  act(() => vi.advanceTimersByTime(answer.done));
   expect(screen.queryByText('Saved')).toBeNull();
   fireEvent.click(button());
   expect(onClick).toHaveBeenCalledTimes(1);

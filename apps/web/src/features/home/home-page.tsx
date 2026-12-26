@@ -58,13 +58,31 @@ export function HomePage() {
 const LoadingHome = () => (
   <div role="status" className="animate-late">
     <span className="sr-only">Loading your home page</span>
-    <div aria-hidden="true" className="animate-breathe grid gap-4">
-      <div className="h-72 rounded-xl border border-line bg-panel" />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4 *:h-44 *:rounded-xl *:border *:border-line *:bg-panel">
-        <div />
-        <div />
-        <div />
-        <div />
+    <div aria-hidden="true" className="grid gap-4">
+      <div className="glass flex h-72 flex-wrap items-center gap-x-12 overflow-hidden rounded-xl p-7">
+        <div className="grid flex-[1_1_14rem] gap-4">
+          <span className="glass-part h-3 w-32 rounded-full opacity-70" />
+          <span className="glass-part h-7 w-4/5 rounded-lg" />
+          <span className="glass-part h-7 w-3/5 rounded-lg" />
+          <span className="glass-part mt-3 h-11 w-36 rounded-lg" />
+        </div>
+        <div className="flex flex-[2_1_24rem] justify-around max-sm:hidden">
+          {[0, 1, 2, 3].map((place) => (
+            <span key={place} className="grid justify-items-center gap-4">
+              <span className="glass-part size-24 rounded-xl" />
+              <span className="glass-part h-3 w-20 rounded-full opacity-70" />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4">
+        {[0, 1, 2, 3].map((place) => (
+          <div key={place} className="glass grid h-44 content-start gap-3.5 rounded-xl p-5">
+            <span className="glass-part h-3 w-20 rounded-full opacity-70" />
+            <span className="glass-part h-4 w-4/5 rounded-full" />
+            <span className="glass-part h-3 w-3/5 rounded-full opacity-70" />
+          </div>
+        ))}
       </div>
     </div>
   </div>

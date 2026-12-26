@@ -15,6 +15,12 @@ export const inCss = (curve: readonly number[]) => `cubic-bezier(${curve.join(',
 /** How long a button is held until it counts, and how much faster it empties when let go. */
 export const hold = { time: 900, backwards: 3 } as const;
 
+/**
+ * How long a button shows that it works, at least, and then its check. A quick answer would only
+ * make it flicker. A refusal never waits.
+ */
+export const answer = { working: 700, done: 2_400 } as const;
+
 /** In pixels. */
 export const gesture = {
   /** Less than this is a click with an unsteady hand. */
