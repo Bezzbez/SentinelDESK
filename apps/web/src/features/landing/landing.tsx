@@ -11,9 +11,12 @@ import { Story } from './story';
 import { Tour } from './tour';
 
 const side = 'px-[max(5vw,1rem)]';
-/** Below the crystal, the text can come in front of it, so it brings its own dark ground. */
+/**
+ * Below the crystal, the text can come in front of it, so it brings its own dark ground. It fades
+ * at the top and the bottom and goes on past both sides, where its section cuts it off.
+ */
 const ground =
-  'relative before:absolute before:-inset-x-4 before:-top-20 before:-bottom-20 before:-z-10 before:bg-[linear-gradient(transparent,rgb(8_13_24/0.88)_7rem)] beside:before:hidden';
+  'relative before:absolute before:-inset-x-[100vw] before:-top-20 before:-bottom-20 before:-z-10 before:bg-[linear-gradient(transparent,rgb(8_13_24/0.88)_7rem_calc(100%-7rem),transparent)] beside:before:hidden';
 
 /** What visitors see at "/". Every rule it names is one that the API enforces: docs/product-spec.md. */
 export function Landing() {
@@ -31,7 +34,12 @@ export function Landing() {
             <Logo className="text-[min(1.25rem,5.6vw)] sm:text-[1.625rem]" />
             <SignIn look="quiet" />
           </header>
-          <section className={cn('flex min-h-svh items-end pt-28 pb-20 beside:items-center', side)}>
+          <section
+            className={cn(
+              'flex min-h-svh items-end overflow-x-clip pt-28 pb-20 beside:items-center',
+              side,
+            )}
+          >
             <div
               className={cn('animate-rise grid max-w-130 grid-cols-[minmax(0,1fr)] gap-5', ground)}
             >
@@ -166,7 +174,10 @@ function Chapter({
   return (
     <section
       id={id}
-      className={cn('flex min-h-svh items-end pt-24 pb-20 beside:items-center beside:pb-24', side)}
+      className={cn(
+        'flex min-h-svh items-end overflow-x-clip pt-24 pb-20 beside:items-center beside:pb-24',
+        side,
+      )}
     >
       <div className={cn('grid w-full max-w-125 grid-cols-[minmax(0,1fr)] gap-5', ground)}>
         <h2 className="text-[clamp(min(1.875rem,11vw),3.4vw,2.625rem)] leading-[1.1]">{title}</h2>
