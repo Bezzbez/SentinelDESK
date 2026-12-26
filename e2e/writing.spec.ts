@@ -104,7 +104,7 @@ const measure = (page: Page) =>
       const { top, bottom } = element.getBoundingClientRect();
       return top >= 0 && bottom <= innerHeight;
     };
-    const box = dialog.querySelector('.overflow-y-auto')!;
+    const box = dialog.querySelector('.overflow-y-auto') ?? dialog;
     const place = box.getBoundingClientRect();
     const field = document.activeElement!.getBoundingClientRect();
     const scrolls =
