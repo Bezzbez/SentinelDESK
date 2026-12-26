@@ -20,6 +20,15 @@ export function Steps<Step extends string>({ steps, names, current }: Props<Step
           data-reached={index <= place || undefined}
         >
           {names[step]}
+          {index === steps.length - 1 && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="ml-1.5 inline size-4 fill-none stroke-blue stroke-2"
+            >
+              <path d="M3 8.5 6.5 12 13 4.5" pathLength="1" className="tick" />
+            </svg>
+          )}
         </li>
       ))}
     </ol>

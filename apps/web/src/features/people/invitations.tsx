@@ -8,7 +8,7 @@ import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { Button } from '@/components/ui/button';
 import { Cell, Row, Table } from '@/components/ui/table';
 import { SearchInput } from '@/components/search-input';
@@ -61,7 +61,7 @@ export function Invitations() {
       ) : invitations.isError ? (
         <LoadProblem failure={invitations.error} retry={invitations.refetch} />
       ) : (
-        <Loading what="Loading invitations" className="py-6" />
+        <LoadingRows what="Loading invitations" />
       )}
     </section>
   );

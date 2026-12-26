@@ -8,7 +8,7 @@ import { useRef, useState } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { AboveTable, SortSelect } from '@/components/sort-select';
 import { Button } from '@/components/ui/button';
 import { Filter, Select } from '@/components/ui/field';
@@ -139,7 +139,7 @@ export function Assessments() {
       ) : query.isError ? (
         <LoadProblem failure={query.error} retry={query.refetch} />
       ) : (
-        <Loading what="Loading assessments" />
+        <LoadingRows what="Loading assessments" />
       )}
       {creating && <NewAssessmentDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>

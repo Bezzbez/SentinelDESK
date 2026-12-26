@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Shared } from './page';
 
 interface Props<Value extends string> {
   label: string;
@@ -19,8 +20,13 @@ export function Segments<Value extends string>({ label, items, current }: Props<
           href={href}
           scroll={false}
           aria-current={value === current ? 'page' : undefined}
-          className="flex min-h-11 items-center rounded-[7px] px-4 font-medium max-sm:px-3 text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+          className="relative flex min-h-11 items-center isolate rounded-[7px] px-4 font-medium max-sm:px-3 text-soft transition-colors duration-150 hover:text-ink aria-[current]:text-ink"
         >
+          {value === current && (
+            <Shared name={`chosen-${label.toLowerCase().replaceAll(' ', '-')}`}>
+              <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-[7px] bg-line" />
+            </Shared>
+          )}
           {name}
         </Link>
       ))}

@@ -4,7 +4,8 @@ The visual target is `design/prototype`. This file wins where they differ.
 
 ## Direction
 - **Landing and sign-in:** cinematic. The glass corridor and the crystal.
-- **Work pages:** calm and dark, with no background image and normal scrolling. The glass icons of the prototype show projects, tasks, findings and systems wherever they are linked: in the command center, on a finding and on the map (D56). They are drawings, so no 3D code is loaded. Each has sides with their own light over a lit base, lifts when someone points at it, and drops onto its base when it arrives. Beams lead from one to the next, and a light runs along them three times on arrival, for less than five seconds.
+- **Every page lies on paper** (D85): a fine grain with a few fibers, soft light from above and darker edges. It never moves. The light has the color of the area: blue for the command center, projects and tasks, violet for everything about findings, and grey for people, settings and the rest. Cards and the menu stay plain, so text is read on an even ground. On the landing and sign-in pages only the grain is there, beside the hall. `design/brand/paper.py` draws the tile.
+- **Work pages:** calm and dark, with no picture behind them and normal scrolling. The glass icons of the prototype show projects, tasks, findings and systems wherever they are linked: in the command center, on a finding and on the map (D56). They are drawings, so no 3D code is loaded. Each has sides with their own light over a lit base, lifts when someone points at it, and drops onto its base when it arrives. Beams lead from one to the next, and a light runs along them three times on arrival, for less than five seconds.
 - The hexagon crystal is the one symbol: app icon, loading mark, 3D centerpiece.
 - The logo is the hexagon with "SentinelDesk" in Montserrat 700, the same outside and inside (`components/brand/logo.tsx`). It grows with its text size: 26 px on the landing and sign-in pages, 20 px on phones, 16 px in the sidebar. On a phone the hexagon stands alone at work, beside the name of the organization.
 
@@ -51,7 +52,7 @@ Montserrat 600 and 700 for page titles and headings. Figtree 400, 500 and 600 fo
 Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls are at least 44 px tall. The lit blue-to-violet edge is for the one or two most important panels on a page.
 
 ## Widths to support
-1440, 1366, 1200, 860 and 390 px. No sideways page scrolling at any of them. Lists come before decoration. On phones, tables become labelled rows and the map becomes an outline.
+1440, 1366, 1200, 860 and 390 px. No sideways page scrolling at any of them. Lists come before decoration. On phones, the filters of a list wait behind one button that says how many are in use, tables become labelled rows and the map becomes an outline.
 
 ## The map
 Four columns: projects, tasks, findings, systems. Every open finding has its own row, at most 100 of them. Every entry has its glass icon, its name and one fact. Lines have the color of what they lead to. Choosing an entry lights everything it belongs to and names it above the map, with the way to its page. A dashed line and a calendar icon mean that the finding is due before its task ends. A grey task icon means that there is no task, or none the reader can see. A light moves along the lines of a finding that someone is fixing or testing. It has a pause button, and there is none with reduced motion.
@@ -78,13 +79,21 @@ Loading, empty, error, no-permission and success states. An empty state says wha
 | Lenis | Landing scrolling |
 | React Bits | Landing: rising titles and lit panels, both adapted (`THIRD-PARTY-NOTICES.md`) |
 | CSS | Sign-in pages: the living picture, with a pause button (D36) |
-| CSS | Work pages: arriving pages, the menu marker, icons, beams, progress steps and hover colors, up to 350 ms |
-| Web Animations API | Map: the moving lights, with a pause button. Transforms only, so the graphics chip moves them |
-| React `ViewTransition` | Work pages: the old page fades out, and what both pages show glides over, such as the title and the chain of a finding (`components/page.tsx`) |
+| CSS | Work pages: opening menus and dialogs, changed numbers, messages, the check of a finished record, arriving pages, the menu marker, icons, beams, progress steps and hover colors, up to 350 ms |
+| Web Animations API | The gap that closes when one entry leaves a list (`lib/use-close-gap.ts`). Map: the moving lights, with a pause button. Transforms only, so the graphics chip moves them |
+| React `ViewTransition` | Work pages: the old page fades out, and what both pages show glides over, such as the title and the chain of a finding, and the mark of the chosen tab (`components/page.tsx`) |
 | Motion | Work pages, only for what CSS cannot do: cards of the task board glide to their new column |
 | Our own code | A card of the board that is being dragged (`features/tasks/card-drag.ts`). It uses `translate`, and Motion uses `transform` |
 
 Two tools never animate the same element. With reduced motion set, nothing moves by itself. Anything that keeps moving has a pause button. Without WebGL, on slow devices and with reduced motion, the landing page shows a picture of the same hall and downloads no 3D (D53).
+
+**Small motion has a reason and gives way** (D86).
+- A menu grows out of its button, and a dialog a little from the control that opened it. Both are under 200 ms and can be closed before they have finished. By keyboard, menus and the search are there at once.
+- A changed number rolls up when it grows and down when it shrinks. The check of a finished task or finding draws itself. A page that opens with one shows it without motion.
+- Messages stack: the newest is in front, at most two wait behind it.
+- While a list loads, its rows are drawn in grey after 200 ms, so nothing jumps when it arrives.
+- What is triggered often is a transition, because a transition turns around halfway and an animation starts again.
+- After a step of a task or finding, the next button takes no press for 0.6 seconds, so a double click is one step (`lib/use-one-step.ts`).
 
 **Starting the 3D hall.** The picture comes first. Once it is on the screen and the browser is idle, the hall is loaded, built, compiled and drawn once out of sight, in steps that give the page back in between (`lib/idle.ts`, `scene/stage.ts`, `scene/world.ts`). Something new in the hall belongs in one of these steps. When the hall is slow, it is drawn with fewer pixels after a second, and gives way to the picture if that does not help. Leaving the page gives everything back and stops every loop.
 

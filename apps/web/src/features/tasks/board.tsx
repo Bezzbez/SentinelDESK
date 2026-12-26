@@ -5,6 +5,7 @@ import { ArrowRightLeft, Ban, CircleArrowDown } from 'lucide-react';
 import { li as MovingItem } from 'motion/react-m';
 import Link from 'next/link';
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { ChangingNumber } from '@/components/changing-number';
 import { Glide } from '@/components/glide';
 import { Button, buttonStyle } from '@/components/ui/button';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
@@ -107,7 +108,10 @@ function Column({ status, tasks, board, moving, dragged, onPointerDown, onMove }
       className={cn('grid min-w-0 gap-2.5 rounded-xl border border-line bg-panel p-2.5', look)}
     >
       <h3 id={columnId(status)} tabIndex={-1} className="flex gap-2 px-1.5 py-1 font-semibold">
-        {taskStatusName[status]} <span className="font-normal text-soft">{tasks.length}</span>
+        {taskStatusName[status]}{' '}
+        <span className="font-normal text-soft">
+          <ChangingNumber n={tasks.length} />
+        </span>
         {Icon && <Icon aria-hidden="true" className="my-1 ml-auto size-4 shrink-0" />}
       </h3>
       {tasks.length ? (
@@ -162,11 +166,12 @@ function Card({ task, board, busy, dragged, onPointerDown, onMove }: CardProps) 
       layoutDependency={board}
       onPointerDown={movable && !busy ? onPointerDown : undefined}
       className={cn(
-        'grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3',
+        'grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3 transition-[rotate,scale,box-shadow] duration-200 ease-glide',
         // Otherwise a long press on a phone selects the text or opens the link's preview.
         movable && 'cursor-grab select-none [-webkit-touch-callout:none]',
-        dragged && 'cursor-grabbing border-blue shadow-xl shadow-bg [&_a]:cursor-[inherit]',
-        refused && 'cursor-no-drop',
+        dragged &&
+          'scale-102 rotate-[1.5deg] cursor-grabbing border-blue shadow-xl shadow-bg [&_a]:cursor-[inherit]',
+        refused && 'rotate-0 cursor-no-drop',
       )}
     >
       <Link

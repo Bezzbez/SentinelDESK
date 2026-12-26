@@ -188,3 +188,9 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D83. The 3D hall starts in small steps, after its picture** (25 December 2026). React Three Fiber stays. *Why:* it looks the same, and the page no longer stands still while it starts. Plain three.js would save some script, but that replaces a library, so the owner decides.
 
 **D84. One logo: the hexagon with "SentinelDesk"** (25 December 2026, the owner can change it). *Why:* the brand changed at the moment of signing in.
+
+**D85. Paper behind every page** (26 December 2026, asked for by the owner). A dark paper, not a light one, because the whole design is dark. It is one still layer behind the page. *Why a file and not a filter:* the browser draws a small repeated picture once, and the Content Security Policy allows only pictures from our own address.
+
+**D86. Small motion from the owner's screenshots** (26 December 2026). Taken over: menus from their button, the search from its button, the gliding tab, grey rows while loading, stacked messages, the closing gap, rolling numbers, the drawn check, people who open like a fan, and a card that tilts while it is dragged. Left out: magnetic buttons, liquid shapes, scrambled text, carousels and a wipe between themes, because they take attention and say nothing. No new library was needed.
+
+**D87. The command center says everything once** (26 December 2026, changes D67). The projects are one box, a finding whose dates don't fit is not repeated when it already stands at the top, and the newest events come last, below the work.

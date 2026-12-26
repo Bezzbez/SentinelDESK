@@ -9,7 +9,7 @@ import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { Button } from '@/components/ui/button';
 import { download } from '@/lib/api';
@@ -108,7 +108,7 @@ export function Findings() {
         ) : findings.isError ? (
           <LoadProblem failure={findings.error} retry={findings.refetch} />
         ) : (
-          <Loading what="Loading findings" />
+          <LoadingRows what="Loading findings" />
         )}
       </div>
       {adding && active.data && (

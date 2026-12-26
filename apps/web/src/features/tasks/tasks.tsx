@@ -7,7 +7,7 @@ import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
 import { Button } from '@/components/ui/button';
@@ -99,7 +99,7 @@ export function Tasks() {
         ) : tasks.isError ? (
           <LoadProblem failure={tasks.error} retry={tasks.refetch} />
         ) : (
-          <Loading what="Loading tasks" />
+          <LoadingRows what="Loading tasks" />
         )}
       </div>
     </div>

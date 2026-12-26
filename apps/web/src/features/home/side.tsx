@@ -1,6 +1,7 @@
 import { Severity, type Home, type Project } from '@sentineldesk/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ChangingNumber } from '@/components/changing-number';
 import { ProgressBar } from '@/components/progress';
 import { SeverityName, severityStyle } from '@/components/severity';
 import { cn } from '@/lib/cn';
@@ -128,7 +129,7 @@ function ProjectRow({ project }: { project: Project }) {
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 font-medium wrap-anywhere">{name}</span>{' '}
           <span className="shrink-0 text-sm text-soft tabular-nums">
-            {tasks.done} of {tasks.total}
+            <ChangingNumber n={tasks.done} /> of {tasks.total}
             <span className="sr-only"> tasks done</span>
           </span>
         </span>
@@ -186,7 +187,9 @@ function Group({ name, picture, figures }: GroupProps) {
               href={href}
               className="grid min-h-11 content-start rounded-lg px-3 py-1.5 leading-tight transition-colors duration-150 hover:bg-line"
             >
-              <span className="font-head text-xl font-semibold tabular-nums">{n}</span>{' '}
+              <span className="font-head text-xl font-semibold tabular-nums">
+                <ChangingNumber n={n} />
+              </span>{' '}
               <span className="text-sm">{what}</span>
             </Link>
           </li>

@@ -2,8 +2,17 @@ import type { ProjectDetails } from '@sentineldesk/contracts';
 import { ChevronDown } from 'lucide-react';
 import { Avatar } from '@/components/avatar';
 import { NotActive } from '@/components/suspended';
+import { cn } from '@/lib/cn';
 import { withFormer } from '@/lib/lists';
 import { count } from '@/lib/words';
+
+/** The first people open like a fan when someone points at them. */
+const fan = [
+  '',
+  'group-hover:translate-x-1 group-open:translate-x-1',
+  'group-hover:translate-x-2 group-open:translate-x-2',
+  'group-hover:translate-x-3 group-open:translate-x-3',
+];
 
 /** Who can see the project, and why. */
 export function ProjectPeople({ project }: { project: ProjectDetails }) {
@@ -14,8 +23,17 @@ export function ProjectPeople({ project }: { project: ProjectDetails }) {
     return direct.has(id) ? 'Added directly' : 'Through a team, or as an admin';
   };
   return (
-    <details className="group rounded-xl border border-line bg-panel">
+    <details className="group @container rounded-xl border border-line bg-panel">
       <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 font-medium [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="mr-3 hidden -space-x-2 @xs:flex">
+          {people.slice(0, fan.length).map(({ id, name }, index) => (
+            <Avatar
+              key={id}
+              name={name}
+              className={cn('transition-[translate] duration-200 ease-glide', fan[index])}
+            />
+          ))}
+        </span>
         <span className="flex-1">
           {count(people.length, 'person has', 'people have')} access
           {teams.length > 0 && `, with ${count(teams.length, 'team')}`}

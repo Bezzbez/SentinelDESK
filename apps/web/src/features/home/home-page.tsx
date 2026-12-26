@@ -7,7 +7,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { PageTitle } from '@/components/page-title';
 import { buttonStyle } from '@/components/ui/button';
 import { findingsPath, projectsPath, tasksPath } from '@/lib/paths';
@@ -48,7 +48,7 @@ export function HomePage() {
       ) : home.isError ? (
         <LoadProblem failure={home.error} retry={home.refetch} />
       ) : (
-        <Loading what="Loading your home page" />
+        <LoadingRows what="Loading your home page" />
       )}
     </div>
   );

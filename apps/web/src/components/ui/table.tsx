@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, isValidElement, useRef, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useCloseGap } from '@/lib/use-close-gap';
 
 interface SortedColumn {
   name: string;
@@ -25,6 +26,11 @@ export function Table({
   columns: Column[];
   children: ReactNode;
 }) {
+  const body = useRef<HTMLTableSectionElement>(null);
+  useCloseGap(
+    body,
+    Children.toArray(children).map((row) => (isValidElement(row) ? String(row.key) : '')),
+  );
   return (
     <div className="@container/table overflow-x-auto rounded-xl border border-line bg-panel">
       <table role="table" aria-label={label} className="w-full border-collapse rows:block">
@@ -46,7 +52,7 @@ export function Table({
             )}
           </tr>
         </thead>
-        <tbody role="rowgroup" className="rows:block">
+        <tbody ref={body} role="rowgroup" className="rows:block">
           {children}
         </tbody>
       </table>

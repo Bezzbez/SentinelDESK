@@ -38,7 +38,8 @@ export function StatusSteps({ task }: { task: Task }) {
               // By place, so that focus stays on the button when the task has moved.
               key={index}
               look={index === 0 && task.status !== 'done' && !waits ? 'main' : 'quiet'}
-              busy={Boolean(moving) || resting}
+              busy={Boolean(moving)}
+              resting={resting}
               onClick={() => step(() => move({ task, to }))}
             >
               {name}

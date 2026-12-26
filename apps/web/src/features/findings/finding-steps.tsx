@@ -65,7 +65,11 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
       {status === 'closed' ? (
         <Step says={closedWords(finding)}>
           {may.reopen && (
-            <Button look="quiet" busy={resting} onClick={(event) => onReopen(event.currentTarget)}>
+            <Button
+              look="quiet"
+              resting={resting}
+              onClick={(event) => onReopen(event.currentTarget)}
+            >
               Reopen the finding
             </Button>
           )}
@@ -79,7 +83,7 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
           }
         >
           {may.confirm && (
-            <Button busy={resting} onClick={(event) => onConfirm(event.currentTarget)}>
+            <Button resting={resting} onClick={(event) => onConfirm(event.currentTarget)}>
               Review the fix
             </Button>
           )}
@@ -95,7 +99,7 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
           }
         >
           {may.retest && (
-            <Button busy={resting} onClick={(event) => onRetest(event.currentTarget)}>
+            <Button resting={resting} onClick={(event) => onRetest(event.currentTarget)}>
               Record a retest
             </Button>
           )}
@@ -112,7 +116,8 @@ export function FindingSteps({ finding, onRetest, onConfirm, onReopen }: Props) 
         >
           {may.advance && (
             <Button
-              busy={advance.isPending || resting}
+              busy={advance.isPending}
+              resting={resting}
               onClick={() =>
                 step(() => advance.mutate(status === 'open' ? 'in_progress' : 'retest'))
               }

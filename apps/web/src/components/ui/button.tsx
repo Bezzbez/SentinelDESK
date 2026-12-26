@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 export const buttonStyle = cva(
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-5 font-semibold no-underline transition-colors duration-150 aria-disabled:cursor-progress aria-disabled:opacity-60',
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[min(1.25rem,5vw)] font-semibold no-underline transition-[color,background-color,border-color,opacity,scale] duration-150 not-aria-disabled:active:scale-97 aria-disabled:cursor-progress aria-disabled:opacity-60',
   {
     variants: {
       look: {
@@ -21,15 +21,32 @@ export const buttonStyle = cva(
 interface Props extends ComponentProps<'button'>, VariantProps<typeof buttonStyle> {
   /** Shows that work is going on. The button keeps focus, unlike with `disabled`. */
   busy?: boolean;
+  /** Takes no press for a moment, without looking any different: `useOneStep`. */
+  resting?: boolean;
 }
 
-export function Button({ look, busy, className, type = 'button', onClick, ...rest }: Props) {
+export function Button({
+  look,
+  busy,
+  resting,
+  className,
+  type = 'button',
+  onClick,
+  ...rest
+}: Props) {
+  const off = busy || resting;
   return (
     <button
       type={type}
-      aria-disabled={busy || undefined}
-      onClick={busy ? (event) => event.preventDefault() : onClick}
-      className={cn(buttonStyle({ look }), className)}
+      aria-disabled={off || undefined}
+      onClick={off ? (event) => event.preventDefault() : onClick}
+      className={cn(
+        buttonStyle({ look }),
+        busy &&
+          'relative overflow-hidden after:animate-busy after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-current',
+        !busy && resting && 'aria-disabled:cursor-default aria-disabled:opacity-100',
+        className,
+      )}
       {...rest}
     />
   );

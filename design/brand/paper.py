@@ -36,7 +36,7 @@ height = 0.55 * grain + 0.12 * clouds + 1.5 * fibers
 relief = height - np.roll(height, (1, 1), (0, 1))
 shade = 2.0 * relief + 0.35 * clouds + 2.4 * fibers
 
-shade = np.clip((shade - np.median(shade)) * 1.7, -7, 20)
+shade = np.clip((shade - np.median(shade)) * 1.7, -7, 15)
 # Few shades and no loss: a lossy file would wipe out exactly this grain.
 step = (shade.max() - shade.min()) / (SHADES - 1)
 shade = np.round(shade / step) * step

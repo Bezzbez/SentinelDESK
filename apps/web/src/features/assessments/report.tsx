@@ -75,9 +75,9 @@ function LoadedReport({ report, timeZone }: { report: AssessmentReport; timeZone
   const time = (iso: string) => fullMoment(iso, timeZone);
   return (
     <article className="grid grid-cols-1 gap-8">
-      <header className="grid gap-2">
+      <header className="grid grid-cols-1 gap-2 wrap-anywhere">
         <p className="text-soft">Security assessment report, {organization}</p>
-        <PageTitle className="wrap-anywhere">{assessment.name}</PageTitle>
+        <PageTitle>{assessment.name}</PageTitle>
         <p className="text-sm text-soft">
           Made by {report.generatedBy} on {time(report.generatedAt)}, {timeZone} time. It contains
           only what is recorded in SentinelDesk.

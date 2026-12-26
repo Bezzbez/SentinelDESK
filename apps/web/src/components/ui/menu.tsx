@@ -1,7 +1,8 @@
 'use client';
 
 import { DropdownMenu } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
+import { lastInputWasKey } from '@/lib/by-key';
 import { cn } from '@/lib/cn';
 
 /** Not modal: the page behind stays usable, and a dialog can open from an item. */
@@ -13,16 +14,25 @@ export const MenuTrigger = DropdownMenu.Trigger;
 export function MenuContent({ className, ...rest }: ComponentProps<typeof DropdownMenu.Content>) {
   return (
     <DropdownMenu.Portal>
-      <DropdownMenu.Content
-        sideOffset={6}
-        collisionPadding={12}
-        className={cn(
-          'z-10 min-w-52 rounded-xl border border-field bg-navy p-1.5 shadow-xl shadow-bg',
-          className,
-        )}
-        {...rest}
-      />
+      <Opened className={className} {...rest} />
     </DropdownMenu.Portal>
+  );
+}
+
+/** Grows out of its button. */
+function Opened({ className, ...rest }: ComponentProps<typeof DropdownMenu.Content>) {
+  const [atOnce] = useState(lastInputWasKey);
+  return (
+    <DropdownMenu.Content
+      sideOffset={6}
+      collisionPadding={12}
+      className={cn(
+        'z-10 min-w-52 rounded-xl border border-field bg-navy p-1.5 shadow-xl shadow-bg',
+        !atOnce && 'animate-open origin-(--radix-dropdown-menu-content-transform-origin)',
+        className,
+      )}
+      {...rest}
+    />
   );
 }
 

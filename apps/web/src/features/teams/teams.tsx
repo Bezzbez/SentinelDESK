@@ -6,7 +6,7 @@ import { Pencil, Plus, Trash2, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
 import { Cell, Row, Table } from '@/components/ui/table';
@@ -61,7 +61,7 @@ export function Teams() {
       ) : error ? (
         <LoadProblem failure={error} retry={refetch} />
       ) : (
-        <Loading what="Loading teams" />
+        <LoadingRows what="Loading teams" />
       )}
       {creating && <NewTeamDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>

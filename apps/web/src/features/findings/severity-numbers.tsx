@@ -2,6 +2,7 @@
 
 import { Severity } from '@sentineldesk/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { ChangingNumber } from '@/components/changing-number';
 import { SeverityName } from '@/components/severity';
 import { useOrganization } from '@/lib/organization';
 import { numbersQuery } from '@/queries/findings';
@@ -31,7 +32,11 @@ export function SeverityNumbers({ chosen, onChoose }: Props) {
         >
           <SeverityName severity={severity} className="max-sm:text-sm" />{' '}
           <span className="font-head text-xl font-semibold tabular-nums">
-            {data ? data[severity].open : <span aria-hidden="true">&nbsp;</span>}{' '}
+            {data ? (
+              <ChangingNumber n={data[severity].open} />
+            ) : (
+              <span aria-hidden="true">&nbsp;</span>
+            )}{' '}
             <span className="font-sans text-sm font-normal text-soft max-sm:sr-only">
               {data && `open of ${data[severity].total}`}
             </span>

@@ -72,7 +72,7 @@ pnpm test          # needs the services; uses its own databases
 pnpm test:e2e      # real browser, real emails, its own database
 ```
 
-The browser tests use the Edge or Chrome installed on your computer. Set `E2E_CHANNEL` to choose.
+The browser tests use the Edge or Chrome installed on your computer. Set `E2E_CHANNEL` to choose. Another engine: `pnpm exec playwright install firefox` once, then `E2E_BROWSER=firefox pnpm test:e2e`.
 Set `E2E_CALM=1` to run them as someone who turned motion off.
 
 ## Layout

@@ -151,7 +151,9 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
     href={href}
     className={cn(
       'flex min-h-11 items-center wrap-anywhere pointer-fine:min-h-8 transition-colors duration-150 hover:text-blue hover:underline',
-      lead ? 'font-head text-2xl leading-tight font-semibold sm:text-3xl' : 'font-medium',
+      lead
+        ? 'font-head text-[min(1.5rem,9vw)] leading-tight font-semibold sm:text-3xl'
+        : 'font-medium',
     )}
   >
     {shared ? (

@@ -20,7 +20,7 @@ import { useAnnounce } from '@/components/announcer';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { PageTitle } from '@/components/page-title';
 import { Segments } from '@/components/segments';
 import { Button, buttonStyle } from '@/components/ui/button';
@@ -116,7 +116,7 @@ export function Notifications() {
         ) : isError ? (
           <LoadProblem failure={error} retry={refetch} />
         ) : (
-          <Loading what="Loading notifications" />
+          <LoadingRows what="Loading notifications" />
         )}
       </div>
     </div>

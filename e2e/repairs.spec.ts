@@ -132,12 +132,15 @@ test('what the second judgment found stays repaired', async ({ browser }) => {
     await expect(mara.getByText('1 finding', { exact: true })).toBeVisible();
     await expect(mara.getByRole('button', { name: 'Filters, 1 in use' })).toBeVisible();
     for (const width of [390, 375, 320])
-      for (const page of ['/findings/map', '/findings', '']) {
+      for (const page of ['/findings/map', '/findings/assessments', '/findings', '/people', '']) {
         await mara.goto(home + page);
         await expect(mara.getByRole('heading', { level: 1 })).toBeVisible();
         await mara.waitForLoadState('networkidle');
         expect(await cutTextOf(mara, width), `${page} at ${width} px`).toEqual([]);
       }
+    await mara.goto('/account');
+    await expect(mara.getByRole('button', { name: /authenticator app/ })).toBeVisible();
+    expect(await cutTextOf(mara, 320), 'the account at 320 px').toEqual([]);
     await mara.setViewportSize({ width: 1366, height: 768 });
   });
 

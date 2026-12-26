@@ -4,7 +4,7 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { PageMissing } from '@/components/page-missing';
 import { PageTitle } from '@/components/page-title';
 import { Button } from '@/components/ui/button';
@@ -54,7 +54,7 @@ export function Organizations() {
       ) : error ? (
         <LoadProblem failure={error} retry={refetch} />
       ) : (
-        <Loading what="Loading organizations" />
+        <LoadingRows what="Loading organizations" />
       )}
       {creating && <NewOrganizationDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>

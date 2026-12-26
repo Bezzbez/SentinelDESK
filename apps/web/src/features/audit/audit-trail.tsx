@@ -7,7 +7,7 @@ import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
 import { Cell, Row, Table } from '@/components/ui/table';
@@ -133,7 +133,7 @@ export function AuditTrail() {
                 }}
               />
             ) : (
-              <Loading what="Loading the audit trail" />
+              <LoadingRows what="Loading the audit trail" />
             )}
           </>
         )}

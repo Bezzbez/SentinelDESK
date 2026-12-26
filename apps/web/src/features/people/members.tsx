@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { AboveTable, SortSelect } from '@/components/sort-select';
 import { Filter, Select } from '@/components/ui/field';
@@ -164,7 +164,7 @@ export function Members() {
       ) : members.isError ? (
         <LoadProblem failure={members.error} retry={members.refetch} />
       ) : (
-        <Loading what="Loading people" />
+        <LoadingRows what="Loading people" />
       )}
       {open && chosen && (
         <MemberDialog

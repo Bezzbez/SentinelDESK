@@ -41,7 +41,9 @@ function place({ style }: HTMLElement, x: number, y: number) {
 /** Lets the card return to its column. With reduced motion the style sheet makes this instant. */
 function putBack({ style }: HTMLElement) {
   if (!style.translate) return;
-  style.transition = `translate ${backIn}ms ease-out`;
+  style.transition = ['translate', 'rotate', 'scale']
+    .map((one) => `${one} ${backIn}ms ease-out`)
+    .join();
   style.translate = '0px';
   setTimeout(() => {
     if (style.translate === '0px') style.translate = style.transition = style.zIndex = '';

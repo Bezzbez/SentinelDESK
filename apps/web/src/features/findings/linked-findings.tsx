@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useId, type ReactNode } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { count } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
 import { FindingTable } from './finding-table';
@@ -45,7 +45,7 @@ export function LinkedFindings({ filters, title, none }: Props) {
       ) : query.isError ? (
         <LoadProblem failure={query.error} retry={query.refetch} />
       ) : (
-        <Loading what="Loading findings" className="py-6" />
+        <LoadingRows what="Loading findings" />
       )}
     </section>
   );

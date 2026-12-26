@@ -9,7 +9,7 @@ import { ChangedMeanwhile } from '@/components/changed-meanwhile';
 import { Empty } from '@/components/empty';
 import { FormDialog } from '@/components/form-dialog';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
@@ -75,7 +75,7 @@ export function Systems() {
       ) : error ? (
         <LoadProblem failure={error} retry={refetch} />
       ) : (
-        <Loading what="Loading systems" />
+        <LoadingRows what="Loading systems" />
       )}
       {open && (
         <SystemDialog

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
+import { useCloseGap } from '@/lib/use-close-gap';
 import { useApiForm } from '@/lib/use-api-form';
 import { useFindingForm } from '@/queries/findings';
 
@@ -41,6 +42,8 @@ export function Evidence({ finding }: { finding: FindingDetails }) {
   const announce = useAnnounce();
   const { params, onFailure } = useFindingForm(finding);
   const { evidence } = finding;
+  const list = useRef<HTMLUListElement>(null);
+  useCloseGap(list, evidence?.map(({ id }) => id) ?? []);
 
   return (
     <section aria-labelledby="evidence" className="grid gap-3">
@@ -66,7 +69,7 @@ export function Evidence({ finding }: { finding: FindingDetails }) {
           Only people who take part in the assessment, the owner, and managers can see it.
         </p>
       ) : evidence.length ? (
-        <ul className="rounded-xl border border-line bg-panel">
+        <ul ref={list} className="rounded-xl border border-line bg-panel">
           {evidence.map((piece) => (
             <li
               key={piece.id}

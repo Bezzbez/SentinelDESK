@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { Empty } from '@/components/empty';
 import { LoadProblem } from '@/components/load-problem';
-import { Loading } from '@/components/loading';
+import { LoadingRows } from '@/components/loading-rows';
 import { Segments } from '@/components/segments';
 import { Button } from '@/components/ui/button';
 import { Problem } from '@/components/ui/notice';
@@ -20,11 +20,11 @@ import { TaskTable } from '../tasks/task-table';
 
 /** Only the board needs the code that makes cards glide, so the other views do not wait for it. */
 const Board = dynamic(() => import('../tasks/board').then(({ Board }) => Board), {
-  loading: () => <Loading what="Loading tasks" />,
+  loading: () => <LoadingRows what="Loading tasks" />,
 });
 /** Not on the server: its places are style attributes, which the browser refuses from there. */
 const Timeline = dynamic(() => import('../tasks/timeline').then(({ Timeline }) => Timeline), {
-  loading: () => <Loading what="Loading tasks" />,
+  loading: () => <LoadingRows what="Loading tasks" />,
   ssr: false,
 });
 
@@ -96,7 +96,7 @@ export function ProjectTasks({ project }: { project: ProjectDetails }) {
       ) : isError ? (
         <LoadProblem failure={error} retry={refetch} />
       ) : (
-        <Loading what="Loading tasks" />
+        <LoadingRows what="Loading tasks" />
       )}
     </section>
   );

@@ -1,8 +1,9 @@
 'use client';
 
 import { AlertDialog, Dialog } from 'radix-ui';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cn } from '@/lib/cn';
+import { lastInputWasKey } from '@/lib/by-key';
 import { hasUnsaved } from '@/lib/unsaved';
 import { Button } from './button';
 
@@ -32,6 +33,15 @@ const placeStyle = {
 export function Modal({ title, children, onClose, opener, hanging }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const [asking, setAsking] = useState(false);
+  // The search opens with a shortcut, many times a day.
+  const [atOnce] = useState(() => hanging && lastInputWasKey());
+  useLayoutEffect(() => {
+    const from = opener.current?.getBoundingClientRect();
+    const box = content.current;
+    if (!from?.width || !box) return;
+    const { left, top } = box.getBoundingClientRect();
+    box.style.transformOrigin = `${from.x + from.width / 2 - left}px ${from.y + from.height / 2 - top}px`;
+  }, [opener]);
   const unsaved = () => Boolean(content.current && hasUnsaved(content.current));
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -56,7 +66,8 @@ export function Modal({ title, children, onClose, opener, hanging }: Props) {
             back?.focus();
           }}
           className={cn(
-            'lit animate-rise fixed inset-x-4 z-30 mx-auto rounded-xl',
+            'lit fixed inset-x-4 z-30 mx-auto rounded-xl',
+            !atOnce && 'animate-open',
             placeStyle[hanging ? 'hanging' : 'middle'],
           )}
         >
@@ -74,7 +85,7 @@ function AskFirst({ onStay, onLeave }: { onStay: () => void; onLeave: () => void
     <AlertDialog.Root open onOpenChange={(open) => !open && onStay()}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-bg/80" />
-        <AlertDialog.Content className="lit animate-rise fixed inset-x-4 top-1/2 z-50 mx-auto grid max-w-sm -translate-y-1/2 gap-3 rounded-xl p-6">
+        <AlertDialog.Content className="lit animate-open fixed inset-x-4 top-1/2 z-50 mx-auto grid max-w-sm -translate-y-1/2 gap-3 rounded-xl p-6">
           <AlertDialog.Title className="text-xl">Close without saving?</AlertDialog.Title>
           <AlertDialog.Description className="text-soft">
             What you filled in will be lost.
