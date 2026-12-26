@@ -4,8 +4,11 @@ import { Component, useEffect, useRef, useState, type ComponentType, type ReactN
 import { PauseButton } from '@/components/pause-button';
 import { cn } from '@/lib/cn';
 import { idle, painted } from '@/lib/idle';
-import { canShowScene } from './capable';
+import { canShowScene, goodNetwork } from './capable';
 import type { SceneProps } from './scene/scene';
+
+/** Someone who comes back to this page has the scene already, however slow the network is by now. */
+let downloaded = false;
 
 /**
  * Loads the scene once the picture is on the screen and the browser has nothing better to do. In
@@ -16,10 +19,13 @@ async function loadScene(signal: AbortSignal) {
   await idle(2_000);
   signal.throwIfAborted();
   if (!canShowScene()) return null;
+  if (!downloaded) await goodNetwork(signal);
   await import('./scene/world');
   await idle();
   signal.throwIfAborted();
-  return (await import('./scene/scene')).default;
+  const { default: Scene } = await import('./scene/scene');
+  downloaded = true;
+  return Scene;
 }
 
 /**

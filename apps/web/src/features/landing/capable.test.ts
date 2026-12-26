@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { canShowScene } from './capable';
+import { canShowScene, goodNetwork } from './capable';
 
 const device = ({ calm = false, webgl = true, ...about }: Record<string, unknown> = {}) => {
   vi.stubGlobal('matchMedia', () => ({ matches: calm }));
@@ -21,11 +21,46 @@ test('the 3D scene is shown where it can be drawn, also when the browser tells l
 test.each([
   ['motion is turned off', { calm: true }],
   ['there is no graphics card', { webgl: false }],
-  ['data is being saved', { connection: { saveData: true } }],
-  ['the network is slow', { connection: { effectiveType: '3g' } }],
   ['memory is small', { deviceMemory: 2 }],
   ['the processor is small', { hardwareConcurrency: 2 }],
 ])('the picture stays when %s', (_, about) => {
   device(about);
   expect(canShowScene()).toBe(false);
+});
+
+const network = (about: object) => Object.assign(new EventTarget(), about);
+const answer = async (signal = new AbortController().signal) => {
+  let good = false;
+  void goodNetwork(signal).then(() => (good = true));
+  await Promise.resolve();
+  return () => Promise.resolve().then(() => good);
+};
+
+test('a good network, or one the browser says nothing about, is not waited for', async () => {
+  device();
+  expect(await (await answer())()).toBe(true);
+  device({ connection: network({ effectiveType: '4g' }) });
+  expect(await (await answer())()).toBe(true);
+});
+
+test('a network that looks slow for a moment only delays the scene', async () => {
+  const connection = network({ effectiveType: '3g' });
+  device({ connection });
+  const good = await answer();
+  connection.dispatchEvent(new Event('change'));
+  expect(await good()).toBe(false);
+  Object.assign(connection, { effectiveType: '4g' }).dispatchEvent(new Event('change'));
+  expect(await good()).toBe(true);
+});
+
+test('nothing is loaded while data is being saved, or for someone who has left', async () => {
+  const connection = network({ effectiveType: '4g', saveData: true });
+  device({ connection });
+  const leaving = new AbortController();
+  const good = await answer(leaving.signal);
+  connection.dispatchEvent(new Event('change'));
+  expect(await good()).toBe(false);
+  leaving.abort();
+  Object.assign(connection, { saveData: false }).dispatchEvent(new Event('change'));
+  expect(await good()).toBe(false);
 });

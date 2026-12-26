@@ -131,6 +131,27 @@ for (const [when, wait] of [
     expect(problems).toEqual([]);
   });
 
+test('the scene comes back while the browser thinks that the network is slow', async ({ page }) => {
+  // Browsers guess that from whatever they load, and are often wrong for a few seconds.
+  const say = (speed: string) =>
+    page.evaluate((effectiveType) => {
+      const { connection } = navigator as Navigator & { connection: EventTarget };
+      Object.defineProperty(connection, 'effectiveType', { value: effectiveType, writable: true });
+      connection.dispatchEvent(new Event('change'));
+    }, speed);
+  await page.goto('/');
+  await say('4g');
+  const started = await page
+    .waitForSelector('[data-scene=on]', { timeout: 15_000 })
+    .catch(() => null);
+  test.skip(!started, 'This computer cannot draw the scene');
+  await page.getByRole('link', { name: 'Sign in' }).first().click();
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await say('3g');
+  await page.goBack();
+  await expect(scene(page)).toHaveAttribute('data-scene', 'on', { timeout: 15_000 });
+});
+
 test('nothing moves, and no 3D is loaded, for people who turned motion off', async ({
   page,
 }, info) => {
