@@ -4,11 +4,13 @@ import { cn } from '@/lib/cn';
 interface Props {
   paused: boolean;
   onChange: (paused: boolean) => void;
+  /** Named for what it stops, when a page has two of them. */
+  what?: string;
   className?: string;
 }
 
 /** For people who are distracted by moving pictures. With motion turned off there are none. */
-export function PauseButton({ paused, onChange, className }: Props) {
+export function PauseButton({ paused, onChange, what = 'the animation', className }: Props) {
   const Icon = paused ? Play : Pause;
   return (
     <button
@@ -21,7 +23,7 @@ export function PauseButton({ paused, onChange, className }: Props) {
     >
       <Icon aria-hidden="true" className="size-4" />
       <span className="max-sm:sr-only">
-        {paused ? 'Play the animation' : 'Pause the animation'}
+        {paused ? 'Play' : 'Pause'} {what}
       </span>
     </button>
   );

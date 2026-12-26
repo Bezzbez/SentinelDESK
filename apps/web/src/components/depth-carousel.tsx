@@ -127,7 +127,7 @@ export function DepthCarousel({ label, cards }: Props) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <PauseButton paused={paused} onChange={setPaused} />
+          <PauseButton paused={paused} onChange={setPaused} what="the background" />
           <button
             type="button"
             aria-label="Previous"
