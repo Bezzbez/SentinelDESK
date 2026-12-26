@@ -221,4 +221,4 @@ Milestone 1 confirms that they build together before anything is built on them.
 
 **D100. Breakpoints follow the size of the letters** (26 December 2026). They are in `rem`. On a phone with very large letters the bar at the bottom shows icons only, and the names stay for screen readers.
 
-**D101. The first picture is taken from the 3D scene** (26 December 2026). The landing page and the sign-in pages show the crystal of the brand, and the picture before the scene is its first moment. After a change to the scene, `scripts/hall-picture.mjs` takes both pictures again. *Why:* the audit saw one object turn into another one.
+**D101. The first picture is taken from the 3D scene** (26 December 2026). The landing page and the sign-in pages show the crystal of the brand, and the picture before the scene is its first moment. After a change to the scene, `scripts/hall-picture.mjs` takes both pictures again. *Why:* the audit saw one object turn into another one. On a computer whose graphics card is very busy the picture can stay for ten seconds or more: the page waits for the shaders without standing still, and does not force them.
