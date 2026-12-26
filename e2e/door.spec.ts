@@ -14,6 +14,22 @@ test('the sign-in page moves, can be paused, and is still for people who want th
   // The form does not wait for any of it.
   await page.getByLabel('Email').fill('mara@halden.example');
   await expect.poll(moving).toBeGreaterThan(10);
+  // Anything else, and any SVG element, would be drawn by the processor 60 to 144 times a second.
+  const costly = await page.evaluate(() =>
+    document.getAnimations().flatMap((animation) => {
+      const effect = animation.effect as KeyframeEffect;
+      const { target } = effect;
+      const others = effect
+        .getKeyframes()
+        .flatMap(Object.keys)
+        .filter(
+          (name) =>
+            !/^(transform|scale|opacity|offset|computedOffset|easing|composite)$/.test(name),
+        );
+      return target instanceof SVGElement || others.length ? [`${target?.tagName} ${others}`] : [];
+    }),
+  );
+  expect(costly).toEqual([]);
   for (const [width, height] of [
     [1440, 900],
     [1366, 768],
@@ -26,10 +42,23 @@ test('the sign-in page moves, can be paused, and is still for people who want th
     expect(extra, `scrolls sideways at ${width} px`).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath(`sign-in-${width}.png`) });
   }
-  await page.getByRole('button', { name: 'Pause the animation' }).click();
-  await expect.poll(moving).toBe(0);
-  await page.getByRole('button', { name: 'Play the animation' }).click();
-  await expect.poll(moving).toBeGreaterThan(10);
+  // Small devices do without the lights. The picture still moves a little, and can be paused too.
+  const [atLeast, atMost] = [
+    { 320: 1, 1440: 11 },
+    { 320: 4, 1440: 99 },
+  ];
+  for (const width of [320, 1440] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const some = async () => {
+      const count = await moving();
+      return count >= atLeast[width] && count <= atMost[width];
+    };
+    await expect.poll(some).toBe(true);
+    await page.getByRole('button', { name: 'Pause the animation' }).click();
+    await expect.poll(moving).toBe(0);
+    await page.getByRole('button', { name: 'Play the animation' }).click();
+    await expect.poll(some).toBe(true);
+  }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(moving).toBe(0);

@@ -5,22 +5,14 @@ import { PauseButton } from '@/components/pause-button';
 import { cn } from '@/lib/cn';
 import styles from './hall.module.css';
 
-/** The glowing lines of the picture, traced in its own coordinates. */
-const lines = [
-  { d: 'M718 305C800 385 930 505 1172 552', color: '#38bdf8' },
-  { d: 'M963 207C1010 170 1070 145 1117 154Q1130 180 1131 208', color: '#38bdf8' },
-  { d: 'M792 545Q798 585 814 606C900 595 1000 550 1048 490', color: '#a78bfa' },
-  { d: 'M1200 345L1239 367C1215 400 1180 425 1140 440', color: '#a78bfa' },
+/** The glow around a light, its tail, and its bright head: how long, in degrees, and how wide. */
+const layers = [
+  { length: 26, width: 7, opacity: 0.75 },
+  { length: 48, width: 1.6, opacity: 0.3 },
+  { length: 34, width: 1.8, opacity: 0.4 },
+  { length: 20, width: 2, opacity: 0.7 },
+  { length: 9, width: 1.7, opacity: 1 },
 ];
-const stars = [
-  [1117, 154],
-  [688, 384],
-  [1239, 367],
-  [814, 606],
-  [1047, 490],
-  [1033, 259],
-  [879, 282],
-] as const;
 
 /** The living background of the sign-in pages. Only CSS moves it, so signing in never waits. */
 export function Hall() {
@@ -31,19 +23,31 @@ export function Hall() {
         <div className={styles.picture}>
           <div className={styles.image} />
           <div className={styles.core} />
-          <svg viewBox="0 0 1344 756" className={styles.lines}>
-            {lines.map(({ d, color }) => (
-              <g key={d} stroke={color} className={styles.pulse}>
-                <path d={d} pathLength={100} />
-                <path d={d} pathLength={100} />
-              </g>
-            ))}
-            {stars.map(([x, y]) => (
-              <circle key={x} cx={x} cy={y} r={5} className={styles.star} />
-            ))}
-          </svg>
           <div className={styles.sheen}>
             <div className={styles.image} />
+          </div>
+          <div className={styles.lights}>
+            {['blue', 'violet'].map((ring) => (
+              <div key={ring} className={styles.ring}>
+                <div className={styles.light}>
+                  <svg viewBox="-110 -110 220 220">
+                    {layers.map(({ length, width, opacity }) => (
+                      <circle
+                        key={length}
+                        r={100}
+                        pathLength={360}
+                        strokeDasharray={`${length} ${360 - length}`}
+                        strokeWidth={width}
+                        opacity={opacity}
+                      />
+                    ))}
+                  </svg>
+                </div>
+              </div>
+            ))}
+            {[1, 2, 3, 4, 5, 6].map((corner) => (
+              <i key={corner} className={styles.star} />
+            ))}
           </div>
         </div>
       </div>

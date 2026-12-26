@@ -1,6 +1,6 @@
 /*
- * The crystal hall behind the sign-in pages. The picture is 1344 by 756, and every position below
- * is in those numbers. The phone picture is its right part, from 591 on.
+ * The crystal hall behind the sign-in pages: the same pictures as on the landing page, taken from
+ * its 3D scene (scripts/hall-picture.mjs).
  * Without animation each moving part is invisible, which leaves the still picture.
  */
 .hall {
@@ -21,21 +21,28 @@
   mask: linear-gradient(rgb(0 0 0 / 0.35), #000 21rem);
 }
 
+/*
+ * The crystal stands at --x and --y of the picture, and grows from there. On phones the picture is
+ * larger than the window, so that the crystal fills it.
+ */
 .picture {
-  --crop: max(100cqw, 23rem);
+  --x: 50%;
+  --y: 42%;
   position: absolute;
   top: 0;
-  right: calc(50cqw - var(--crop) / 2);
-  width: calc(var(--crop) * 1344 / 753);
-  aspect-ratio: 16 / 9;
-  transform-origin: 71.7% 50%;
+  left: 50%;
+  width: max(160cqw, 36rem);
+  aspect-ratio: 900 / 744;
+  translate: -50%;
+  transform-origin: var(--x) var(--y);
+  container-type: size;
   animation: drift 16s ease-in-out infinite alternate;
 }
 
 .image {
   position: absolute;
   inset: 0;
-  background: url('/brand/crystal-hall-phone.webp') right / auto 100% no-repeat;
+  background: url('/brand/crystal-hall-phone.webp') center / 100% 100% no-repeat;
 }
 
 @media (width > 760px) {
@@ -43,23 +50,24 @@
     mask: linear-gradient(90deg, #000 18rem, rgb(0 0 0 / 0.82) 32rem, transparent 56rem);
   }
   .picture {
+    --x: 71%;
+    --y: 50.8%;
     top: 50%;
-    right: auto;
-    left: 72%;
-    width: max(100cqw, 100cqh * 16 / 9);
-    translate: -72% -50%;
+    left: 71%;
+    width: max(100cqw, 100cqh * 2);
+    aspect-ratio: 2;
+    translate: -71% -50%;
   }
   .image {
-    background: url('/brand/crystal-hall.webp') center / 100% 100% no-repeat;
+    background-image: url('/brand/crystal-hall.webp');
   }
 }
 
-/* The core at 964, 385. */
 .core {
   position: absolute;
-  top: 50.9%;
-  left: 71.7%;
-  width: 30%;
+  top: var(--y);
+  left: var(--x);
+  width: 54cqh;
   aspect-ratio: 1;
   translate: -50% -50%;
   background: radial-gradient(
@@ -92,45 +100,97 @@
   animation: sheen-back 9s 1.2s linear infinite;
 }
 
-.lines {
+/*
+ * Light on the two rings. A ring lies still in space, like the one in the picture, and the light on
+ * it is drawn once and then only turned. The angles are those of landing/scene/crystal.ts, and the
+ * camera of the hall is 121 % of the height of the picture away.
+ * What moves is a <div>: the browser draws a moving SVG with the processor, picture by picture.
+ */
+.lights {
+  display: none;
+}
+.ring {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: var(--y);
+  left: var(--x);
+  width: 49.9cqh;
+  aspect-ratio: 1;
+  margin: -24.95cqh;
+  color: #38bdf8;
+  transform: perspective(120.7cqh) rotateX(68.4deg) rotateY(27.5deg);
+}
+.ring:nth-of-type(2) {
+  width: 53.4cqh;
+  margin: -26.7cqh;
+  color: #a78bfa;
+  transform: perspective(120.7cqh) rotateX(68.4deg) rotateY(-27.5deg);
+}
+.light {
+  opacity: 0;
+  animation: run-blue 7s linear infinite;
+}
+.ring:nth-of-type(2) > .light {
+  animation: run-violet 7s 2.6s linear infinite;
+}
+.light circle {
   fill: none;
+  stroke: currentcolor;
   stroke-linecap: round;
 }
-/* Every path counts as 100 long, so a pulse of 7 passes once in each round. */
-.pulse {
-  stroke-dasharray: 7 193;
-  stroke-dashoffset: 8;
-  opacity: 0;
-  animation: run 7s linear infinite;
+.light circle:first-child {
+  filter: blur(3px);
 }
-.pulse > path:first-child {
-  stroke-width: 9;
-  stroke-opacity: 0.35;
-}
-.pulse > path:last-child {
+.light circle:last-child {
   stroke: #f2faff;
-  stroke-width: 2.5;
 }
+
+/* The corners of the cube: top, and then clockwise. */
 .star {
-  fill: #dcd0ff;
+  position: absolute;
+  top: calc(var(--y) + var(--down) * 1cqh);
+  left: calc(var(--x) + var(--right) * 1cqh);
+  width: 5cqh;
+  aspect-ratio: 1;
+  margin: -2.5cqh;
+  background: radial-gradient(closest-side, #fff, rgb(167 215 255 / 0.5) 22%, transparent);
   opacity: 0;
   animation: twinkle 5s ease-in-out infinite;
 }
-.pulse:nth-of-type(2),
-.star:nth-of-type(2n) {
+.star:nth-of-type(1) {
+  --right: 0;
+  --down: -19.4;
+}
+.star:nth-of-type(2) {
+  --right: 14.7;
+  --down: -8.7;
   animation-delay: 1.6s;
 }
-.pulse:nth-of-type(3),
-.star:nth-of-type(3n) {
+.star:nth-of-type(3) {
+  --right: 16.3;
+  --down: 9.2;
   animation-delay: 3.1s;
 }
-.pulse:nth-of-type(4),
-.star:nth-of-type(5n) {
+.star:nth-of-type(4) {
+  --right: 0;
+  --down: 16.8;
   animation-delay: 4.4s;
+}
+.star:nth-of-type(5) {
+  --right: -16.3;
+  --down: 9.2;
+  animation-delay: 2.3s;
+}
+.star:nth-of-type(6) {
+  --right: -14.7;
+  --down: -8.7;
+  animation-delay: 3.7s;
+}
+
+/* Small devices do without them. In rem, so that very large text counts as a small window. */
+@media (width > 47.5rem) {
+  .lights {
+    display: contents;
+  }
 }
 
 .paused,
@@ -180,18 +240,37 @@
     transform: translateX(-100%);
   }
 }
-@keyframes run {
+@keyframes run-blue {
   from {
-    stroke-dashoffset: 8;
+    transform: rotate(-205deg);
+    opacity: 0;
+  }
+  8% {
     opacity: 1;
   }
-  60% {
-    stroke-dashoffset: -101;
+  45% {
     opacity: 1;
   }
-  60.1%,
+  55%,
   to {
-    stroke-dashoffset: -101;
+    transform: rotate(-345deg);
+    opacity: 0;
+  }
+}
+@keyframes run-violet {
+  from {
+    transform: rotate(-125deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  65%,
+  to {
+    transform: rotate(-325deg);
     opacity: 0;
   }
 }
