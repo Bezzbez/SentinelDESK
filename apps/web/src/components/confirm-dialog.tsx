@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { ApiFailure } from '@/lib/api';
 import { HoldButton } from './hold-button';
 import { Button } from './ui/button';
-import { Modal, ModalActions, ModalFields, type FocusTarget } from './ui/modal';
+import { CancelButton, Modal, ModalActions, ModalFields, type FocusTarget } from './ui/modal';
 import { Problem } from './ui/notice';
 
 interface Props<Result> {
@@ -56,9 +56,7 @@ export function ConfirmDialog<Result>({
       </ModalFields>
       <Problem>{error?.message}</Problem>
       <ModalActions>
-        <Button look="quiet" onClick={onClose}>
-          Cancel
-        </Button>
+        <CancelButton />
         {instead ??
           (held ? (
             <HoldButton busy={isPending} onHeld={mutate}>

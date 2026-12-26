@@ -6,6 +6,7 @@ import {
   Priority,
   Slug,
   Title,
+  type Severity,
   type FindingDetails,
   type Project,
 } from '@sentineldesk/contracts';
@@ -19,7 +20,13 @@ import { Loading } from '@/components/loading';
 import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
-import { Modal, ModalActions, ModalFields, type FocusTarget } from '@/components/ui/modal';
+import {
+  CancelButton,
+  Modal,
+  ModalActions,
+  ModalFields,
+  type FocusTarget,
+} from '@/components/ui/modal';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
@@ -133,9 +140,7 @@ export function PlanDialog(props: Props) {
       </ModalFields>
       <Problem>{form.problem}</Problem>
       <ModalActions>
-        <Button look="quiet" onClick={onClose}>
-          Cancel
-        </Button>
+        <CancelButton />
         <Button type="submit" form={formId} busy={form.busy}>
           {action}
         </Button>
@@ -182,6 +187,14 @@ function ProjectField({
   );
 }
 
+/** Where the choice starts. A low finding is no reason to put other work aside. */
+const priorityFor: Record<Severity, Priority> = {
+  critical: 'urgent',
+  high: 'high',
+  medium: 'normal',
+  low: 'low',
+};
+
 const newTask = z.strictObject({
   title: Title,
   ownerId: findings.plan.body.shape.ownerId,
@@ -209,7 +222,7 @@ function NewTask({
     defaultValues: {
       title: finding.title,
       ownerId: finding.owner.id,
-      priority: 'high' as Priority,
+      priority: priorityFor[finding.severity],
       startsOn: today,
       // Ending on the due date is the latest that keeps it.
       endsOn: finding.dueOn > today ? finding.dueOn : today,

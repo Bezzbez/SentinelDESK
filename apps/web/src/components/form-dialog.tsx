@@ -2,7 +2,7 @@
 
 import type { ReactNode, SubmitEventHandler } from 'react';
 import { Button } from './ui/button';
-import { Modal, ModalActions, ModalFields, type FocusTarget } from './ui/modal';
+import { CancelButton, Modal, ModalActions, ModalFields, type FocusTarget } from './ui/modal';
 import { Problem } from './ui/notice';
 
 interface Props {
@@ -33,9 +33,7 @@ export function FormDialog({
         <ModalFields>{children}</ModalFields>
         <Problem>{problem}</Problem>
         <ModalActions>
-          <Button look="quiet" onClick={onClose}>
-            Cancel
-          </Button>
+          <CancelButton />
           <Button type="submit" busy={pending}>
             {action}
           </Button>

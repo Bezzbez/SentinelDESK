@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { Modal, ModalActions, ModalFields } from './modal';
+import { CancelButton, Modal, ModalActions, ModalFields } from './modal';
 
 afterEach(cleanup);
 
@@ -14,6 +14,7 @@ function Example() {
       {open && (
         <Modal title="New" onClose={() => setOpen(false)} opener={opener}>
           <textarea aria-label="Text" />
+          <CancelButton />
         </Modal>
       )}
     </>
@@ -32,6 +33,23 @@ const clickOutside = async () => {
   fireEvent.click(document.body);
 };
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+test('Cancel closes an empty dialog and asks about typed text, like Escape', async () => {
+  render(<Example />);
+  const cancel = () => {
+    const button = screen.getByRole('button', { name: 'Cancel' });
+    button.focus();
+    fireEvent.click(button);
+  };
+  write('Something long');
+  cancel();
+  fireEvent.click(await screen.findByRole('button', { name: 'Go on writing' }));
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Cancel'));
+  expect((text() as HTMLTextAreaElement).value).toBe('Something long');
+  write('');
+  cancel();
+  await gone();
+});
 
 test('an empty dialog closes at once, with Escape or a click outside', async () => {
   render(<Example />);

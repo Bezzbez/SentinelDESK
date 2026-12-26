@@ -2,6 +2,8 @@
 
 import { AlertDialog, Dialog } from 'radix-ui';
 import {
+  createContext,
+  use,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -33,9 +35,12 @@ const placeStyle = {
     'top-4 flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-3 p-4 sm:top-[10vh] sm:max-h-[80vh] sm:gap-4 sm:p-6',
 };
 
+/** Closes the dialog around it, and asks first when typed text would be lost. */
+const CloseModal = createContext<() => void>(() => {});
+
 /**
  * Shown while it is rendered. Escape, a click outside and the cancel button close it. Once
- * something is typed, a click outside does nothing and Escape asks first.
+ * something is typed, a click outside does nothing, and Escape and the cancel button ask first.
  */
 export function Modal({ title, children, onClose, opener, hanging }: Props) {
   const content = useRef<HTMLDivElement>(null);
@@ -51,6 +56,7 @@ export function Modal({ title, children, onClose, opener, hanging }: Props) {
     box.style.transformOrigin = `${from.x + from.width / 2 - left}px ${from.y + from.height / 2 - top}px`;
   }, [opener]);
   const unsaved = () => Boolean(content.current && hasUnsaved(content.current));
+  const close = () => (unsaved() ? setAsking(document.activeElement) : onClose());
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -82,7 +88,7 @@ export function Modal({ title, children, onClose, opener, hanging }: Props) {
             )}
           >
             <Dialog.Title className="text-xl">{title}</Dialog.Title>
-            {children}
+            <CloseModal value={close}>{children}</CloseModal>
             {asking && <AskFirst from={asking} onStay={() => setAsking(null)} onLeave={onClose} />}
           </Dialog.Content>
         </div>
@@ -170,6 +176,15 @@ export function ModalFields({ children }: { children: ReactNode }) {
         className={cn(edge, 'bottom-0 border-b border-line bg-linear-to-t')}
       />
     </div>
+  );
+}
+
+export function CancelButton() {
+  const close = use(CloseModal);
+  return (
+    <Button look="quiet" onClick={close}>
+      Cancel
+    </Button>
   );
 }
 
