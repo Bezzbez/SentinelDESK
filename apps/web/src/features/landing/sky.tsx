@@ -79,7 +79,7 @@ export function Sky() {
         >
           <div
             className={cn(
-              'absolute inset-x-0 top-0 h-[62svh] bg-[url(/brand/crystal-hall-phone.webp)] bg-cover bg-center transition-opacity duration-700 beside:h-full beside:bg-[url(/brand/crystal-hall.webp)] beside:bg-[72%_50%]',
+              'absolute inset-x-0 top-0 h-[62svh] bg-[url(/brand/crystal-hall-phone.webp)] bg-cover bg-center transition-opacity duration-700 beside:h-full beside:bg-[url(/brand/crystal-hall.webp)] beside:bg-[71%_50%]',
               live && 'opacity-0',
             )}
           />

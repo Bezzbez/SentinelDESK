@@ -65,13 +65,39 @@ export const glass = (face: number, rim: number, base: number, edge: number) =>
       }`,
   });
 
+/** A line of light in the middle of a band, with a brighter spot that runs along it. */
+export const lightLine = (color: number, time: { value: number }) =>
+  new T.ShaderMaterial({
+    ...light,
+    side: T.DoubleSide,
+    uniforms: { color: { value: new T.Color(color) }, time },
+    vertexShader: `
+      varying vec2 u;
+      void main() {
+        u = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform vec3 color;
+      uniform float time;
+      varying vec2 u;
+      void main() {
+        float d = abs(u.y * 2. - 1.);
+        float line = 1. - smoothstep(.14, .26, d);
+        float soft = pow(1. - d, 2.) * .45;
+        float spot = pow(1. - abs(fract(u.x - time * .14) * 2. - 1.), 9.);
+        vec3 hot = mix(color, vec3(1.), line * (.15 + .7 * spot));
+        gl_FragColor = vec4(hot, (line * .85 + soft) * (.75 + spot));
+      }`,
+  });
+
 /** The graphics card keeps these until they are given back. */
 export function dispose(root: T.Object3D) {
   root.traverse((object) => {
     const { geometry, material } = object as Partial<T.Mesh>;
     geometry?.dispose();
     for (const one of [material ?? []].flat()) {
-      if ('map' in one && one.map instanceof T.Texture) one.map.dispose();
+      for (const part of Object.values(one)) if (part instanceof T.Texture) part.dispose();
       one.dispose();
     }
   });

@@ -2,16 +2,7 @@ import * as T from 'three';
 import { idle } from '@/lib/idle';
 import { createCorridor, floor } from './corridor';
 import { createCrystal } from './crystal';
-import { dispose, glow, glowTexture, violet } from './materials';
-
-function lights() {
-  const sky = new T.HemisphereLight(0xbcdcff, 0x10182c, 1.5);
-  const sun = new T.DirectionalLight(0xffffff, 2.4);
-  sun.position.set(-4, 7, 9);
-  const low = new T.PointLight(violet, 60, 30);
-  low.position.set(5, -2, 4);
-  return [sky, sun, low];
-}
+import { dispose, glow, glowTexture } from './materials';
 
 /** Everything in the hall, built in steps. */
 export async function createWorld() {
@@ -23,7 +14,7 @@ export async function createWorld() {
   const crystal = createCrystal(softLight);
   await idle();
   const corridor = createCorridor();
-  const group = new T.Group().add(...lights(), corridor.mesh, crystal.group, pool);
+  const group = new T.Group().add(corridor.mesh, crystal.group, pool);
   return { group, crystal, corridor, dispose: () => dispose(group) };
 }
 export type World = Awaited<ReturnType<typeof createWorld>>;
