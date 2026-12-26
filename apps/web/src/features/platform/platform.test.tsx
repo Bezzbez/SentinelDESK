@@ -133,6 +133,7 @@ test('suspending asks first and says that nothing is deleted', async () => {
   await screen.findByText('Nothing is deleted.');
   expect(requests).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Press again: Suspend' }));
   await screen.findByText('Halden Systems is suspended.');
 });
 

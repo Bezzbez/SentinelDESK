@@ -22,7 +22,7 @@ export function TaskRows({ label, tasks, withOwner }: Props) {
           <div className="min-w-0 flex-[1_1_9rem]">
             <Link
               href={taskPath(org, task.id)}
-              className="flex min-h-11 items-center font-medium pointer-fine:min-h-7 wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
+              className="flex min-h-11 items-center font-medium pointer-fine:min-h-7 wrap-anywhere transition-colors duration-fast hover:text-blue hover:underline"
             >
               {task.title}
             </Link>

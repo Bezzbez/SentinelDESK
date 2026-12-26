@@ -10,7 +10,7 @@ interface Props extends Omit<ComponentProps<'input'>, 'title' | 'about'> {
 /** One of a few answers, with room to say what it means. */
 export function Choice({ title, about, ...rest }: Props) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field bg-bg px-3.5 py-2.5 transition-colors duration-150 hover:border-blue has-checked:border-blue has-checked:bg-navy">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field bg-bg px-3.5 py-2.5 transition-colors duration-fast hover:border-blue has-checked:border-blue has-checked:bg-navy">
       <input type="radio" className="mt-0.5 size-5 shrink-0 accent-blue" {...rest} />
       <span className="min-w-0">
         <span className="font-medium">{title}</span>

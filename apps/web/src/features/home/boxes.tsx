@@ -119,7 +119,7 @@ export function OpenFindings({ home: { findings } }: { home: Home }) {
           <li key={severity} className="grid">
             <Link
               href={`${findingsPath(org)}?severity=${severity}`}
-              className="grid justify-items-center rounded-lg px-1 pt-2 pb-2.5 text-center leading-tight transition-colors duration-150 hover:bg-line/60"
+              className="grid justify-items-center rounded-lg px-1 pt-2 pb-2.5 text-center leading-tight transition-colors duration-fast hover:bg-line/60"
             >
               <span
                 aria-hidden="true"
@@ -178,7 +178,7 @@ function ProjectRow({ project }: { project: Project }) {
     <li {...usePrepare(projectQuery(org, slug))}>
       <Link
         href={projectPath(org, slug)}
-        className="grid gap-1.5 rounded-lg px-3 py-2.5 leading-snug transition-colors duration-150 hover:bg-line/60"
+        className="grid gap-1.5 rounded-lg px-3 py-2.5 leading-snug transition-colors duration-fast hover:bg-line/60"
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 font-medium wrap-anywhere">{name}</span>{' '}
@@ -209,7 +209,7 @@ const Figures = ({ figures }: { figures: Figure[] }) => (
       <li key={href} className="grid">
         <Link
           href={href}
-          className="grid min-h-11 content-start rounded-lg px-3 py-1.5 leading-tight transition-colors duration-150 hover:bg-line/60"
+          className="grid min-h-11 content-start rounded-lg px-3 py-1.5 leading-tight transition-colors duration-fast hover:bg-line/60"
         >
           <span className="font-head text-2xl font-semibold tabular-nums">
             <ChangingNumber n={n} />

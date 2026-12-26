@@ -109,6 +109,7 @@ export function Evidence({ finding }: { finding: FindingDetails }) {
         <ConfirmDialog
           title="Remove this evidence?"
           action="Remove it"
+          held
           send={() => call(findings.removeEvidence, { params: { ...params, id: removing.id } })}
           onDone={() => {
             onFailure();

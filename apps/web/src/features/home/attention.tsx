@@ -126,7 +126,7 @@ export function AboutFinding({ finding, why }: { finding: Finding; why?: ReactNo
 const Card = ({ wide, children }: { wide: string; children: ReactNode }) => (
   <li
     className={cn(
-      'animate-rise after-40 grid min-w-0 grow content-start gap-0.5 rounded-xl border border-line bg-panel p-4 transition-colors duration-150 hover:border-field',
+      'animate-rise after-40 grid min-w-0 grow content-start gap-0.5 rounded-xl border border-line bg-panel p-4 transition-colors duration-fast hover:border-field',
       wide,
     )}
   >
@@ -150,7 +150,7 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
   <Link
     href={href}
     className={cn(
-      'flex min-h-11 items-center wrap-anywhere pointer-fine:min-h-8 transition-colors duration-150 hover:text-blue hover:underline',
+      'flex min-h-11 items-center wrap-anywhere pointer-fine:min-h-8 transition-colors duration-fast hover:text-blue hover:underline',
       lead
         ? 'font-head text-[min(1.5rem,9vw)] leading-tight font-semibold sm:text-3xl'
         : 'font-medium',

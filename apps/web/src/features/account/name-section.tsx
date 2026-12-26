@@ -3,7 +3,7 @@
 import { me } from '@sentineldesk/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAnnounce } from '@/components/announcer';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Field, Input } from '@/components/ui/field';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
@@ -14,7 +14,7 @@ import { Section } from '@/components/section';
 export function NameSection({ name }: { name: string }) {
   const client = useQueryClient();
   const announce = useAnnounce();
-  const { form, errors, problem, pending, submit } = useApiForm({
+  const { form, errors, problem, pending, failed, submit } = useApiForm({
     schema: me.update.body,
     defaultValues: { name },
     send: (body) => call(me.update, { body }),
@@ -32,9 +32,9 @@ export function NameSection({ name }: { name: string }) {
           {(control) => <Input {...control} {...form.register('name')} autoComplete="name" />}
         </Field>
         <Problem>{problem}</Problem>
-        <Button type="submit" busy={pending} className="justify-self-start">
+        <ActionButton type="submit" busy={pending} failed={failed} className="justify-self-start">
           Save the name
-        </Button>
+        </ActionButton>
       </form>
     </Section>
   );

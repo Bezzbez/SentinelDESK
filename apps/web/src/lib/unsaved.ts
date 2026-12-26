@@ -1,7 +1,6 @@
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 /** Without what someone only looks for, and what is saved at once. */
-const controls =
-  'input:not([type="search"], [role="combobox"], [data-saved-at-once]), textarea, select';
+const controls = 'input:not([type="search"], [role="combobox"]), textarea, select';
 
 const valueOf = (control: Control) =>
   control instanceof HTMLInputElement && /^(checkbox|radio)$/.test(control.type)

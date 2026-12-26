@@ -100,7 +100,7 @@ export function Assessments() {
                     <Cell className="py-1.5 columns:w-1/3">
                       <Link
                         href={assessmentPath(org, one.id)}
-                        className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
+                        className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-fast hover:text-blue hover:underline"
                       >
                         {one.name}
                       </Link>

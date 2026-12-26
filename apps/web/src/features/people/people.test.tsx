@@ -167,6 +167,7 @@ test('a refusal is explained in the dialog, which stays open', async () => {
   });
   await openMenu('Suspend');
   fireEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Press again: Suspend' }));
   await screen.findByText('The last admin stays.');
   expect(screen.getByRole('dialog', { name: 'Suspend Jun Park?' })).toBeTruthy();
 });

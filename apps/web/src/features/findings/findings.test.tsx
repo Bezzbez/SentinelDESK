@@ -644,6 +644,7 @@ test('an evidence link opens outside, without telling the other site where it wa
   screen.getByText('<b>kept</b>');
   press('Remove Screenshot');
   press('Remove it');
+  fireEvent.click(screen.getByRole('button', { name: 'Press again: Remove it' }));
   await screen.findByText('Evidence removed.');
   expect(requests.some(({ route }) => route.startsWith('DELETE'))).toBe(true);
 });

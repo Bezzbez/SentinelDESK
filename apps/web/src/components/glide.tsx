@@ -2,6 +2,7 @@
 
 import { LazyMotion, MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
+import { duration, ease } from '@/lib/motion';
 
 const features = () => import('./glide-features').then(({ domLayout }) => domLayout);
 
@@ -13,7 +14,10 @@ const features = () => import('./glide-features').then(({ domLayout }) => domLay
 export function Glide({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={features} strict>
-      <MotionConfig reducedMotion="user" transition={{ duration: 0.22, ease: 'easeOut' }}>
+      <MotionConfig
+        reducedMotion="user"
+        transition={{ duration: duration.normal / 1000, ease: ease.glide }}
+      >
         {children}
       </MotionConfig>
     </LazyMotion>

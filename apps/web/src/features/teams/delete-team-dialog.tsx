@@ -24,6 +24,7 @@ export function DeleteTeamDialog({ team: { id, name, members }, opener, onClose 
     <ConfirmDialog
       title={`Delete ${name}?`}
       action="Delete the team"
+      held
       send={() => call(teams.remove, { params: { org, id } })}
       onDone={() => {
         dropTeam(client, org, id);

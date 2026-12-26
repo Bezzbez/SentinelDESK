@@ -41,6 +41,7 @@ test('asks first, says what it means, then leaves', async () => {
   expect(dialog.textContent).toContain('an admin has to send you a new invitation');
   expect(requests.some(({ route }) => route.startsWith('POST'))).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Press again: Leave' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
   expect(client.getQueryData(['organization', 'halden', 'settings'])).toBeUndefined();
 });
@@ -87,6 +88,7 @@ test('a refusal at the last moment is shown', async () => {
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Leave the organization' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Press again: Leave' }));
   await screen.findByText('Your work needs a new owner.');
   expect(replace).not.toHaveBeenCalled();
 });

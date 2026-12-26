@@ -99,6 +99,7 @@ export function useApiForm<Values extends FieldValues, Checked extends FieldValu
     problem: form.formState.errors.root?.api?.message,
     theirs,
     pending: mutation.isPending,
+    failed: mutation.isError,
     submit: form.handleSubmit((values) => {
       if (!mutation.isPending) mutation.mutate(values);
     }),

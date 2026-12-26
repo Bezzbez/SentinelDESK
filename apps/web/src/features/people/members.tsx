@@ -132,7 +132,7 @@ export function Members() {
       {found ? (
         <div
           className={cn(
-            'animate-rise grid gap-4 transition-opacity duration-150',
+            'animate-rise grid gap-4 transition-opacity duration-fast',
             members.isPlaceholderData && 'opacity-60',
           )}
         >

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState, type KeyboardEvent, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
+import { Toggle } from '@/components/ui/toggle';
 import { Input } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/lib/cn';
@@ -154,7 +155,7 @@ export function SearchDialog({ organization: { slug: org, role }, opener, onClos
         aria-label="Results"
         aria-busy={waiting}
         className={cn(
-          'relative -mx-3 min-h-0 overflow-y-auto overscroll-contain transition-opacity duration-150 empty:hidden',
+          'relative -mx-3 min-h-0 overflow-y-auto overscroll-contain transition-opacity duration-fast empty:hidden',
           waiting && 'opacity-60',
         )}
       >
@@ -220,19 +221,16 @@ function Footer({ onClose }: Pick<Props, 'onClose'>) {
   const [slash, setSlash] = useState(slashOpens);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-3 sm:pt-4">
-      <label className="flex min-h-11 items-center gap-3 text-sm text-soft pointer-coarse:hidden">
-        <input
-          type="checkbox"
-          data-saved-at-once
-          checked={slash}
-          onChange={({ target: { checked } }) => {
-            letSlashOpen(checked);
-            setSlash(checked);
-          }}
-          className="size-5 shrink-0 accent-blue"
-        />
+      <Toggle
+        on={slash}
+        onChange={(on) => {
+          letSlashOpen(on);
+          setSlash(on);
+        }}
+        className="text-sm text-soft pointer-coarse:hidden"
+      >
         The / key opens this too
-      </label>
+      </Toggle>
       <Button look="quiet" onClick={onClose}>
         Close
       </Button>

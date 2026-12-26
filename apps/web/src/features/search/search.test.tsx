@@ -208,7 +208,7 @@ test('Escape closes it at once and gives the focus back, whatever was typed or t
   open();
   fireEvent.focusIn(field());
   type('rep');
-  const box = screen.getByRole('checkbox', { name: 'The / key opens this too' });
+  const box = screen.getByRole('switch', { name: 'The / key opens this too' });
   fireEvent.focusIn(box);
   fireEvent.click(box);
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
@@ -241,7 +241,7 @@ test('Ctrl+K opens it everywhere, and "/" only outside of fields and as long as 
   expect(await keys({ key: '/', ctrlKey: true })).toBe(false);
 
   open();
-  fireEvent.click(screen.getByRole('checkbox', { name: 'The / key opens this too' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'The / key opens this too' }));
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   await waitFor(() => expect(isOpen()).toBe(false));
   expect(await keys({ key: '/' })).toBe(false);

@@ -166,7 +166,7 @@ function Card({ task, board, busy, dragged, onPointerDown, onMove }: CardProps) 
       layoutDependency={board}
       onPointerDown={movable && !busy ? onPointerDown : undefined}
       className={cn(
-        'grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3 transition-[rotate,scale,box-shadow] duration-200 ease-glide',
+        'grid gap-1.5 rounded-lg border border-line bg-navy px-3 pt-1 pb-3 transition-[rotate,scale,box-shadow] duration-normal ease-glide',
         // Otherwise a long press on a phone selects the text or opens the link's preview.
         movable && 'cursor-grab select-none [-webkit-touch-callout:none]',
         dragged &&
@@ -178,7 +178,7 @@ function Card({ task, board, busy, dragged, onPointerDown, onMove }: CardProps) 
         href={taskPath(organization.slug, task.id)}
         // The browser's own dragging of links would take over.
         draggable={movable ? false : undefined}
-        className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
+        className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-fast hover:text-blue hover:underline"
       >
         {task.title}
       </Link>

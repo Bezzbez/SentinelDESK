@@ -76,7 +76,7 @@ function SortedHeading({ name, order, advice, onSort }: SortedColumn) {
         title={advice}
         onClick={onSort}
         className={cn(
-          'inline-flex min-h-11 items-center gap-1 whitespace-nowrap transition-colors duration-150 hover:text-ink rows:hidden',
+          'inline-flex min-h-11 items-center gap-1 whitespace-nowrap transition-colors duration-fast hover:text-ink rows:hidden',
           order && 'text-ink',
         )}
       >
@@ -91,7 +91,7 @@ export function Row({ children }: { children: ReactNode }) {
   return (
     <tr
       role="row"
-      className="not-first:border-t not-first:border-line transition-colors duration-150 hover:bg-navy rows:flex rows:flex-wrap rows:items-baseline rows:gap-x-5 rows:gap-y-1 rows:px-4 rows:py-3"
+      className="not-first:border-t not-first:border-line transition-colors duration-fast hover:bg-navy rows:flex rows:flex-wrap rows:items-baseline rows:gap-x-5 rows:gap-y-1 rows:px-4 rows:py-3"
     >
       {children}
     </tr>

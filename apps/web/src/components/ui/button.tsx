@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 export const buttonStyle = cva(
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[min(1.25rem,5vw)] font-semibold no-underline transition-[color,background-color,border-color,opacity,scale] duration-150 not-aria-disabled:active:scale-97 aria-disabled:cursor-progress aria-disabled:opacity-60',
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-[min(1.25rem,5vw)] font-semibold no-underline transition-[color,background-color,border-color,opacity,scale] duration-fast not-aria-disabled:active:scale-97 aria-disabled:cursor-progress aria-disabled:opacity-60',
   {
     variants: {
       look: {

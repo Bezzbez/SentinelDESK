@@ -14,7 +14,7 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <li
       {...usePrepare(projectQuery(org, project.slug))}
-      className="group relative flex flex-col gap-3 rounded-xl border border-line bg-linear-160 from-navy to-panel to-60% p-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue transition-[border-color,translate] duration-200 ease-glide hover:-translate-y-0.5 hover:border-field"
+      className="group relative flex flex-col gap-3 rounded-xl border border-line bg-linear-160 from-navy to-panel to-60% p-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue transition-[border-color,translate] duration-normal ease-glide hover:-translate-y-0.5 hover:border-field"
     >
       <div className="flex items-start justify-between gap-4">
         <h2 className="text-xl wrap-anywhere">

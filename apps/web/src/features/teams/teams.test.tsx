@@ -72,6 +72,7 @@ test('deleting says who loses access first', async () => {
   await choose('Delete');
   await screen.findByText(/2 people will lose access to the projects they see only through/);
   press('Delete the team');
+  fireEvent.click(screen.getByRole('button', { name: 'Press again: Delete the team' }));
   await screen.findByText('Engineering is deleted.');
   await waitFor(() => expect(screen.queryByText('Jun Park, Priya Nair')).toBeNull());
 });

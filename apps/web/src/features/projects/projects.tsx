@@ -83,7 +83,7 @@ export function Projects() {
             <ul
               aria-label={list.value === 'at-risk' ? 'Projects at risk' : `${list.name} projects`}
               className={cn(
-                'animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 transition-opacity duration-150',
+                'animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 transition-opacity duration-fast',
                 projects.isPlaceholderData && 'opacity-60',
               )}
             >

@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
+import { DecodeText } from '@/components/decode-text';
+import { Magnetic } from '@/components/magnetic';
 import { buttonStyle } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { ChainPanel, DatesPanel, ProofPanel, WorkPanel } from './panels';
@@ -90,7 +92,9 @@ export function Landing() {
         <section className={cn('pb-24 wide:pb-32', side)}>
           <div className="lit mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded-xl px-6 py-10 sm:px-12">
             <div className="grid gap-2">
-              <h2 className="text-[min(2rem,10vw)] leading-[1.15]">Open your workspace</h2>
+              <h2 className="text-[min(2rem,10vw)] leading-[1.15]">
+                <DecodeText>Open your workspace</DecodeText>
+              </h2>
               <p className="max-w-[52ch] text-soft">
                 Not a member yet? Ask an admin of your organization for an invitation.
               </p>
@@ -161,7 +165,9 @@ function Chapter({
 }
 
 const SignIn = ({ look }: { look?: 'quiet' }) => (
-  <Link href="/sign-in" className={buttonStyle({ look })}>
-    Sign in
-  </Link>
+  <Magnetic>
+    <Link href="/sign-in" className={buttonStyle({ look })}>
+      Sign in
+    </Link>
+  </Magnetic>
 );

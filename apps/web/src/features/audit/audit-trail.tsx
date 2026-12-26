@@ -90,7 +90,7 @@ export function AuditTrail() {
               query={shown}
               what="change"
               hidden={role !== 'admin' || !events?.length}
-              get={(asked) => download(audit.export, { params: { org }, query: asked })}
+              get={(asked, on) => download(audit.export, { params: { org }, query: asked }, on)}
             >
               <p role="status" className="text-sm text-soft">
                 {query.isPlaceholderData
@@ -101,7 +101,7 @@ export function AuditTrail() {
             {events && timeZone ? (
               <div
                 className={cn(
-                  'animate-rise grid gap-4 transition-opacity duration-150',
+                  'animate-rise grid gap-4 transition-opacity duration-fast',
                   query.isPlaceholderData && 'opacity-60',
                 )}
               >

@@ -44,6 +44,7 @@ export function OrganizationDialog({ organization, action, opener, onClose }: Pr
         <ConfirmDialog
           title={`Suspend ${name}?`}
           action="Suspend"
+          held
           send={() => call(platform.suspend, { params: { id } })}
           onDone={done(`${name} is suspended.`)}
           {...shared}

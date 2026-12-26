@@ -9,7 +9,7 @@ import { ChangedMeanwhile } from '@/components/changed-meanwhile';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Field, Input } from '@/components/ui/field';
 import { Problem } from '@/components/ui/notice';
 import { call } from '@/lib/api';
@@ -68,7 +68,7 @@ function EditOrganization({ organization }: { organization: Organization }) {
   const { slug: org } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
-  const { form, errors, problem, theirs, pending, submit } = useApiForm({
+  const { form, errors, problem, theirs, pending, failed, submit } = useApiForm({
     schema,
     defaultValues: { name: organization.name, timeZone: organization.timeZone },
     version: organization.version,
@@ -119,9 +119,9 @@ function EditOrganization({ organization }: { organization: Organization }) {
           ['Time zone', theirs.timeZone && zoneName(theirs.timeZone)],
         ]}
       />
-      <Button type="submit" busy={pending} className="justify-self-start">
+      <ActionButton type="submit" busy={pending} failed={failed} className="justify-self-start">
         Save the settings
-      </Button>
+      </ActionButton>
     </form>
   );
 }

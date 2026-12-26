@@ -138,7 +138,7 @@ function Node({
         {href ? (
           <Link
             href={href}
-            className="line-clamp-2 min-h-6 font-medium wrap-anywhere transition-colors duration-150 group-hover:text-blue before:absolute before:inset-0 before:rounded-lg"
+            className="line-clamp-2 min-h-6 font-medium wrap-anywhere transition-colors duration-fast group-hover:text-blue before:absolute before:inset-0 before:rounded-lg"
           >
             {children}
           </Link>

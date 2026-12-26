@@ -200,7 +200,7 @@ function Numbers({ weeks }: { weeks: Week[] }) {
       <summary className="-mx-3 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-3 font-medium text-blue hover:underline [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
-          className="size-4 shrink-0 transition-transform duration-150 group-open:rotate-90"
+          className="size-4 shrink-0 transition-transform duration-fast group-open:rotate-90"
         />
         Every week as a table
       </summary>

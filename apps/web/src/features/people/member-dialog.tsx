@@ -59,6 +59,7 @@ export function MemberDialog({ member, action, opener, onClose }: Props) {
         <ConfirmDialog
           title={`Suspend ${member.name}?`}
           action="Suspend"
+          held
           send={() => call(organizations.suspend, { params })}
           onDone={done(`${member.name} is suspended.`)}
           {...shared}

@@ -28,7 +28,7 @@ export function SeverityNumbers({ chosen, onChoose }: Props) {
           type="button"
           aria-pressed={chosen === severity}
           onClick={() => onChoose(chosen === severity ? 'any' : severity)}
-          className="grid gap-0.5 rounded-xl border border-line bg-panel px-2.5 py-2 text-left sm:px-4 sm:py-3 transition-colors duration-150 hover:border-field aria-pressed:border-blue aria-pressed:bg-navy"
+          className="grid gap-0.5 rounded-xl border border-line bg-panel px-2.5 py-2 text-left sm:px-4 sm:py-3 transition-colors duration-fast hover:border-field aria-pressed:border-blue aria-pressed:bg-navy"
         >
           <SeverityName severity={severity} className="max-sm:text-sm" />{' '}
           <span className="font-head text-xl font-semibold tabular-nums">

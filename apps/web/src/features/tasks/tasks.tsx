@@ -44,7 +44,7 @@ export function Tasks() {
           query={query}
           what="task"
           hidden={!found?.length}
-          get={(shown) => download(tasksApi.export, { params: { org }, query: shown })}
+          get={(shown, on) => download(tasksApi.export, { params: { org }, query: shown }, on)}
         >
           <p role="status" className="text-sm text-soft">
             {tasks.isPlaceholderData
@@ -55,7 +55,7 @@ export function Tasks() {
         {found ? (
           <div
             className={cn(
-              'animate-rise grid gap-4 transition-opacity duration-150',
+              'animate-rise grid gap-4 transition-opacity duration-fast',
               tasks.isPlaceholderData && 'opacity-60',
             )}
           >

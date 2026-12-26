@@ -1,3 +1,5 @@
+import { DrawnCheck } from './drawn-check';
+
 interface Props<Step extends string> {
   steps: readonly Step[];
   names: Record<Step, string>;
@@ -16,19 +18,11 @@ export function Steps<Step extends string>({ steps, names, current }: Props<Step
         <li
           key={step}
           aria-current={index === place ? 'step' : undefined}
-          className="relative border-t-3 border-field pt-2 text-sm text-soft before:absolute before:inset-x-0 before:-top-[3px] before:origin-left before:scale-x-0 before:border-t-3 before:border-blue before:transition-transform before:duration-200 before:ease-out aria-[current]:font-semibold aria-[current]:text-ink data-reached:before:scale-x-100"
+          className="relative border-t-3 border-field pt-2 text-sm text-soft before:absolute before:inset-x-0 before:-top-[3px] before:origin-left before:scale-x-0 before:border-t-3 before:border-blue before:transition-transform before:duration-normal before:ease-out aria-[current]:font-semibold aria-[current]:text-ink data-reached:before:scale-x-100"
           data-reached={index <= place || undefined}
         >
           {names[step]}
-          {index === steps.length - 1 && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="ml-1.5 inline size-4 fill-none stroke-blue stroke-2"
-            >
-              <path d="M3 8.5 6.5 12 13 4.5" pathLength="1" className="tick" />
-            </svg>
-          )}
+          {index === steps.length - 1 && <DrawnCheck className="ml-1.5 inline text-blue" />}
         </li>
       ))}
     </ol>

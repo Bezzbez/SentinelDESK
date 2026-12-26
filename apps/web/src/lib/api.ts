@@ -73,15 +73,35 @@ export interface Download {
 export async function download<E extends Endpoint & { file: string }>(
   endpoint: E,
   input: Input<E>,
+  /** Told how much has arrived, from 0 to 1, when the size is known. */
+  onProgress?: (part: number) => void,
 ): Promise<Download> {
   const answer = await ask(endpoint, input, fileTimeLimit);
   const name = /filename="([\w.-]+)"/.exec(answer.headers.get('Content-Disposition') ?? '')?.[1];
   const rows = Number(answer.headers.get(fileHeaders.rows) ?? NaN);
   if (!name || !Number.isInteger(rows)) throw unexpected(answer.status);
-  const file = await answer.blob().catch(() => {
+  const file = await arrive(answer, onProgress).catch(() => {
     throw unreachable();
   });
   return { file, name, rows, cut: answer.headers.has(fileHeaders.cut) };
+}
+
+async function arrive(answer: Response, onProgress?: (part: number) => void): Promise<Blob> {
+  const size = Number(answer.headers.get('Content-Length'));
+  // The size of a packed file says nothing about what comes out of it.
+  if (!onProgress || !answer.body || !size || answer.headers.has('Content-Encoding'))
+    return answer.blob();
+  let arrived = 0;
+  const counted = answer.body.pipeThrough(
+    new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+      transform(piece, on) {
+        arrived += piece.length;
+        onProgress(Math.min(1, arrived / size));
+        on.enqueue(piece);
+      },
+    }),
+  );
+  return new Response(counted, { headers: answer.headers }).blob();
 }
 
 type Values = { params?: unknown; query?: unknown; body?: unknown };

@@ -20,7 +20,7 @@ export function SearchButton({ onSearch, spelledOut }: Props) {
       aria-keyshortcuts="Control+K Meta+K"
       onClick={(event) => onSearch(event.currentTarget)}
       className={cn(
-        'flex min-h-11 shrink-0 items-center rounded-lg font-medium text-soft transition-colors duration-150 hover:text-ink',
+        'flex min-h-11 shrink-0 items-center rounded-lg font-medium text-soft transition-colors duration-fast hover:text-ink',
         spelledOut
           ? 'gap-3 border border-field bg-bg px-3 hover:border-blue'
           : 'size-11 justify-center',

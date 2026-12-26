@@ -73,7 +73,7 @@ function Toast({ message: { id, text }, index, onOver }: ToastProps) {
   return (
     <p
       className={cn(
-        'col-start-1 row-start-1 rounded-lg bg-ink px-5 py-3 font-semibold text-bg transition-[translate,scale,opacity] duration-200 ease-glide starting:translate-y-3 starting:opacity-0',
+        'col-start-1 row-start-1 rounded-lg bg-ink px-5 py-3 font-semibold text-bg transition-[translate,scale,opacity] duration-normal ease-glide starting:translate-y-3 starting:opacity-0',
         place[index],
         leaving && 'opacity-0',
       )}

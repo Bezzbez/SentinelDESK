@@ -34,7 +34,7 @@ export function TaskTable({ tasks, withProject, sorting }: Props) {
           <Cell className="py-1.5 columns:min-w-40">
             <Link
               href={taskPath(org, task.id)}
-              className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
+              className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-fast hover:text-blue hover:underline"
             >
               {task.title}
             </Link>

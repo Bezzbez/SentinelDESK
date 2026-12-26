@@ -60,7 +60,7 @@ export function Findings() {
           query={query}
           what="finding"
           hidden={!found?.length}
-          get={(shown) => download(findingsApi.export, { params: { org }, query: shown })}
+          get={(shown, on) => download(findingsApi.export, { params: { org }, query: shown }, on)}
         >
           <p role="status" className="text-sm text-soft">
             {findings.isPlaceholderData
@@ -71,7 +71,7 @@ export function Findings() {
         {found ? (
           <div
             className={cn(
-              'animate-rise grid gap-4 transition-opacity duration-150',
+              'animate-rise grid gap-4 transition-opacity duration-fast',
               findings.isPlaceholderData && 'opacity-60',
             )}
           >

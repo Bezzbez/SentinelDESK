@@ -162,7 +162,7 @@ const Line = memo(function Line({ line, way, on, faded }: LineProps) {
   return (
     <g
       className={cn(
-        'transition-opacity duration-200',
+        'transition-opacity duration-normal',
         colorOf(line),
         faded ? 'opacity-15' : on ? 'opacity-100' : 'opacity-60',
       )}
@@ -206,7 +206,7 @@ const Box = memo(function Box({ node, chosen, faded, onChoose, onNear }: BoxProp
         height,
       }}
       className={cn(
-        'group animate-rise absolute flex items-center gap-2 rounded-xl border border-transparent pr-2 pl-1 text-left text-sm leading-tight transition-[opacity,background-color,border-color] duration-200 [content-visibility:auto] hover:border-field hover:bg-navy aria-pressed:border-blue aria-pressed:bg-navy @5xl:gap-3',
+        'group animate-rise absolute flex items-center gap-2 rounded-xl border border-transparent pr-2 pl-1 text-left text-sm leading-tight transition-[opacity,background-color,border-color] duration-normal [content-visibility:auto] hover:border-field hover:bg-navy aria-pressed:border-blue aria-pressed:bg-navy @5xl:gap-3',
         arrives[column],
         faded && 'opacity-35',
       )}

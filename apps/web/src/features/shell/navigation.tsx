@@ -81,7 +81,7 @@ const isHere = (path: string, { href, exact }: Place) =>
   path === href || (!exact && path.startsWith(`${href}/`));
 
 const placeStyle =
-  'group flex min-h-11 items-center rounded-lg font-medium text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink';
+  'group flex min-h-11 items-center rounded-lg font-medium text-soft transition-colors duration-fast hover:text-ink aria-[current]:bg-line aria-[current]:text-ink';
 
 interface PlaceLinkProps {
   place: Place;
@@ -99,7 +99,7 @@ function PlaceLink({ place, short, className }: PlaceLinkProps) {
       <place.Icon
         aria-hidden="true"
         strokeWidth={1.75}
-        className="size-5 shrink-0 transition-colors duration-150 group-aria-[current]:text-blue"
+        className="size-5 shrink-0 transition-colors duration-fast group-aria-[current]:text-blue"
       />
       {(short && place.short) || place.name}
     </Link>
@@ -164,7 +164,7 @@ export function Sidebar({ me, current, unread, onSearch }: BarProps) {
         {current && <BellLink org={current.slug} unread={unread} spelledOut />}
         <Link
           href="/account"
-          className="flex min-h-13 items-center gap-2.5 rounded-lg px-2 transition-colors duration-150 hover:bg-line aria-[current]:bg-line"
+          className="flex min-h-13 items-center gap-2.5 rounded-lg px-2 transition-colors duration-fast hover:bg-line aria-[current]:bg-line"
           aria-current={path === '/account' ? 'page' : undefined}
         >
           <Avatar name={me.user.name} />
@@ -198,7 +198,7 @@ export function TopBar({ me, current, unread, onSearch }: BarProps) {
           href="/account"
           aria-label="Account"
           aria-current={usePathname() === '/account' ? 'page' : undefined}
-          className="grid size-11 shrink-0 place-items-center rounded-lg text-soft transition-colors duration-150 hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+          className="grid size-11 shrink-0 place-items-center rounded-lg text-soft transition-colors duration-fast hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
         >
           <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
         </Link>

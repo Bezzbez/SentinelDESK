@@ -15,7 +15,7 @@ export function PauseButton({ paused, onChange, className }: Props) {
       type="button"
       onClick={() => onChange(!paused)}
       className={cn(
-        'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-soft transition-colors duration-150 hover:text-ink motion-reduce:hidden',
+        'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-soft transition-colors duration-fast hover:text-ink motion-reduce:hidden',
         className,
       )}
     >

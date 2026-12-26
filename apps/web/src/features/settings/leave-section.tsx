@@ -76,6 +76,7 @@ function Leave({ org, name, left }: { org: string; name: string; left: Leaving }
         <ConfirmDialog
           title={`Leave ${name}?`}
           action="Leave"
+          held
           send={() => call(organizations.leave, { params: { org } })}
           onDone={() => {
             // Nothing of this organization may stay in memory.
