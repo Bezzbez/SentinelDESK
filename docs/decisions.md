@@ -194,3 +194,5 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D86. Small motion from the owner's screenshots** (26 December 2026). Taken over: menus from their button, the search from its button, the gliding tab, grey rows while loading, stacked messages, the closing gap, rolling numbers, the drawn check, people who open like a fan, and a card that tilts while it is dragged. Left out: magnetic buttons, liquid shapes, scrambled text, carousels and a wipe between themes, because they take attention and say nothing. No new library was needed.
 
 **D87. The command center says everything once** (26 December 2026, changes D67). The projects are one box, a finding whose dates don't fit is not repeated when it already stands at the top, and the newest events come last, below the work.
+
+**D88. Two clocks only where it matters** (26 December 2026, the owner can change it). The audit trail tells the time of the organization, because its days are counted there and everyone must read the same record. When the reader's clock shows another time, that one stands below. All other pages use the reader's own time.

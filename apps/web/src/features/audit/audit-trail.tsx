@@ -8,6 +8,7 @@ import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
 import { LoadProblem } from '@/components/load-problem';
 import { LoadingRows } from '@/components/loading-rows';
+import { OnYourClock } from '@/components/moment';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
 import { Cell, Row, Table } from '@/components/ui/table';
@@ -161,7 +162,10 @@ function Events({ events, timeZone }: { events: AuditEvent[]; timeZone: string }
             <AuditRecord record={event.record} />
           </Cell>
           <Cell label="When" className="align-top columns:whitespace-nowrap">
-            <time dateTime={event.at}>{fullMoment(event.at, timeZone)}</time>
+            <div>
+              <time dateTime={event.at}>{fullMoment(event.at, timeZone)}</time>
+              <OnYourClock at={event.at} zone={timeZone} />
+            </div>
           </Cell>
         </Row>
       ))}
