@@ -64,7 +64,7 @@ The project owner saw it and asked for the improvements. On 26 December 2026:
 | F-06 | Fixed: links that stand alone are at least 44 px tall for a finger. With a mouse they may be lower, and links inside a sentence keep the height of their line |
 | F-08 | Partly: the command center says everything once and has the work first. It is still longer than one screen |
 | F-10 | Open: which time zone to show is a decision of the owner |
-| F-13 | Open: the first answer of the command center takes longer than that of other pages |
+| F-13 | Partly: the API answers the command center with about half as many questions to the database. On a busy computer, median of 40: 235 ms instead of 396 for an admin, 147 instead of 375 in a very small organization. The work in the browser at the start is as before |
 | F-14 | Open |
 | F-15 | Fixed for Mac keys, and Firefox runs three of the journeys. Safari was never tried |
 | F-17 | Kept: `e2e/speed.spec.ts` asks with two people at once and compares |
