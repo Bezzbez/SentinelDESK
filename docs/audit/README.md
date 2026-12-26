@@ -73,3 +73,27 @@ The project owner saw it and asked for the improvements. On 26 December 2026:
 | F-22 | Kept: the refusal is real, and the API stays honest about it |
 
 Found on the way: the API hung up on idle connections after about 6 seconds, and one sign-in of the browser tests failed at such a moment. The API now leaves that to the web app. This is the likely cause, but it could not be repeated on purpose.
+
+## Third audit
+A new AI agent judged commit `ff63dd8` on 26 December 2026 with the same prompt, in its own copy of the app. It was not told the earlier scores. Score: 8.4 of 10 (8.38; before 7.63 and 8.17), "Professional SaaS Quality". Its reports are in `third/`: 24 issues, none critical, none high, 7 medium, 17 low.
+
+| Category | First | Second | Third |
+|---|---|---|---|
+| Visual Identity | 8.5 | 8.5 | 8.5 |
+| UI/UX Quality | 7.5 | 7.5 | 8 |
+| Design Consistency | 8 | 8.5 | 8.5 |
+| Functional Completeness | 7.5 | 7.5 | 8 |
+| Responsive Design | 7 | 8.5 | 8.5 |
+| React Architecture | 7.5 | 8 | 8.5 |
+| Code Quality | 8.5 | 8.5 | 8.5 |
+| Performance | 6 | 8 | 8.5 |
+| Accessibility | 8.5 | 8 | 8.5 |
+| Frontend Security | 9 | 9 | 9 |
+| Animation Quality | 7 | 8.5 | 8 |
+| Production Readiness | 6.5 | 7.5 | 8 |
+
+A difference of half a point or less can come from the judge as much as from the app.
+
+All seven medium issues (B1, B2, B3, B5, D5, P1, X2) were repeated with a separate script and are real. The low ones were not repeated. Nothing is fixed yet: the project owner reads the audit first.
+
+Found beside it, not by the judge: after leaving the landing page and coming back, the 3D scene sometimes does not start again and the picture stays. It failed in one complete browser run and in one of three repeats, but in none of 44 tries with a separate script. The cause is not known.
