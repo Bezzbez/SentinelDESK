@@ -653,6 +653,8 @@ model Finding {
   closingClosureId String?              @map("closing_closure_id") @db.Uuid
   /// The passed retest that waits for a second person (R11).
   confirmingRetestId String?            @map("confirming_retest_id") @db.Uuid
+  /// It was critical since it was last opened (R11). Only the database sets this.
+  needsSecondPerson Boolean             @default(false) @map("needs_second_person")
   version          Int                  @default(1)
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)

@@ -281,10 +281,11 @@ describe('the audit trail as a file', () => {
 });
 
 describe('what is written down', () => {
-  it('is who took how many findings or events, and nothing for tasks', async () => {
+  it('is who took how many rows of which list, and with which filters', async () => {
     await lab.createFinding();
     await file(lab.member, 'findings');
-    await file(lab.member, 'tasks');
+    await file(lab.member, 'findings', { open: 'true', severity: 'medium', sort: 'dueOn' });
+    await file(lab.member, 'tasks', { owner: lab.member.membershipId, status: 'in_progress' });
     await file(lab.admin, 'audit');
     const about = { recordType: 'organization', recordId: lab.org.id };
     expect(await exportsOf()).toEqual([
@@ -295,10 +296,28 @@ describe('what is written down', () => {
         ...about,
       },
       {
+        action: 'organization.findings_exported',
+        actorId: lab.member.membershipId,
+        changes: {
+          rows: { from: null, to: '1' },
+          filters: { from: null, to: 'severity medium, open' },
+        },
+        ...about,
+      },
+      {
+        action: 'organization.tasks_exported',
+        actorId: lab.member.membershipId,
+        changes: {
+          rows: { from: null, to: '0' },
+          filters: { from: null, to: 'owner (one chosen), status in progress' },
+        },
+        ...about,
+      },
+      {
         action: 'organization.audit_exported',
         actorId: lab.admin.membershipId,
-        // The first of the two.
-        changes: { rows: { from: null, to: '1' } },
+        // The ones above.
+        changes: { rows: { from: null, to: '3' } },
         ...about,
       },
     ]);

@@ -74,3 +74,20 @@ export const fileName = (what: string, slug: string, day: string, file: Omit<Csv
 /** "in_progress" is "In progress". */
 export const inWords = (code: string) =>
   code.charAt(0).toUpperCase() + code.slice(1).replaceAll('_', ' ');
+
+const isId = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+
+/**
+ * For the audit trail: which filters a file was made with, such as "severity high, open". An id
+ * tells a reader nothing, so there it says only that one was chosen.
+ */
+export function filterWords(query: Record<string, string | boolean | undefined>) {
+  const words = Object.entries(query).flatMap(([name, value]) => {
+    if (value === undefined || value === '' || name === 'sort') return [];
+    const what = name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+    if (value === true) return [what];
+    if (value === false) return [`not ${what}`];
+    return [`${what} ${isId(value) ? '(one chosen)' : value.replaceAll('_', ' ')}`];
+  });
+  return words.length ? { filters: { from: null, to: words.join(', ') } } : {};
+}

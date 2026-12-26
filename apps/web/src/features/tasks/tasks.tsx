@@ -2,7 +2,9 @@
 
 import { tasks as tasksApi } from '@sentineldesk/contracts';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { useRef, useState } from 'react';
 import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
@@ -17,12 +19,13 @@ import { count } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
 import { readFilters, sortWords, startFilters, toAddress, toQuery, type Filters } from './filters';
 import { tasksQuery } from '@/queries/tasks';
+import { NewTaskAnywhereDialog } from './new-task-anywhere-dialog';
 import { TaskFilters } from './task-filters';
 import { TaskTable } from './task-table';
 
 /** Tasks across all projects. The filters live in the address, so a view can be kept or shared. */
 export function Tasks() {
-  const { slug: org } = useOrganization();
+  const { slug: org, role } = useOrganization();
   const filters = readFilters(useSearchParams());
   const query = toQuery(filters);
   const tasks = useInfiniteQuery({
@@ -30,6 +33,8 @@ export function Tasks() {
     placeholderData: keepPreviousData,
   });
   const found = tasks.data;
+  const [adding, setAdding] = useState(false);
+  const newButton = useRef<HTMLButtonElement>(null);
 
   const show = (next: Filters) =>
     window.history.replaceState(null, '', window.location.pathname + toAddress(next));
@@ -37,7 +42,15 @@ export function Tasks() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <PageTitle>Tasks</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <PageTitle>Tasks</PageTitle>
+        {role !== 'member' && (
+          <Button ref={newButton} onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" className="size-5" />
+            New task
+          </Button>
+        )}
+      </div>
       <div className="grid grid-cols-1 gap-4">
         <TaskFilters filters={filters} onChange={change} />
         <Download
@@ -104,6 +117,13 @@ export function Tasks() {
           )}
         </Handoff>
       </div>
+      {adding && (
+        <NewTaskAnywhereDialog
+          opener={newButton}
+          onClose={() => setAdding(false)}
+          onFailure={() => void tasks.refetch()}
+        />
+      )}
     </div>
   );
 }

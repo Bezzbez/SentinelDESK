@@ -60,7 +60,7 @@ erDiagram
 | `assessment_participant` | assessment and membership |
 | `system` | name, kind, environment |
 | `assessment_system` | assessment and system: what is in scope |
-| `finding` | number, assessment_id, system_id, task_id (optional), task_ends_on, title, description, fix, severity, status, owner_id, due_on, asvs_ref, cycle, closing_retest_id, closing_closure_id, confirming_retest_id (the passed retest that waits for a second person) |
+| `finding` | number, assessment_id, system_id, task_id (optional), task_ends_on, title, description, fix, severity, status, owner_id, due_on, asvs_ref, cycle, closing_retest_id, closing_closure_id, confirming_retest_id (the passed retest that waits for a second person), needs_second_person (it was critical since it was last opened; only the database sets it) |
 | `finding_involvement` | finding_id, membership_id, cycle, role (owner, task owner, sent to retest) |
 | `retest` | finding_id, cycle, tester_id, result, notes, evidence_url, severity_at_test, at |
 | `retest_confirmation` (Milestone 6) | retest_id, confirmer_id, confirmed (false: sent back), notes, at |

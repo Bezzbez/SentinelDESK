@@ -14,6 +14,8 @@ import { NoMatch } from '@/components/no-match';
 import { Button } from '@/components/ui/button';
 import { download } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { useKeepList } from '@/lib/list-address';
+import { findingsPath } from '@/lib/paths';
 import { count } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
 import { readFilters, sortWords, startFilters, toAddress, toQuery, type Filters } from './filters';
@@ -41,6 +43,7 @@ export function Findings() {
 
   const show = (next: Filters) =>
     window.history.replaceState(null, '', window.location.pathname + toAddress(next));
+  useKeepList(findingsPath(org), toAddress(filters));
   const change = (changed: Partial<Filters>) => show({ ...filters, ...changed });
 
   return (

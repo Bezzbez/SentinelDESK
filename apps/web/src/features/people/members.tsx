@@ -20,7 +20,7 @@ import { count } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
 import { MemberDialog, type MemberAction } from './member-dialog';
 import { MembersTable } from './members-table';
-import { membersQuery } from './queries';
+import { membersQuery } from '@/queries/people';
 
 const Status = AccountStatus.or(z.literal('all')).catch('all');
 const Sort = MemberSort.catch('name');

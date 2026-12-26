@@ -1,6 +1,6 @@
 import type { BodyOf, ResponseOf, System, systems } from '@sentineldesk/contracts';
 import type { System as SystemRow } from '@sentineldesk/database';
-import { conflict, invalid, notAllowed, notFound, stale } from '../../core/errors';
+import { AppError, conflict, invalid, notAllowed, notFound, stale } from '../../core/errors';
 import { can } from '../../core/permissions';
 import { type Context, currentCaller, holdAccess } from '../projects/access';
 import type { Changes } from '../teams/people';
@@ -29,6 +29,29 @@ export async function listSystems(c: Context): Promise<ResponseOf<typeof systems
   return { systems: rows.map(present) };
 }
 
+/**
+ * People choose a system by its name, so two must not look the same. The same name in another
+ * environment is fine: "Reports API" is often in production and in test.
+ */
+async function refuseSameName(
+  c: Context,
+  wanted: Pick<SystemRow, 'name' | 'environment'>,
+  except?: string,
+) {
+  const plain = (text: string) => text.normalize('NFKC').toLocaleLowerCase('en');
+  // Two people who add the same system at the same moment wait for each other.
+  await c.tenant.$queryRaw`
+    select id from organization where id = ${c.organization.id}::uuid for no key update`;
+  const rows = await c.tenant.system.findMany({
+    where: { organizationId: c.organization.id, environment: wanted.environment },
+    select: { id: true, name: true },
+  });
+  if (rows.some(({ id, name }) => id !== except && plain(name) === plain(wanted.name))) {
+    const message = 'There is already a system with this name in this environment.';
+    throw new AppError(409, 'NAME_TAKEN', message, { name: message });
+  }
+}
+
 export async function createSystem(
   c: Context,
   body: BodyOf<typeof systems.create>,
@@ -37,6 +60,7 @@ export async function createSystem(
   const organizationId = c.organization.id;
   if ((await c.tenant.system.count({ where: { organizationId } })) >= mostSystems)
     throw conflict('TOO_MANY_SYSTEMS', `An organization can have ${mostSystems} systems.`);
+  await refuseSameName(c, body);
   const system = await c.tenant.system.create({ data: { ...body, organizationId } });
   await c.audit({
     action: 'system.created',
@@ -70,6 +94,7 @@ export async function updateSystem(
     if (to !== undefined && to !== before[field]) changes[field] = { from: before[field], to };
   }
   if (!Object.keys(changes).length) return present(before);
+  if (changes.name || changes.environment) await refuseSameName(c, { ...before, ...wanted }, id);
   const after = await c.tenant.system.update({
     where: { organizationId_id: { organizationId, id } },
     data: { ...wanted, version: { increment: 1 } },

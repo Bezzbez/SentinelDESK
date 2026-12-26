@@ -10,7 +10,7 @@ import { call } from '@/lib/api';
 import { withArticle } from '@/lib/format';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '@/lib/organization';
-import { putMember } from './queries';
+import { putMember } from '@/queries/people';
 import { RoleChoice } from './role-choice';
 
 const schema = z.strictObject({ role: Role });

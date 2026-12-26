@@ -119,14 +119,6 @@ function LoadedHome({ home }: { home: Home }) {
       <div className="animate-rise after-80 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-4">
         <Column>
           <YourTasks home={home} withList={!empty} />
-          {!empty && (
-            <Conflicts
-              findings={others}
-              left={conflicts.total - conflicts.findings.length + others.length}
-              total={conflicts.total}
-              gap={gap}
-            />
-          )}
         </Column>
         {(home.projects || home.progress.length > 0) && (
           <Column>
@@ -139,6 +131,15 @@ function LoadedHome({ home }: { home: Home }) {
           <People home={home} />
         </Column>
       </div>
+      {/* Over the whole width, or the boxes beside it would be stretched and mostly empty. */}
+      {!empty && (
+        <Conflicts
+          findings={others}
+          left={conflicts.total - conflicts.findings.length + others.length}
+          total={conflicts.total}
+          gap={gap}
+        />
+      )}
       {home.recent.length > 0 && <Recent events={home.recent} />}
     </>
   );
@@ -230,7 +231,10 @@ function Conflicts({ findings, left, total, gap }: ConflictsProps) {
         {left === 1 ? 'This finding is' : 'These findings are'} due before the task that fixes{' '}
         {left === 1 ? 'it' : 'them'} ends.
       </p>
-      <ul aria-label="Dates that don't fit" className="empty:hidden">
+      <ul
+        aria-label="Dates that don't fit"
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-4 empty:hidden"
+      >
         {findings.map((finding) => (
           <li key={finding.number} className="grid gap-0.5 px-3 py-2.5">
             <AboutFinding finding={finding} />

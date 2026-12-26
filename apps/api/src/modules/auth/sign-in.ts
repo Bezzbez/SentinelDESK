@@ -5,7 +5,7 @@ import type { LimitName, Limits } from '../../core/limits';
 import type { Base, CurrentSession } from '../../core/route';
 import { endSessions, startSession } from '../../core/sessions';
 import { useUp } from './one-time';
-import { verifyPassword } from './passwords';
+import { hashPassword, isOldHash, verifyPassword } from './passwords';
 import { manyWrongPasswordsMail } from './person';
 
 const wrongSignIn = () =>
@@ -44,7 +44,8 @@ export async function signIn(ctx: Base<typeof auth.signIn> & { session: CurrentS
   }
 
   const correct = await verifyPassword(user?.passwordHash ?? null, body.password);
-  const opened = correct && user?.status === 'active' ? await openSession(ctx, user) : null;
+  const opened =
+    correct && user?.status === 'active' ? await openSession(ctx, user, body.password) : null;
   if (!opened) {
     await security('sign_in_failed', user?.id);
     await countEverywhere(ctx, user);
@@ -72,8 +73,11 @@ async function countEverywhere(
     warn(() => mail(manyWrongPasswordsMail(user.email, config.WEB_ORIGIN)));
 }
 
-/** Null if the account was suspended or its password changed while we were checking it. */
-function openSession(
+/**
+ * Null if the account was suspended or its password changed while we were checking it. A hash from
+ * before the cost was raised is replaced here, because only now the password is known.
+ */
+async function openSession(
   {
     db,
     session,
@@ -81,11 +85,15 @@ function openSession(
     emailProof,
   }: Pick<Base<unknown>, 'db' | 'userAgent' | 'emailProof'> & { session: CurrentSession | null },
   user: { id: string; passwordHash: string | null },
+  password: string,
 ) {
+  // Before the transaction, because it takes long on purpose.
+  const renewed =
+    user.passwordHash && isOldHash(user.passwordHash) ? await hashPassword(password) : null;
   return db.accountsTransaction(async (tx) => {
     const { count } = await tx.user.updateMany({
       where: { id: user.id, status: 'active', passwordHash: user.passwordHash },
-      data: { updatedAt: new Date() },
+      data: { updatedAt: new Date(), ...(renewed && { passwordHash: renewed }) },
     });
     if (!count) return null;
     if (session) await endSessions(tx, session.user.id, { ids: [session.id] });

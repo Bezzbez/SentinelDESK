@@ -251,6 +251,24 @@ describe('the report', () => {
 
 describe('systems', () => {
   const systems = () => `${lab.base}/systems`;
+  it('cannot have the same name twice in one environment', async () => {
+    const add = (name: string, environment = 'production') =>
+      call(lab.manager, 'post', systems(), { name, kind: 'api', environment });
+    const first = await add('Payments API');
+    expect(first.status).toBe(200);
+    const again = await add('payments api');
+    expect(refusal(again)).toEqual([409, 'NAME_TAKEN']);
+    expect(again.body.error.fields.name).toContain('already a system');
+    const staging = await add('Payments API', 'staging');
+    expect(staging.status).toBe(200);
+    const change = (body: object) =>
+      call(lab.manager, 'patch', `${systems()}/${staging.body.id}`, { ...body, version: 1 });
+    expect(refusal(await change({ environment: 'production' }))).toEqual([409, 'NAME_TAKEN']);
+    expect((await change({ name: 'PAYMENTS API' })).status).toBe(200);
+    const twins = await lab.allAtOnce([() => add('Search'), () => add('Search')]);
+    expect(twins.map((res) => res.status).sort()).toEqual([200, 409]);
+  });
+
   it('are saved, renamed and recorded', async () => {
     const res = await call(lab.manager, 'post', systems(), { name: 'Billing', kind: 'web' });
     expect(res.body).toEqual({

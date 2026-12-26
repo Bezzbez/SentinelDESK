@@ -44,6 +44,7 @@ export async function presentRecords(
       fix: row.fix,
       asvsRef: row.asvsRef,
       cycle: row.cycle,
+      needsSecondPerson: row.needsSecondPerson,
       createdAt: row.createdAt.toISOString(),
       retests: row.retests.map((retest) => ({
         id: retest.id,

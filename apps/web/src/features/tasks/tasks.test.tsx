@@ -108,6 +108,12 @@ test.each<[action: string, changes: HistoryEvent['changes'], words: string, hidd
     'downloaded findings',
   ],
   [
+    'organization.tasks_exported',
+    { rows: both(null, '12'), filters: both(null, 'priority high, late') },
+    'downloaded 12 tasks, filtered by: priority high, late',
+    'downloaded tasks',
+  ],
+  [
     'member.role_changed',
     { role: both('member', 'manager') },
     'changed the role from Member to Manager',
@@ -702,4 +708,64 @@ test('a file that is cut or refused says so, until the list changes', async () =
   press('Download as CSV');
   await screen.findByText('Too many attempts. Wait a while and try again.');
   expect(names).toEqual(['a.csv']);
+});
+
+const ended = Object.fromEntries(
+  ['completed', 'archived'].map((status) => [
+    `GET /orgs/halden/projects?status=${status}`,
+    json({ projects: [], next: null }),
+  ]),
+);
+
+test('a manager adds a task from the list, and nothing typed is lost when the project changes', async () => {
+  const other = project({ slug: 'api', name: 'Reports API', people: [mara, priya] });
+  const portal = project({ slug: 'portal', name: 'Customer portal', people: [mara, jun] });
+  const listed = [portal, other].map(({ members: _m, teams: _t, people: _p, ...row }) => row);
+  const { requests } = renderPage(
+    <OrganizationGate>
+      <Tasks />
+    </OrganizationGate>,
+    {
+      ...signedIn('manager'),
+      'GET /orgs/halden/tasks?owner=me&unfinished=true': pages([]),
+      ...ended,
+      'GET /orgs/halden/projects?status=active': json({ projects: listed, next: null }),
+      'GET /orgs/halden/projects/portal': json(portal),
+      'GET /orgs/halden/projects/api': json(other),
+      'POST /orgs/halden/projects/api/tasks': json(task(9)),
+    },
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'New task' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  const field = (name: string) => dialog.getByLabelText<HTMLInputElement>(name);
+  fireEvent.change(await dialog.findByLabelText('Title'), { target: { value: 'Check exports' } });
+  fireEvent.change(field('Owner'), { target: { value: jun.id } });
+  fireEvent.change(field('Project'), { target: { value: 'api' } });
+  // Jun cannot own a task there.
+  await waitFor(() => expect(field('Owner').value).toBe(mara.id));
+  expect(field('Title').value).toBe('Check exports');
+  fireEvent.change(field('End date'), { target: { value: '2099-01-01' } });
+  press('Create the task');
+  await waitFor(() =>
+    expect(requests.find(({ route }) => route.startsWith('POST'))).toMatchObject({
+      route: 'POST /orgs/halden/projects/api/tasks',
+      body: { title: 'Check exports', ownerId: mara.id },
+    }),
+  );
+});
+
+test('a member is not offered a new task', async () => {
+  renderPage(
+    <OrganizationGate>
+      <Tasks />
+    </OrganizationGate>,
+    {
+      ...signedIn('member'),
+      ...ended,
+      'GET /orgs/halden/projects?status=active': json({ projects: [], next: null }),
+      'GET /orgs/halden/tasks?owner=me&unfinished=true': pages([]),
+    },
+  );
+  await screen.findByText('You have no unfinished tasks');
+  expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
 });

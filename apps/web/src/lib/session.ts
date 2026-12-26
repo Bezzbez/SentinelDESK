@@ -5,6 +5,7 @@ import { call } from './api';
 import { forgetInvitation, noteInvitation } from './kept-invitation';
 import { forgetPlace } from './kept-place';
 import { meQuery } from './me-query';
+import { forgetLists } from './list-address';
 import { homePath, platformPath, stagePath } from './paths';
 import { leaveTo } from './query-client';
 
@@ -35,6 +36,7 @@ export function useSignOut({ switching = false } = {}) {
       forgetInvitation();
       if (switching) noteInvitation();
       forgetPlace();
+      forgetLists();
       const channel = new BroadcastChannel(channelName);
       channel.postMessage('signed-out');
       channel.close();
@@ -51,6 +53,7 @@ export function useSignOutElsewhere() {
     channel.onmessage = () => {
       client.clear();
       forgetPlace();
+      forgetLists();
       leaveTo('/sign-in?from=signed-out');
     };
     return () => channel.close();

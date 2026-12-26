@@ -645,6 +645,28 @@ describe('R11: a second person confirms that a critical finding is fixed', () =>
     expect((await confirm(lab.manager, finding)).body.status).toBe('closed');
   });
 
+  it('stays needed when the severity was lowered before the retest, until it is opened again', async () => {
+    const finding = await critical();
+    expect(
+      (await lab.act(lab.admin, finding, 'edit', { severity: 'low', reason })).body,
+    ).toMatchObject({ severity: 'low', needsSecondPerson: true });
+    const early = await retest(lab.admin, finding, { finishTask: true });
+    expect(refusal(early)).toEqual([409, 'WAITS_FOR_CONFIRMATION']);
+    const tested = await retest(lab.tester, finding);
+    expect(tested.body).toMatchObject({ status: 'retest', awaitsConfirmation: true });
+    // The database asks for it too, and nobody can take the mark away.
+    const { confirmingRetestId, id } = await lab.now(finding);
+    const close = { status: 'closed', closingRetestId: confirmingRetestId } as const;
+    const past = { ...close, confirmingRetestId: null, needsSecondPerson: false };
+    await expect(
+      lab.inOrg((t) => t.finding.update({ where: { id }, data: past })),
+    ).rejects.toThrow();
+    expect((await confirm(lab.manager, finding)).body.status).toBe('closed');
+
+    const again = await lab.act(lab.manager, finding, 'reopen', { reason });
+    expect(again.body).toMatchObject({ severity: 'low', needsSecondPerson: false });
+  });
+
   it('is not asked for other severities, and not after closing without a fix', async () => {
     const high = await lab.createFinding({ severity: 'high', status: 'retest' });
     expect((await retest(lab.tester, high)).body.status).toBe('closed');

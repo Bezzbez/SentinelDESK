@@ -12,7 +12,7 @@ import { call } from '@/lib/api';
 import { findingPath } from '@/lib/paths';
 import { useApiForm } from '@/lib/use-api-form';
 import { sd } from '@/lib/words';
-import { usePeople } from '../people/use-people';
+import { usePeople } from '@/queries/use-people';
 import { refreshWork } from '@/queries/work';
 import { useOrganization } from '@/lib/organization';
 import { FindingFields } from './finding-fields';

@@ -158,7 +158,8 @@ function Events({ events, timeZone }: { events: AuditEvent[]; timeZone: string }
               {event.reason && <p className="mt-1 text-sm text-soft">Reason: {event.reason}</p>}
             </div>
           </Cell>
-          <Cell label="Record" className="align-top columns:min-w-52">
+          {/* It starts with the kind of record, so on phones it needs no word in front of it. */}
+          <Cell className="align-top columns:min-w-52">
             <AuditRecord record={event.record} />
           </Cell>
           <Cell label="When" className="align-top columns:whitespace-nowrap">

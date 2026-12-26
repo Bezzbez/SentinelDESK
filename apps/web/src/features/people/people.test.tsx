@@ -5,7 +5,7 @@ import { empty, failure, json, renderPage } from '@/test/render';
 import { goTo, useAddress } from '@/test/work';
 import { OrganizationGate } from '@/lib/organization';
 import { People } from './people';
-import { usePeople } from './use-people';
+import { usePeople } from '@/queries/use-people';
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ org: 'halden' }),
@@ -152,6 +152,19 @@ test('an admin changes a role with the version that was read', async () => {
   await screen.findByText('Jun Park is now a manager.');
   expect(requests.findLast(({ body }) => body)?.body).toEqual({ role: 'manager', version: 4 });
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('Escape closes the role dialog at once when nothing was changed', async () => {
+  renderPage(page, {
+    'GET /me': me('admin'),
+    'GET /orgs/halden/members': json({ members: [mara, jun], next: null }),
+    'GET /orgs/halden/invitations': json({ invitations: [], next: null }),
+  });
+  await openMenu('Change role');
+  await screen.findByRole('dialog');
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.queryByRole('alertdialog')).toBeNull();
 });
 
 test('a refusal is explained in the dialog, which stays open', async () => {

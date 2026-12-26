@@ -114,8 +114,6 @@ export type ClosureKind = z.infer<typeof ClosureKind>;
 
 /** R6: a retest of these cannot pass without a link to evidence. */
 export const needsEvidence = (severity: Severity) => severity === 'critical' || severity === 'high';
-/** R11: a passed retest of these closes the finding only once a second person confirms it. */
-export const needsConfirmation = (severity: Severity) => severity === 'critical';
 
 export const Finding = z.strictObject({
   /** Shown as SD-4821. */
@@ -212,6 +210,11 @@ export const FindingDetails = Finding.extend({
   fix: z.string(),
   asvsRef: z.string(),
   cycle: z.int(),
+  /**
+   * R11: a passed retest closes it only once a second person confirms it, because it is critical
+   * or was since it was last opened.
+   */
+  needsSecondPerson: z.boolean(),
   createdAt: Timestamp,
   /** Newest first, of every cycle. */
   retests: z.array(Retest),

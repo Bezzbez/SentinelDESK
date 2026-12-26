@@ -12,7 +12,7 @@ import { call } from '@/lib/api';
 import { assessmentPath } from '@/lib/paths';
 import { useApiForm } from '@/lib/use-api-form';
 import { putAssessment, systemsQuery } from '@/queries/findings';
-import { usePeople } from '../people/use-people';
+import { usePeople } from '@/queries/use-people';
 import { useOrganization } from '@/lib/organization';
 import { useTodayQuery } from '@/queries/organization';
 import { AssessmentFields } from './assessment-fields';

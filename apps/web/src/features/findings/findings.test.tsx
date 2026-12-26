@@ -1,5 +1,5 @@
 import type { FindingDetails, Role } from '@sentineldesk/contracts';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { empty, failure, json, renderPage } from '@/test/render';
 import {
@@ -17,6 +17,7 @@ import {
   unplanned,
   useAddress,
 } from '@/test/work';
+import { forgetLists, lastList, useKeepList } from '@/lib/list-address';
 import { OrganizationGate } from '@/lib/organization';
 import { readFilters, startFilters, toAddress, toQuery } from './filters';
 import { FindingPage } from './finding-page';
@@ -307,6 +308,32 @@ const renderChanging = (before: FindingDetails, after: FindingDetails, action: s
     },
   });
 };
+
+test('the way back leads to the filters that the list was left with', async () => {
+  const Left = () => {
+    useKeepList('/o/halden/findings', '?severity=high');
+    return null;
+  };
+  render(<Left />);
+  cleanup();
+  renderFinding('manager', finding(6));
+  const back = await screen.findByRole('link', { name: 'All findings' });
+  expect(back.getAttribute('href')).toBe('/o/halden/findings?severity=high');
+  forgetLists();
+  expect(lastList('/o/halden/findings')).toBe('/o/halden/findings');
+});
+
+test('a finding that was critical says that it still needs the second person', async () => {
+  const shown = finding(6, {
+    severity: 'low',
+    status: 'retest',
+    needsSecondPerson: true,
+    may: { retest: true },
+  });
+  renderFinding('manager', shown);
+  fireEvent.click(await screen.findByRole('button', { name: 'Record a retest' }));
+  await screen.findByText(/It was critical, so it still needs this second person\./);
+});
 
 test('a passed retest of a critical finding asks for a second person', async () => {
   renderChanging(

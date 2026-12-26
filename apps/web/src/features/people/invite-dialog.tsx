@@ -9,7 +9,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useApiForm } from '@/lib/use-api-form';
 import { useOrganization } from '@/lib/organization';
-import { refreshInvitations } from './queries';
+import { refreshInvitations } from '@/queries/people';
 import { RoleChoice } from './role-choice';
 
 export function InviteDialog({ opener, onClose }: { opener: FocusTarget; onClose: () => void }) {

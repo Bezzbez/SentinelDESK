@@ -1,7 +1,6 @@
 import {
   type FindingDetails,
   type InvolvementRole,
-  needsConfirmation,
   needsEvidence,
   Severity,
 } from '@sentineldesk/contracts';
@@ -45,7 +44,7 @@ export function whatMay({ finding, caller, is }: OpenFinding, taskAlsoFixes: num
     retest,
     confirm,
     finishTask:
-      (confirm || (retest && !needsConfirmation(finding.severity))) &&
+      (confirm || (retest && !finding.needsSecondPerson)) &&
       can(caller.role, 'task.manage') &&
       task !== null &&
       is.seesTask &&
@@ -95,7 +94,7 @@ export function requireTester(opened: OpenFinding) {
 /** R11: why this person cannot be the second one, or null. */
 function refusedConfirmer(opened: OpenFinding): string | null {
   if (!can(opened.caller.role, 'finding.manage'))
-    return 'Only an admin or a manager can confirm that a critical finding is fixed.';
+    return 'Only an admin or a manager can confirm that this finding is fixed.';
   const part = involvedAs(opened);
   if (part) return `${involvedWords[part]}, so someone else has to confirm it.`;
   return opened.is.tested ? 'You retested this fix, so someone else has to confirm it.' : null;

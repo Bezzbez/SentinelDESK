@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { usePeople } from '../people/use-people';
+import { usePeople } from '@/queries/use-people';
 import { useOrganization } from '@/lib/organization';
 import { teamsQuery } from './queries';
 

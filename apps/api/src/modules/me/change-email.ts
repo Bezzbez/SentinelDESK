@@ -3,7 +3,7 @@ import { conflict } from '../../core/errors';
 import type { WithSession } from '../../core/route';
 import { endSessions } from '../../core/sessions';
 import { cancelTokens, deadLink, findToken, issueToken, useUp } from '../auth/one-time';
-import { emailChangedMail, newEmailMail } from '../auth/person';
+import { emailChangedMail, memberMovedMail, membershipsOf, newEmailMail } from '../auth/person';
 import { lockPerson, replaceSession } from '../auth/replace-session';
 import { withCode } from '../auth/second-factor';
 import { confirmPassword, describeMe } from './service';
@@ -21,6 +21,31 @@ export async function requestEmail(ctx: WithSession<typeof me.requestEmail>) {
     if (await db.accounts.user.findUnique({ where: { email: body.email } })) return;
     await mail(newEmailMail(body.email, `${config.WEB_ORIGIN}/new-email#${token}`));
   });
+}
+
+/** Work goes to the new address from now on, so whoever answers for the organization has to know. */
+async function tellAdmins(
+  { db, session, mail, config }: WithSession<typeof me.confirmEmail>,
+  to: string,
+) {
+  const { user } = session;
+  for (const { organization } of await membershipsOf(db, user.id)) {
+    const admins = await db.forOrganization(organization.id, (tenant) =>
+      tenant.membership.findMany({
+        where: {
+          organizationId: organization.id,
+          role: 'admin',
+          status: 'active',
+          userId: { not: user.id },
+          user: { status: 'active' },
+        },
+        select: { user: { select: { email: true } } },
+      }),
+    );
+    const change = { name: user.name, from: user.email, to, organization };
+    for (const admin of admins)
+      await mail(memberMovedMail(admin.user.email, change, config.WEB_ORIGIN));
+  }
 }
 
 /** Only for the person who asked: a link that someone else forwards moves nobody's account. */
@@ -46,5 +71,6 @@ export async function confirmEmail(ctx: WithSession<typeof me.confirmEmail>) {
   ctx.setSession(token);
   await ctx.security('email_changed', user.id);
   ctx.after(() => mail(emailChangedMail(user.email)));
+  ctx.after(() => tellAdmins(ctx, email));
   return describeMe(db, { ...session, user: { ...user, email } });
 }

@@ -84,17 +84,17 @@ M = milestone where the test must pass.
 | T58 | Names such as `__proto__` in a request change how the code works | Strict contracts refuse them; names from outside are looked up in a `Map` or with `Object.hasOwn` | `pollution.test.ts`, `use-api-form.test.tsx`, `tasks.test.tsx` | V15.3.6 | 6 |
 
 ## Known limits
-- A downloaded file is out of the app's hands. The audit trail says who took how many findings and when, but not which filters were set. Downloads of tasks are not recorded.
+- A downloaded file is out of the app's hands. The audit trail says who took how many findings, tasks or events, when, and with which filters.
 - An organization with one person cannot close findings, because nobody else can retest or decide.
 - The notes of a retest are shown to everyone who sees the finding. Someone who writes the attack or a password there shares it with the whole project.
 - Whoever may see evidence and is a manager can remove it, also after the finding is closed. The history shows that it happened, but not what was removed. The link of a retest itself can never be removed.
-- Two people can still agree to lie about the retest of a finding below Critical, and three about a critical one. The app records who said what; it cannot check the evidence. An admin could also lower a finding from Critical before its retest, with a reason that stays in the history.
+- Two people can still agree to lie about the retest of a finding below Critical, and three about a critical one. The app records who said what; it cannot check the evidence. Lowering a finding from Critical does not take away its second person (R11).
 - An organization in which every admin and manager worked on a critical finding cannot close it as fixed until someone else gets one of those roles.
 - Whoever has both the database and the API's `SECRET_KEY` can write a trail that looks right. Someone with the database alone can take away the newest events together with the end of the chain, if the API was stopped: keep the numbers that `pnpm audit:verify` prints somewhere else, and compare. After a leak of the key, everything up to its replacement could have been rewritten: compare with a backup from before. Backups can be opened with the key of their time, and encrypting an authenticator secret again does not change the secret. Sending logs to a separate system (V16.4.3) and a secrets vault (V13.3.1) depend on hosting.
 - The length of a finding's number shows roughly how many findings an organization has: five digits come after about a thousand.
 - A platform admin who uses a second, private address can still become the first admin of an organization nobody has joined. The invitation and the People page show that address.
 - Whoever gets a forwarded invitation link sees the names and email addresses of the organization's admins.
-- Someone can move their account to a private address. Their organization sees the new one on the People page, but nobody is told.
+- Someone can move their account to a private address. The other admins of each of their organizations get an email with both addresses, but nothing stops the move, and an organization without another admin has nobody to tell.
 - Two teams that had the same name before D72 keep it.
 
 ## Testing boundaries

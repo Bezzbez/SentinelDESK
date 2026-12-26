@@ -1,5 +1,5 @@
 import type { audit, AuditEvent, QueryOf } from '@sentineldesk/contracts';
-import { type Columns, type CsvFile, fileName, inWords, toCsv } from '../../core/csv';
+import { type Columns, type CsvFile, fileName, filterWords, inWords, toCsv } from '../../core/csv';
 import type { Context } from '../projects/access';
 import { timeZoneOf } from '../tasks/repository';
 import { today } from '../tasks/service';
@@ -57,7 +57,7 @@ export async function exportEvents(
     action: 'organization.audit_exported',
     recordType: 'organization',
     recordId: c.organization.id,
-    changes: { rows: { from: null, to: String(file.rows) } },
+    changes: { rows: { from: null, to: String(file.rows) }, ...filterWords(query) },
   });
   return { ...file, name: fileName('audit-trail', c.organization.slug, await today(c), file) };
 }

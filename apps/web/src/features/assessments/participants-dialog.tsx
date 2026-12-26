@@ -15,7 +15,7 @@ import { call } from '@/lib/api';
 import { difference, withFormer } from '@/lib/lists';
 import { assessmentsPath } from '@/lib/paths';
 import { putAssessment } from '@/queries/findings';
-import { usePeople } from '../people/use-people';
+import { usePeople } from '@/queries/use-people';
 import { forgetWork, refreshWork } from '@/queries/work';
 import { useOrganization } from '@/lib/organization';
 

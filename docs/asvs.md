@@ -19,7 +19,7 @@ What the app does about each of the 253 requirements of the [OWASP ASVS 5.0.0](h
 | Requirement | Result | Why |
 |---|---|---|
 | V6.5.5 | Not passed | A code from an authenticator app is accepted one step early or late, so up to 90 seconds instead of 30 (D22). Each code still works once. Links from emails last 10 minutes |
-| V11.2.2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. Another algorithm for secrets or password hashes needs a new release, and older password hashes are not renewed by themselves |
+| V11.2.2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. A password hash from before the cost was raised is renewed at the next sign-in (`sign-in.test.ts`, "renews a password hash"). Another algorithm for secrets or password hashes needs a new release |
 | V12.2.2 | Not passed | The trial used a certificate of its own. A public one needs a domain name. Caddy then gets it by itself |
 | V12.3.3 | Partly | Caddy, the web app and the API talk without TLS, but only inside one server on 127.0.0.1 |
 | V13.2.1 | Partly | The API has its own database user, but with a password that does not change by itself. The web app does not identify itself to the API, which trusts only the person's session |
@@ -213,7 +213,7 @@ Not applicable, no OAuth or OpenID Connect: V10.1.1, V10.1.2, V10.2.1, V10.2.2, 
 | V11.1.1 | 2 | Passed | `security-records.md`, "Keys": who has each key, and its life from making to destruction after NIST SP 800-57 |
 | V11.1.2 | 2 | Passed | `security-records.md`, "Keys" |
 | V11.2.1 | 2 | Passed | Read: `node:crypto`, `@node-rs/argon2` and `otpauth`; nothing home-made |
-| V11.2.2 | 2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. Another algorithm for secrets or password hashes needs a new release, and older password hashes are not renewed by themselves |
+| V11.2.2 | 2 | Partly | `SECRET_KEY` can be replaced while people work, and what it encrypted is encrypted again (`cli/keys.test.ts`). Seals carry a number for their format. A password hash from before the cost was raised is renewed at the next sign-in (`sign-in.test.ts`, "renews a password hash"). Another algorithm for secrets or password hashes needs a new release |
 | V11.2.3 | 2 | Passed | Read: AES-256-GCM with a random nonce, tied to one person (`core/crypto.ts`) |
 | V11.3.1 | 1 | Passed | Read: AES-256-GCM with a random nonce, tied to one person (`core/crypto.ts`) |
 | V11.3.2 | 1 | Passed | Read: AES-256-GCM with a random nonce, tied to one person (`core/crypto.ts`) |

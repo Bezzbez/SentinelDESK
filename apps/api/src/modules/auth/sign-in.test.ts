@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { hash } from '@node-rs/argon2';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createHarness } from '../../../test/harness';
 import { accountKit } from './fixtures';
+import { argon2Cost, isOldHash } from './passwords';
 
 const h = createHarness();
 const kit = accountKit(h);
@@ -23,6 +25,24 @@ describe('sign-in', () => {
     expect((await kit.signIn(h.newClient(), withApp.user.email, withApp.password)).body).toEqual({
       stage: 'code',
     });
+  });
+
+  it('renews a password hash from before the cost was raised, but only for the right password', async () => {
+    const who = await kit.person();
+    const cheap = await hash(who.password, { ...argon2Cost, memoryCost: 8 * 1024 });
+    const where = { id: who.user.id };
+    await h.db.accounts.user.update({ where, data: { passwordHash: cheap } });
+    const stored = async () =>
+      (await h.db.accounts.user.findUniqueOrThrow({ where })).passwordHash!;
+
+    expect((await kit.signIn(h.newClient(), who.user.email, 'not the password')).status).toBe(401);
+    expect(await stored()).toBe(cheap);
+    expect((await kit.signIn(h.newClient(), who.user.email, who.password)).status).toBe(200);
+    const renewed = await stored();
+    expect([isOldHash(cheap), isOldHash(renewed)]).toEqual([true, false]);
+    // From now on it stays as it is.
+    expect((await kit.signIn(h.newClient(), who.user.email, who.password)).status).toBe(200);
+    expect(await stored()).toBe(renewed);
   });
 
   it('is not finished by the password alone', async () => {

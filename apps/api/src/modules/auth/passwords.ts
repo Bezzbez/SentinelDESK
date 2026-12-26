@@ -6,6 +6,10 @@ import { invalid } from '../../core/errors';
 /** 19 MiB, 2 passes, 1 lane. The library's default variant is Argon2id; a test checks it. */
 export const argon2Cost = { memoryCost: 19 * 1024, timeCost: 2, parallelism: 1 };
 
+const costNow = `$argon2id$v=19$m=${argon2Cost.memoryCost},t=${argon2Cost.timeCost},p=${argon2Cost.parallelism}$`;
+/** It was made before the cost above was raised. Only a correct password can renew it. */
+export const isOldHash = (stored: string) => !stored.startsWith(costNow);
+
 export const hashPassword = (plain: string): Promise<string> => hash(plain, argon2Cost);
 
 /** Stands in for a missing password, so "no such account" costs as much as "wrong password". */

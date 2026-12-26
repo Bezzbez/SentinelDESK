@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  findings,
-  needsConfirmation,
-  needsEvidence,
-  type FindingDetails,
-} from '@sentineldesk/contracts';
+import { findings, needsEvidence, type FindingDetails } from '@sentineldesk/contracts';
 import { z } from 'zod';
 import { useAnnounce } from '@/components/announcer';
 import { Choice, Choices } from '@/components/choice';
@@ -82,8 +77,8 @@ export function RetestDialog({ finding, opener, onClose }: Props) {
         <Choice
           title="Passed"
           about={
-            needsConfirmation(finding.severity)
-              ? 'The problem is gone. An admin or manager then confirms it, and the finding closes.'
+            finding.needsSecondPerson
+              ? `The problem is gone. An admin or manager then confirms it, and the finding closes.${finding.severity === 'critical' ? '' : ' It was critical, so it still needs this second person.'}`
               : 'The problem is gone. This closes the finding.'
           }
           value="passed"

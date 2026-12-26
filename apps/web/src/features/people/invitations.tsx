@@ -18,7 +18,7 @@ import { useAddress } from '@/lib/use-address';
 import { useTyped } from '@/lib/use-typed';
 import { count } from '@/lib/words';
 import { useOrganization } from '@/lib/organization';
-import { dropInvitation, invitationsQuery, refreshInvitations } from './queries';
+import { dropInvitation, invitationsQuery, refreshInvitations } from '@/queries/people';
 
 /** Up to this many are easy to read without a search. */
 const handful = 5;

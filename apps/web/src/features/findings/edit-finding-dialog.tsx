@@ -13,7 +13,7 @@ import { dayText } from '@/lib/days';
 import { withFormer } from '@/lib/lists';
 import { useApiForm } from '@/lib/use-api-form';
 import { severityName } from '@/lib/words';
-import { usePeople } from '../people/use-people';
+import { usePeople } from '@/queries/use-people';
 import { FindingFields } from './finding-fields';
 import { findingQuery, useFindingForm } from '@/queries/findings';
 
@@ -98,7 +98,7 @@ function EditFindingForm({
         ((!lowered || lower) && (!extended || relax) ? (
           <Field
             label="Reason"
-            hint="Needed to lower the severity or to move the due date back. It stays in the history."
+            hint={`Needed to lower the severity or to move the due date back. It stays in the history.${lowered && saved.severity === 'critical' ? ' A second person still has to confirm the fix.' : ''}`}
             error={errors.reason?.message}
           >
             {(control) => (

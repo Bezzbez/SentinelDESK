@@ -15,7 +15,7 @@ import {
 } from '@/queries/findings';
 import { homeQuery } from '../home/queries';
 import { onMap } from '../map/layout';
-import { membersQuery } from '../people/queries';
+import { membersQuery } from '@/queries/people';
 import { projectQuery, projectsQuery } from '@/queries/work';
 import * as taskFilters from '../tasks/filters';
 import { taskQuery, tasksQuery } from '@/queries/tasks';

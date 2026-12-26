@@ -38,6 +38,41 @@ describe('changing the email address', () => {
   const open = (client: Person['client'], token: string) =>
     client.call('post', '/me/email/confirm', { token });
 
+  it('tells the other active admins of every organization, and nobody else', async () => {
+    const [org, second, ended] = [await h.createOrg(), await h.createOrg(), await h.createOrg()];
+    const who = await kit.personWithApp(org, 'admin');
+    const join = (to: typeof org, status: 'active' | 'suspended' = 'active') =>
+      h.db.forOrganization(to.id, (t) =>
+        t.membership.create({
+          data: { organizationId: to.id, userId: who.user.id, role: 'member', status },
+        }),
+      );
+    await join(second);
+    await join(ended, 'suspended');
+    const admins = [await kit.person(org, 'admin'), await kit.person(second, 'admin')];
+    const others = [
+      await kit.person(org, 'manager'),
+      await kit.person(org, 'member'),
+      await kit.person(ended, 'admin'),
+      await kit.person(await h.createOrg(), 'admin'),
+    ];
+
+    const email = fresh();
+    await ask(who, email);
+    expect((await open(who.client, await linkTo(email))).status).toBe(200);
+    for (const [admin, about] of [
+      [admins[0]!, org],
+      [admins[1]!, second],
+    ] as const) {
+      await expect.poll(() => mailsTo(admin.user.email).length).toBe(1);
+      const { text } = mailsTo(admin.user.email)[0]!;
+      for (const part of [who.user.name, who.user.email, email, `/o/${about.slug}/people`])
+        expect(text).toContain(part);
+    }
+    for (const { user } of others) expect(mailsTo(user.email)).toEqual([]);
+    expect(mailsTo(email)).toHaveLength(1);
+  });
+
   it('needs the password, a code, and the link sent to the new address', async () => {
     const who = await kit.personWithApp();
     const email = fresh();

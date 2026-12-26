@@ -89,6 +89,9 @@ const closureAs: Record<ClosureKind, string> = {
   accepted_risk: 'an accepted risk',
 };
 
+/** Older records of a download don't say with which filters it was made. */
+const filtered = (filters?: Changes[string]) => (filters?.to ? `, filtered by: ${filters.to}` : '');
+
 const roleIn = ({ role }: Changes) => Role.safeParse(role?.to).data;
 
 /** Every action the API writes. */
@@ -97,10 +100,12 @@ const actions = mapOf<(changes: Changes) => string>({
   'organization.updated': fieldsOr('changed the settings'),
   'organization.suspended': always('suspended the organization'),
   'organization.restored': always('restored the organization'),
-  'organization.audit_exported': ({ rows }) =>
-    `downloaded the audit trail${rows?.to ? ` (${count(Number(rows.to), 'change')})` : ''}`,
-  'organization.findings_exported': ({ rows }) =>
-    `downloaded ${rows?.to ? count(Number(rows.to), 'finding') : 'findings'}`,
+  'organization.audit_exported': ({ rows, filters }) =>
+    `downloaded the audit trail${rows?.to ? ` (${count(Number(rows.to), 'change')})` : ''}${filtered(filters)}`,
+  'organization.findings_exported': ({ rows, filters }) =>
+    `downloaded ${rows?.to ? count(Number(rows.to), 'finding') : 'findings'}${filtered(filters)}`,
+  'organization.tasks_exported': ({ rows, filters }) =>
+    `downloaded ${rows?.to ? count(Number(rows.to), 'task') : 'tasks'}${filtered(filters)}`,
   'member.role_changed': fieldsOr('changed the role'),
   'member.suspended': always('suspended the member'),
   'member.restored': always('restored the member'),

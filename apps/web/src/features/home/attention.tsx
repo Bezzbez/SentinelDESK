@@ -105,7 +105,7 @@ export function AboutFinding({ finding, why }: { finding: Finding; why?: ReactNo
         {why}
       </Why>
       <Title href={findingPath(org, number)}>{title}</Title>
-      <div className="flex flex-wrap gap-x-1.5 text-sm wrap-anywhere text-soft">
+      <div className="flex flex-wrap gap-x-[0.25em] text-sm wrap-anywhere text-soft">
         {sd(number)}, owned by {owner.name}
         {!short && finding.status !== 'closed' && (
           <>
@@ -188,7 +188,7 @@ function Lead({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
               <SeverityName severity={finding.severity} />
               <Flag Icon={Icon}>{says}</Flag>
-              <span className="flex flex-wrap gap-x-1.5 text-soft">
+              <span className="flex flex-wrap gap-x-[0.25em] text-soft">
                 {sd(number)}, due <Due finding={finding} />
               </span>
             </div>

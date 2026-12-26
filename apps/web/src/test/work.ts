@@ -126,6 +126,7 @@ export const finding = (
   asvsRef: '',
   cycle: 1,
   createdAt: '2026-12-10T10:00:00.000Z',
+  needsSecondPerson: more.severity === 'critical',
   retests: [],
   closures: [],
   evidence: [],

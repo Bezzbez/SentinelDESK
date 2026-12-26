@@ -3,7 +3,7 @@
 import type { ComponentProps } from 'react';
 import { Filter, Select } from '@/components/ui/field';
 import { useOrganization } from '@/lib/organization';
-import { useEveryone } from '@/features/people/use-people';
+import { useEveryone } from '@/queries/use-people';
 
 interface Props extends Omit<ComponentProps<'select'>, 'name'> {
   name: string;

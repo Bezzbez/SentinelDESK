@@ -20,6 +20,8 @@ export function RoleChoice({ legend, startAt, ...input }: Props) {
           {...input}
           value={role}
           autoFocus={role === startAt}
+          // Already in the first picture: the form sets it later, which looks like a change.
+          defaultChecked={role === startAt}
           title={roleName[role]}
           about={roleAbout[role]}
         />

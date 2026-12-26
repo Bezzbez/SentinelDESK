@@ -1,5 +1,5 @@
 import type { QueryOf, Task, tasks } from '@sentineldesk/contracts';
-import { type Columns, type CsvFile, fileName, inWords, toCsv } from '../../core/csv';
+import { type Columns, type CsvFile, fileName, filterWords, inWords, toCsv } from '../../core/csv';
 import type { Context } from '../projects/access';
 import { listTasks, statusNames, today } from './service';
 
@@ -25,6 +25,12 @@ export async function exportTasks(
   const file = await toCsv(columns, async (page) => {
     const { tasks: rows, next } = await listTasks(c, { ...query, ...page });
     return { rows, next };
+  });
+  await c.audit({
+    action: 'organization.tasks_exported',
+    recordType: 'organization',
+    recordId: c.organization.id,
+    changes: { rows: { from: null, to: String(file.rows) }, ...filterWords(query) },
   });
   return { ...file, name: fileName('tasks', c.organization.slug, await today(c), file) };
 }

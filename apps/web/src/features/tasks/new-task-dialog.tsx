@@ -2,6 +2,7 @@
 
 import { tasks, type ProjectDetails } from '@sentineldesk/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, type ReactNode } from 'react';
 import { useAnnounce } from '@/components/announcer';
 import { FormDialog } from '@/components/form-dialog';
 import { LoadingDialog } from '@/components/loading-dialog';
@@ -19,6 +20,10 @@ interface Props {
   opener: FocusTarget;
   onClose: () => void;
   onFailure: () => void;
+  /** Chooses the project, where the page does not say which one. */
+  chooser?: ReactNode;
+  /** Another project was chosen, and its people are not here yet. */
+  waiting?: boolean;
 }
 
 /** The start date begins at today, which depends on the organization's time zone. */
@@ -37,7 +42,15 @@ export function NewTaskDialog(props: Props) {
   return <NewTaskForm today={todayIn(organization.data.timeZone)} {...props} />;
 }
 
-function NewTaskForm({ project, today, opener, onClose, onFailure }: Props & { today: string }) {
+function NewTaskForm({
+  project,
+  today,
+  opener,
+  onClose,
+  onFailure,
+  chooser,
+  waiting = false,
+}: Props & { today: string }) {
   const { slug: org, membershipId } = useOrganization();
   const client = useQueryClient();
   const announce = useAnnounce();
@@ -59,16 +72,25 @@ function NewTaskForm({ project, today, opener, onClose, onFailure }: Props & { t
     },
     onFailure,
   });
+  // Someone who cannot own a task in the chosen project is not in its list.
+  const { people } = project;
+  useEffect(() => {
+    const owner = form.getValues('ownerId');
+    if (people.some(({ id }) => id === owner)) return;
+    const next = people.find(({ id }) => id === membershipId) ?? people[0];
+    form.setValue('ownerId', next?.id ?? '');
+  }, [people, membershipId, form]);
   return (
     <FormDialog
       title="New task"
       action="Create the task"
-      pending={pending}
+      pending={pending || waiting}
       problem={problem}
       onSubmit={submit}
       onClose={onClose}
       opener={opener}
     >
+      {chooser}
       <TaskFields register={form.register} errors={errors} owners={project.people} />
     </FormDialog>
   );

@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useAllPages } from '@/lib/use-all-pages';
 import { useOrganization } from '@/lib/organization';
-import { membersQuery } from './queries';
+import { membersQuery } from './people';
 
 /** Everyone in the organization, page after page. `data` grows until `hasNextPage` is false. */
 export function useEveryone() {

@@ -10,7 +10,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { dayText } from '@/lib/days';
 import { useApiForm } from '@/lib/use-api-form';
-import { usePeople } from '../people/use-people';
+import { usePeople } from '@/queries/use-people';
 import { useOrganization } from '@/lib/organization';
 import { ProjectFields } from './project-fields';
 import { projectQuery, putProject } from '@/queries/work';

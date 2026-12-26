@@ -7,7 +7,6 @@ import {
   mostEvidenceTogether,
   mostFailedRetests,
   mostFindings,
-  needsConfirmation,
   type QueryOf,
   type ResponseOf,
 } from '@sentineldesk/contracts';
@@ -446,11 +445,11 @@ export async function recordRetest(
       'This fix passed its retest already. A second person has to confirm it.',
     );
   const passed = result === 'passed';
-  const second = passed && needsConfirmation(finding.severity);
+  const second = passed && finding.needsSecondPerson;
   if (second && alsoTask)
     throw conflict(
       'WAITS_FOR_CONFIRMATION',
-      'A critical finding closes when a second person confirms it. Its task can be done then.',
+      'This finding closes when a second person confirms it. Its task can be done then.',
     );
   if (!passed) await requireRoomToFail(c, finding.id);
   if (passed) requireEvidence(finding.severity, evidenceUrl);

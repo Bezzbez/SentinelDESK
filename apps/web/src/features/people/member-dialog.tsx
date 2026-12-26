@@ -8,7 +8,7 @@ import type { FocusTarget } from '@/components/ui/modal';
 import { call } from '@/lib/api';
 import { useOrganization } from '@/lib/organization';
 import { ChangeRoleDialog } from './change-role-dialog';
-import { putMember, refreshMembers } from './queries';
+import { putMember, refreshMembers } from '@/queries/people';
 
 export type MemberAction = 'role' | 'sessions' | 'suspend' | 'restore';
 

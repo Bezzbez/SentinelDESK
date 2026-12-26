@@ -115,6 +115,31 @@ export const emailChangedMail = (to: string): Mail => ({
   ].join('\n'),
 });
 
+interface Moved {
+  name: string;
+  from: string;
+  to: string;
+  organization: { name: string; slug: string };
+}
+/** To the admins of an organization. They see both addresses on the People page anyway. */
+export const memberMovedMail = (
+  admin: string,
+  { name, from, to, organization }: Moved,
+  webOrigin: string,
+): Mail => ({
+  to: admin,
+  subject: `${name} has a new email address in ${organization.name}`,
+  text: [
+    `${name} moved their SentinelDesk account to another email address. They keep their access to ${organization.name}.`,
+    '',
+    `Before: ${from}`,
+    `Now: ${to}`,
+    '',
+    `If you did not expect this, ask them in another way than by email. You can suspend them here: ${webOrigin}/o/${organization.slug}/people`,
+    '',
+  ].join('\n'),
+});
+
 export const factorChangedMail = (to: string, webOrigin: string): Mail => ({
   to,
   subject: 'Your SentinelDesk account has a new authenticator app',

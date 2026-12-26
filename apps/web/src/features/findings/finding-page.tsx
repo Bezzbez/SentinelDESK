@@ -9,6 +9,7 @@ import { useParams } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import { Moment } from '@/components/moment';
 import { BackLink } from '@/components/back-link';
+import { lastList } from '@/lib/list-address';
 import { LoadProblem } from '@/components/load-problem';
 import { Loading } from '@/components/loading';
 import { Shared } from '@/components/page';
@@ -83,7 +84,7 @@ function LoadedFinding({ finding }: { finding: FindingDetails }) {
   return (
     <div className="grid grid-cols-1 gap-6">
       <header className="grid grid-cols-1 gap-3">
-        <BackLink href={findingsPath(org)}>All findings</BackLink>
+        <BackLink href={lastList(findingsPath(org))}>All findings</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div className="grid min-w-0 flex-[1_1_20rem] gap-2">
             <p className="flex flex-wrap gap-x-4">
