@@ -477,7 +477,7 @@
 }
 /* The grey shape goes while the content arrives: components/handoff.tsx. */
 @utility animate-leave {
-  animation: leave var(--transition-duration-normal) ease-out both;
+  animation: leave var(--transition-duration-fast) ease-out both;
 }
 /* What is still loading is made of glass: the paper shows through it, its upper edge catches the
    light, and a band of light goes over it for as long as it waits. Only the band moves. */
@@ -510,7 +510,7 @@
       color-mix(in srgb, var(--color-violet) 16%, transparent) 56%,
       transparent 68%
     );
-    animation: beam 1.9s ease-in-out infinite both;
+    animation: beam 1s ease-in-out infinite both;
     content: '';
   }
   @media (prefers-reduced-motion: reduce) {

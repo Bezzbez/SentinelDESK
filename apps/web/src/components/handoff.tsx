@@ -28,7 +28,7 @@ export function Handoff({ children, loading, failure, retry, className }: Props)
   if (shape === 'gone' && !here && !failure) setShape('waiting');
   useEffect(() => {
     if (shape !== 'leaving') return;
-    const over = setTimeout(() => setShape('gone'), duration.normal);
+    const over = setTimeout(() => setShape('gone'), duration.fast);
     return () => clearTimeout(over);
   }, [shape]);
   return (
