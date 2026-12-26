@@ -182,7 +182,7 @@ const address = '/orgs/halden/findings/6';
 const renderFinding = (
   role: Role,
   shown: FindingDetails,
-  answers: Record<string, () => Response> = {},
+  answers: Record<string, () => Response | Promise<Response>> = {},
 ) =>
   renderPage(
     <OrganizationGate>
