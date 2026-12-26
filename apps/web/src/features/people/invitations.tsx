@@ -7,7 +7,7 @@ import { Moment } from '@/components/moment';
 import { useAnnounce } from '@/components/announcer';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadMore } from '@/components/load-more';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { Button } from '@/components/ui/button';
 import { Cell, Row, Table } from '@/components/ui/table';
@@ -49,20 +49,23 @@ export function Invitations() {
           label="Search invitations by email"
         />
       )}
-      {found ? (
-        <>
-          <InvitationList invitations={found} searched={search !== ''} />
-          <LoadMore
-            query={invitations}
-            action="Show more invitations"
-            end={`All ${count(found.length, 'invitation')} are shown.`}
-          />
-        </>
-      ) : invitations.isError ? (
-        <LoadProblem failure={invitations.error} retry={invitations.refetch} />
-      ) : (
-        <LoadingRows what="Loading invitations" />
-      )}
+      <Handoff
+        className="gap-6"
+        loading={<LoadingRows what="Loading invitations" />}
+        failure={invitations.error}
+        retry={invitations.refetch}
+      >
+        {found && (
+          <>
+            <InvitationList invitations={found} searched={search !== ''} />
+            <LoadMore
+              query={invitations}
+              action="Show more invitations"
+              end={`All ${count(found.length, 'invitation')} are shown.`}
+            />
+          </>
+        )}
+      </Handoff>
     </section>
   );
 }

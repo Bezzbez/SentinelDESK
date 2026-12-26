@@ -8,7 +8,7 @@ import { useRef, useState } from 'react';
 import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { Button } from '@/components/ui/button';
@@ -68,48 +68,50 @@ export function Findings() {
               : found && (findings.hasNextPage ? 'First ' : '') + count(found.length, 'finding')}
           </p>
         </Download>
-        {found ? (
-          <div
-            className={cn(
-              'animate-rise grid gap-4 transition-opacity duration-fast',
-              findings.isPlaceholderData && 'opacity-60',
-            )}
-          >
-            {found.length ? (
-              <>
-                <FindingTable
-                  findings={found}
-                  sorting={{
-                    sort: filters.sort,
-                    words: sortWords,
-                    onSort: (sort) => change({ sort }),
-                  }}
+        <Handoff
+          loading={<LoadingRows what="Loading findings" />}
+          failure={findings.error}
+          retry={findings.refetch}
+        >
+          {found && (
+            <div
+              className={cn(
+                'animate-rise grid gap-4 transition-opacity duration-fast',
+                findings.isPlaceholderData && 'opacity-60',
+              )}
+            >
+              {found.length ? (
+                <>
+                  <FindingTable
+                    findings={found}
+                    sorting={{
+                      sort: filters.sort,
+                      words: sortWords,
+                      onSort: (sort) => change({ sort }),
+                    }}
+                  />
+                  <LoadMore
+                    query={findings}
+                    action="Show more findings"
+                    end={`All ${count(found.length, 'finding')} are shown.`}
+                  />
+                </>
+              ) : toAddress({ ...filters, sort: startFilters.sort }) ? (
+                <NoMatch
+                  title="No matching findings"
+                  advice="Try another title or fewer filters."
+                  action="Show everything that is not closed"
+                  onClear={() => show({ ...startFilters, sort: filters.sort })}
                 />
-                <LoadMore
-                  query={findings}
-                  action="Show more findings"
-                  end={`All ${count(found.length, 'finding')} are shown.`}
-                />
-              </>
-            ) : toAddress({ ...filters, sort: startFilters.sort }) ? (
-              <NoMatch
-                title="No matching findings"
-                advice="Try another title or fewer filters."
-                action="Show everything that is not closed"
-                onClear={() => show({ ...startFilters, sort: filters.sort })}
-              />
-            ) : (
-              <Empty title="No open findings">
-                Problems that an assessment finds appear here until they are closed. You see those
-                of your assessments and projects, and the ones you own.
-              </Empty>
-            )}
-          </div>
-        ) : findings.isError ? (
-          <LoadProblem failure={findings.error} retry={findings.refetch} />
-        ) : (
-          <LoadingRows what="Loading findings" />
-        )}
+              ) : (
+                <Empty title="No open findings">
+                  Problems that an assessment finds appear here until they are closed. You see those
+                  of your assessments and projects, and the ones you own.
+                </Empty>
+              )}
+            </div>
+          )}
+        </Handoff>
       </div>
       {adding && active.data && (
         <NewFindingDialog

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createPeople, enterCode, invite, linkFor, password, signIn } from './helpers';
+import { createPeople, enterCode, holdDown, invite, linkFor, password, signIn } from './helpers';
 import { cutTextOf } from './helpers';
 
 const tag = `actions-${Date.now().toString(36)}`;
@@ -44,7 +44,7 @@ test('access can be taken away and given back', async ({ browser }) => {
 
   await test.step('a suspended person finds nothing, until they are restored', async () => {
     await choose(mara, 'Leo Brandt', 'Suspend');
-    await confirm(mara, 'Suspend');
+    await holdDown(dialog(mara).getByRole('button', { name: 'Suspend' }));
     await expect(mara.getByText('Suspended').filter({ visible: true }).first()).toBeVisible();
     await leo.goto(home);
     await expect(leo).toHaveURL(/sign-in/);
@@ -75,7 +75,7 @@ test('access can be taken away and given back', async ({ browser }) => {
 
     await pat.reload();
     await choose(pat, 'Halden Actions', 'Suspend');
-    await confirm(pat, 'Suspend');
+    await holdDown(dialog(pat).getByRole('button', { name: 'Suspend' }));
     await mara.goto(home);
     await expect(mara.getByRole('heading', { name: "We couldn't find this page" })).toBeVisible();
     await mara.goto(`${home}-b`);
@@ -216,7 +216,7 @@ test('work can be ended, put away and taken back', async ({ browser }) => {
     await dialog(page).getByLabel('Note').fill('Kept in the shared folder.');
     await confirm(page, 'Add the evidence');
     await press(page, 'Remove Version list');
-    await confirm(page, 'Remove it');
+    await holdDown(dialog(page).getByRole('button', { name: 'Remove it' }));
     await expect(page.getByText('Kept in the shared folder.')).toHaveCount(0);
 
     await page.goto(assessment);

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { AboveTable, SortSelect } from '@/components/sort-select';
 import { Button } from '@/components/ui/button';
@@ -60,87 +60,89 @@ export function Assessments() {
           </Button>
         )}
       </FindingsHeader>
-      {found ? (
-        <div className="grid grid-cols-1 gap-4">
-          {(found.length > 0 || status) && (
-            <AboveTable>
-              <div className="flex flex-wrap items-end gap-3">
-                <Filter name="Status">
-                  <Select
-                    aria-label="Status"
-                    value={status ?? ''}
-                    onChange={(event) => change({ status: event.target.value })}
-                  >
-                    <option value="">Every status</option>
-                    {AssessmentStatus.options.map((one) => (
-                      <option key={one} value={one}>
-                        {assessmentStatusName[one]}
-                      </option>
-                    ))}
-                  </Select>
-                </Filter>
-                <SortSelect {...sorting} />
-              </div>
-            </AboveTable>
-          )}
-          {found.length ? (
-            <>
-              <Table
-                label="Assessments"
-                columns={[
-                  sortedColumn('Assessment', 'name', sorting),
-                  'Status',
-                  sortedColumn('Dates', 'startsOn', sorting),
-                  'Systems',
-                  'Open findings',
-                ]}
-              >
-                {found.map((one) => (
-                  <Row key={one.id}>
-                    <Cell className="py-1.5 columns:w-1/3">
-                      <Link
-                        href={assessmentPath(org, one.id)}
-                        className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-fast hover:text-blue hover:underline"
-                      >
-                        {one.name}
-                      </Link>
-                    </Cell>
-                    <Cell label="Status">{assessmentStatusName[one.status]}</Cell>
-                    <Cell label="Dates">
-                      {dayText(one.startsOn)} to {dayText(one.endsOn)}
-                    </Cell>
-                    <Cell label="Systems" className="wrap-anywhere">
-                      {one.systems.length ? (
-                        one.systems.map(({ name }) => name).join(', ')
-                      ) : (
-                        <span className="text-soft">None yet</span>
-                      )}
-                    </Cell>
-                    <Cell label="Open findings" className="tabular-nums">
-                      {one.findings.open} of {one.findings.total}
-                    </Cell>
-                  </Row>
-                ))}
-              </Table>
-              <LoadMore
-                query={query}
-                action="Show more assessments"
-                end={`All ${count(found.length, 'assessment')} are shown.`}
-              />
-            </>
-          ) : (
-            <Empty title={status ? 'No assessments with this status' : 'No assessments yet'}>
-              {manages
-                ? 'An assessment says what may be tested, who allowed it and who takes part. You see those that you take part in, and admins see all of them.'
-                : 'An assessment appears here when a manager adds you to it.'}
-            </Empty>
-          )}
-        </div>
-      ) : query.isError ? (
-        <LoadProblem failure={query.error} retry={query.refetch} />
-      ) : (
-        <LoadingRows what="Loading assessments" />
-      )}
+      <Handoff
+        loading={<LoadingRows what="Loading assessments" />}
+        failure={query.error}
+        retry={query.refetch}
+      >
+        {found && (
+          <div className="grid grid-cols-1 gap-4">
+            {(found.length > 0 || status) && (
+              <AboveTable>
+                <div className="flex flex-wrap items-end gap-3">
+                  <Filter name="Status">
+                    <Select
+                      aria-label="Status"
+                      value={status ?? ''}
+                      onChange={(event) => change({ status: event.target.value })}
+                    >
+                      <option value="">Every status</option>
+                      {AssessmentStatus.options.map((one) => (
+                        <option key={one} value={one}>
+                          {assessmentStatusName[one]}
+                        </option>
+                      ))}
+                    </Select>
+                  </Filter>
+                  <SortSelect {...sorting} />
+                </div>
+              </AboveTable>
+            )}
+            {found.length ? (
+              <>
+                <Table
+                  label="Assessments"
+                  columns={[
+                    sortedColumn('Assessment', 'name', sorting),
+                    'Status',
+                    sortedColumn('Dates', 'startsOn', sorting),
+                    'Systems',
+                    'Open findings',
+                  ]}
+                >
+                  {found.map((one) => (
+                    <Row key={one.id}>
+                      <Cell className="py-1.5 columns:w-1/3">
+                        <Link
+                          href={assessmentPath(org, one.id)}
+                          className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-fast hover:text-blue hover:underline"
+                        >
+                          {one.name}
+                        </Link>
+                      </Cell>
+                      <Cell label="Status">{assessmentStatusName[one.status]}</Cell>
+                      <Cell label="Dates">
+                        {dayText(one.startsOn)} to {dayText(one.endsOn)}
+                      </Cell>
+                      <Cell label="Systems" className="wrap-anywhere">
+                        {one.systems.length ? (
+                          one.systems.map(({ name }) => name).join(', ')
+                        ) : (
+                          <span className="text-soft">None yet</span>
+                        )}
+                      </Cell>
+                      <Cell label="Open findings" className="tabular-nums">
+                        {one.findings.open} of {one.findings.total}
+                      </Cell>
+                    </Row>
+                  ))}
+                </Table>
+                <LoadMore
+                  query={query}
+                  action="Show more assessments"
+                  end={`All ${count(found.length, 'assessment')} are shown.`}
+                />
+              </>
+            ) : (
+              <Empty title={status ? 'No assessments with this status' : 'No assessments yet'}>
+                {manages
+                  ? 'An assessment says what may be tested, who allowed it and who takes part. You see those that you take part in, and admins see all of them.'
+                  : 'An assessment appears here when a manager adds you to it.'}
+              </Empty>
+            )}
+          </div>
+        )}
+      </Handoff>
       {creating && <NewAssessmentDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>
   );

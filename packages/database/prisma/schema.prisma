@@ -478,6 +478,7 @@ model Notification {
   actorId        String?          @map("actor_id") @db.Uuid // empty for reminders
   endsOn         DateTime?        @map("ends_on") @db.Date // reminders only: the end or due date they are about
   readAt         DateTime?        @map("read_at") @db.Timestamptz(3)
+  archivedAt     DateTime?        @map("archived_at") @db.Timestamptz(3) // only what is read
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   recipient      Membership       @relation("recipient", fields: [organizationId, recipientId], references: [organizationId, id])
   actor          Membership?      @relation("actor", fields: [organizationId, actorId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)

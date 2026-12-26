@@ -25,6 +25,7 @@ const notification = (n: number, more: Partial<Notification> = {}): Notification
   kind: 'assigned',
   at: '2026-12-24T10:00:00.000Z',
   read: false,
+  archived: false,
   actor: 'Mara Lindqvist',
   task: listedTask(n),
   finding: null,
@@ -274,4 +275,80 @@ test('an older unread one is not called new', async () => {
   await waitFor(() => expect(bells()[0]).toBe('Notifications, 1 unread'));
   await screen.findByRole('link', { name: 'Task 1' });
   expect(screen.queryByRole('button', { name: 'Show new notifications' })).toBeNull();
+});
+
+/** jsdom has no layout, so the buttons behind a row get their width here. */
+const swipe = (row: Element, by: number) => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(192);
+  HTMLElement.prototype.setPointerCapture = () => {};
+  const at = (x: number) => ({ pointerId: 1, button: 0, clientX: 300 + x, clientY: 50 });
+  fireEvent.pointerDown(row, at(0));
+  fireEvent.pointerMove(row, at(by / 2));
+  fireEvent.pointerMove(row, at(by));
+  fireEvent.pointerUp(row, at(by));
+};
+/** The library does not know that `inert` takes them away. */
+const behind = () => screen.getAllByRole('button', { name: 'Archive' })[0]!;
+const isOpen = () => behind().closest('[inert]') === null;
+
+test('a row that is pushed aside offers its actions, and opens nothing by accident', async () => {
+  const { requests } = render({
+    [listRoute]: list([notification(1), notification(2)]),
+    [countRoute]: counted(2),
+    [`POST /orgs/halden/notifications/${id(401)}/archive`]: () => new Promise<Response>(() => {}),
+  });
+  const link = await screen.findByRole('link', { name: 'Task 1' });
+  const left = vi.fn((event: Event) => event.preventDefault());
+  link.addEventListener('click', left);
+  // Too short: it goes back.
+  swipe(link, -30);
+  fireEvent.click(link);
+  expect(isOpen()).toBe(false);
+  swipe(link, -120);
+  fireEvent.click(link);
+  expect(isOpen()).toBe(true);
+  // Pressing the row puts it back, and only the next press opens it.
+  fireEvent.pointerDown(link, { pointerId: 1, button: 0 });
+  fireEvent.pointerUp(link, { pointerId: 1, button: 0 });
+  fireEvent.click(link);
+  expect(isOpen()).toBe(false);
+  expect(left).not.toHaveBeenCalled();
+  expect(requests.some(({ route }) => route.startsWith('POST'))).toBe(false);
+
+  swipe(link, -120);
+  fireEvent.click(behind());
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Task 1' })).toBeNull());
+  await waitFor(() => expect(bells()[0]).toBe('Notifications, 1 unread'));
+  expect(requests.some(({ route }) => route.endsWith(`${id(401)}/archive`))).toBe(true);
+});
+
+test('the menu of a row does the same, and a refusal brings the row back', async () => {
+  render({
+    [listRoute]: list([notification(1, { read: true })]),
+    [countRoute]: counted(0),
+    [`POST /orgs/halden/notifications/${id(401)}/archive`]: failure(429, 'SLOW', 'Wait a moment.'),
+  });
+  fireEvent.keyDown(await screen.findByRole('button', { name: 'Actions for Task 1' }), {
+    key: 'Enter',
+  });
+  screen.getByRole('menuitem', { name: 'Mark as unread' });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+  await screen.findByText('Wait a moment.');
+  await screen.findByRole('link', { name: 'Task 1' });
+});
+
+test('what was put away has its own list and can come back', async () => {
+  goTo('/?show=archived');
+  render({
+    [`${listRoute}?archived=true`]: list([notification(1, { read: true, archived: true })]),
+    [countRoute]: counted(1, notification(2)),
+    [`POST /orgs/halden/notifications/${id(401)}/restore`]: () => new Promise<Response>(() => {}),
+  });
+  fireEvent.keyDown(await screen.findByRole('button', { name: 'Actions for Task 1' }), {
+    key: 'Enter',
+  });
+  expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Show new notifications' })).toBeNull();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Move back' }));
+  await screen.findByText('Nothing is archived');
 });

@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { isCalm } from '@/lib/motion';
 
 /** The part of the landing page that moves with scrolling. It reads just as well without that. */
 export function Story({ children }: { children: ReactNode }) {
   const story = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (isCalm()) return;
     let left = false;
     let undo = () => {};
     import('./motion').then(

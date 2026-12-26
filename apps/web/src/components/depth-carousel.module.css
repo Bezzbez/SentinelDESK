@@ -1,0 +1,100 @@
+/* The cards stand in a half circle. Their places are classes, because the server draws them too and
+   the Content Security Policy refuses style attributes in what it sends. */
+.room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  perspective: 1200px;
+  touch-action: pan-y;
+}
+.stage {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  transform-style: preserve-3d;
+  /* While it is dragged, everything follows the finger a little. */
+  translate: var(--pull, 0) 0;
+  transition: translate var(--transition-duration-slow) var(--ease-glide);
+}
+.stage[data-dragged] {
+  transition: none;
+}
+.card {
+  grid-area: 1 / 1;
+  width: min(46rem, 78vw);
+  transition:
+    transform 0.55s var(--ease-glide),
+    opacity 0.55s var(--ease-glide);
+}
+.card[data-at='0'] {
+  z-index: 3;
+}
+.card[data-at='1'],
+.card[data-at='-1'] {
+  z-index: 2;
+  opacity: 0.55;
+  cursor: pointer;
+}
+.card[data-at='1'] {
+  transform: translate3d(46%, 0, -260px) rotateY(-24deg);
+}
+.card[data-at='-1'] {
+  transform: translate3d(-46%, 0, -260px) rotateY(24deg);
+}
+.card[data-at='2'],
+.card[data-at='-2'] {
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.55s var(--ease-glide),
+    opacity 0.55s var(--ease-glide),
+    visibility 0s 0.55s;
+}
+.card[data-at='2'] {
+  transform: translate3d(80%, 0, -520px) rotateY(-32deg);
+}
+.card[data-at='-2'] {
+  transform: translate3d(-80%, 0, -520px) rotateY(32deg);
+}
+
+/* Two layers of lines behind the cards. The near one moves farther with every card, and both drift. */
+.back {
+  position: absolute;
+  inset: 0 -30%;
+  z-index: -1;
+  transition: translate 0.8s var(--ease-glide);
+  mask: radial-gradient(50% 75% at 50% 50%, #000 30%, transparent);
+}
+.back::before {
+  position: absolute;
+  inset: 0 -12rem;
+  background: repeating-linear-gradient(100deg, var(--line) 0 2px, transparent 3px 12rem);
+  animation: drift 24s linear infinite;
+  animation-play-state: var(--drift, running);
+  content: '';
+}
+.far {
+  --line: rgb(56 189 248 / 0.32);
+  translate: calc(var(--card, 0) * -0.6rem) 0;
+}
+.near {
+  --line: rgb(167 139 250 / 0.42);
+  translate: calc(var(--card, 0) * -2rem) 0;
+}
+.near::before {
+  animation-duration: 14s;
+}
+.resting {
+  --drift: paused;
+}
+@keyframes drift {
+  to {
+    transform: translateX(12.19rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    translate: none;
+  }
+}

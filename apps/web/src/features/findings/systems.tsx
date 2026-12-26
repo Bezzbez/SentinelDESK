@@ -8,7 +8,7 @@ import { useAnnounce } from '@/components/announcer';
 import { ChangedMeanwhile } from '@/components/changed-meanwhile';
 import { Empty } from '@/components/empty';
 import { FormDialog } from '@/components/form-dialog';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
@@ -44,39 +44,36 @@ export function Systems() {
           </Button>
         )}
       </FindingsHeader>
-      {data ? (
-        data.systems.length ? (
-          <Table label="Systems" columns={['System', 'Kind', 'Environment', 'Actions']}>
-            {data.systems.map((system) => (
-              <Row key={system.id}>
-                <Cell className="font-medium wrap-anywhere columns:w-2/5">{system.name}</Cell>
-                <Cell label="Kind">{systemKindName[system.kind]}</Cell>
-                <Cell label="Environment">{environmentName[system.environment]}</Cell>
-                <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
-                  <Button
-                    look="quiet"
-                    className="px-4"
-                    aria-label={`Edit ${system.name}`}
-                    onClick={(event) => ask(system, event.currentTarget)}
-                  >
-                    <Pencil aria-hidden="true" className="size-4" />
-                    Edit
-                  </Button>
-                </Cell>
-              </Row>
-            ))}
-          </Table>
-        ) : (
-          <Empty title="No systems yet">
-            Add the apps and services that your assessments test. SentinelDesk only keeps their
-            names and never connects to them.
-          </Empty>
-        )
-      ) : error ? (
-        <LoadProblem failure={error} retry={refetch} />
-      ) : (
-        <LoadingRows what="Loading systems" />
-      )}
+      <Handoff loading={<LoadingRows what="Loading systems" />} failure={error} retry={refetch}>
+        {data &&
+          (data.systems.length ? (
+            <Table label="Systems" columns={['System', 'Kind', 'Environment', 'Actions']}>
+              {data.systems.map((system) => (
+                <Row key={system.id}>
+                  <Cell className="font-medium wrap-anywhere columns:w-2/5">{system.name}</Cell>
+                  <Cell label="Kind">{systemKindName[system.kind]}</Cell>
+                  <Cell label="Environment">{environmentName[system.environment]}</Cell>
+                  <Cell className="w-0 rows:ml-auto rows:w-auto rows:basis-auto max-sm:basis-full max-sm:pt-2">
+                    <Button
+                      look="quiet"
+                      className="px-4"
+                      aria-label={`Edit ${system.name}`}
+                      onClick={(event) => ask(system, event.currentTarget)}
+                    >
+                      <Pencil aria-hidden="true" className="size-4" />
+                      Edit
+                    </Button>
+                  </Cell>
+                </Row>
+              ))}
+            </Table>
+          ) : (
+            <Empty title="No systems yet">
+              Add the apps and services that your assessments test. SentinelDesk only keeps their
+              names and never connects to them.
+            </Empty>
+          ))}
+      </Handoff>
       {open && (
         <SystemDialog
           key={open === 'new' ? 'new' : open.id}

@@ -219,6 +219,59 @@ describe('reading', () => {
   });
 });
 
+describe('putting away', () => {
+  const act = async (by: Person, id: string, what: string) =>
+    (await by.client.call('post', url(`/${id}/${what}`))).status;
+
+  it('takes it out of the list and the number, and it can come back', async () => {
+    await comment(scene.colleague);
+    await comment(scene.manager);
+    const [newest, older] = await list(scene.member);
+    for (let i = 0; i < 2; i++) expect(await act(scene.member, newest!.id, 'archive')).toBe(204);
+    expect(await unread(scene.member)).toBe(1);
+    expect((await list(scene.member)).map(({ id }) => id)).toEqual([older!.id]);
+    expect(await list(scene.member, '?unread=true')).toHaveLength(1);
+    expect(await list(scene.member, '?archived=true')).toMatchObject([
+      { id: newest!.id, read: true, archived: true },
+    ]);
+
+    expect(await act(scene.member, newest!.id, 'restore')).toBe(204);
+    expect(await list(scene.member, '?archived=true')).toEqual([]);
+    expect(await list(scene.member)).toMatchObject([
+      { id: newest!.id, read: true, archived: false },
+      { id: older!.id, read: false },
+    ]);
+  });
+
+  it('is undone by marking it as unread', async () => {
+    await comment(scene.colleague);
+    const [notice] = await list(scene.member);
+    await act(scene.member, notice!.id, 'archive');
+    expect(await act(scene.member, notice!.id, 'unread')).toBe(204);
+    expect(await unread(scene.member)).toBe(1);
+    expect(await list(scene.member)).toMatchObject([{ read: false, archived: false }]);
+  });
+
+  it.each(['unread', 'archive', 'restore'])('"%s" is refused for anyone else', async (what) => {
+    await comment(scene.colleague);
+    const [notice] = await list(scene.member);
+    for (const by of [scene.admin, scene.manager, scene.colleague])
+      expect(await act(by, notice!.id, what)).toBe(404);
+    await scene.leave(scene.member);
+    expect(await act(scene.member, notice!.id, what)).toBe(404);
+    expect(
+      await scene.inOrg((t) => t.notification.count({ where: { readAt: null, archivedAt: null } })),
+    ).toBe(1);
+  });
+
+  it('is never unread in the database', async () => {
+    await comment(scene.colleague);
+    await expect(
+      scene.inOrg((t) => t.notification.updateMany({ data: { archivedAt: new Date() } })),
+    ).rejects.toThrow();
+  });
+});
+
 describe('asking for the number', () => {
   const session = () =>
     h.db.accounts.session.findFirstOrThrow({ where: { userId: scene.member.user.id } });

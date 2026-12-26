@@ -3,6 +3,7 @@ import {
   checkLayout,
   createPeople,
   enterCode,
+  holdDown,
   invite,
   linkFor,
   password,
@@ -63,7 +64,7 @@ test('joining, proving an email address, leaving and coming back', async ({ brow
     await leo.goto(`${home}/settings`);
     await leo.getByRole('button', { name: 'Leave the organization' }).click();
     await expect(leo.getByRole('dialog', { name: 'Leave Halden People?' })).toBeVisible();
-    await leo.getByRole('button', { name: 'Leave', exact: true }).click();
+    await holdDown(leo.getByRole('button', { name: 'Leave', exact: true }));
     await expect(leo.getByRole('dialog')).toHaveCount(0);
   };
   await leave();

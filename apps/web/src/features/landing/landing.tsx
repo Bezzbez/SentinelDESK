@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { ChainPanel, DatesPanel, ProofPanel, WorkPanel } from './panels';
 import { Sky } from './sky';
 import { Story } from './story';
+import { Tour } from './tour';
 
 const side = 'px-[max(5vw,1rem)]';
 /** Below the crystal, the text can come in front of it, so it brings its own dark ground. */
@@ -18,7 +19,7 @@ const ground =
 export function Landing() {
   return (
     <>
-      <main>
+      <main data-dark>
         <Story>
           <Sky />
           <header
@@ -86,6 +87,18 @@ export function Landing() {
                 </div>
               ))}
             </dl>
+          </div>
+        </section>
+
+        <section className="overflow-hidden border-t border-line py-24 wide:py-32">
+          <div className={cn('mb-8 grid justify-items-center gap-3 text-center', side)}>
+            <h2 className="text-[clamp(min(1.875rem,11vw),3.4vw,2.625rem)] leading-[1.1]">
+              Look around before you sign in
+            </h2>
+            <p className="text-lg text-soft">Five pages of the app, with sample data.</p>
+          </div>
+          <div className={side}>
+            <Tour />
           </div>
         </section>
 

@@ -7,6 +7,7 @@ import { CircleCheck, FileText, Pencil, Play, Plus, UsersRound } from 'lucide-re
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
+import { AvatarStack } from '@/components/avatar-stack';
 import { useAnnounce } from '@/components/announcer';
 import { BackLink } from '@/components/back-link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -155,7 +156,8 @@ function LoadedAssessment({ assessment }: { assessment: AssessmentDetails }) {
             <span className="block text-sm text-soft">{count(systems.length, 'system')}</span>
             {systems.map((system) => system.name).join(', ') || 'None yet'}
           </p>
-          <div>
+          <div className="group">
+            {participants.length > 1 && <AvatarStack people={participants} className="mb-2" />}
             <p className="text-sm text-soft">
               {count(participants.length, 'person takes', 'people take')} part
             </p>

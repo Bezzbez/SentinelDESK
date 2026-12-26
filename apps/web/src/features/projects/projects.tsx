@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
@@ -77,41 +77,43 @@ export function Projects() {
         label="Search projects by name or summary"
       />
 
-      {projects.data ? (
-        projects.data.length ? (
-          <>
-            <ul
-              aria-label={list.value === 'at-risk' ? 'Projects at risk' : `${list.name} projects`}
-              className={cn(
-                'animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 transition-opacity duration-fast',
-                projects.isPlaceholderData && 'opacity-60',
-              )}
-            >
-              {projects.data.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </ul>
-            <LoadMore
-              query={projects}
-              action="Show more projects"
-              end={`${count(projects.data.length, 'project')} shown, that is all.`}
+      <Handoff
+        className="gap-6"
+        loading={<LoadingRows what="Loading projects" />}
+        failure={projects.error}
+        retry={projects.refetch}
+      >
+        {projects.data &&
+          (projects.data.length ? (
+            <>
+              <ul
+                aria-label={list.value === 'at-risk' ? 'Projects at risk' : `${list.name} projects`}
+                className={cn(
+                  'animate-rise grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4 transition-opacity duration-fast',
+                  projects.isPlaceholderData && 'opacity-60',
+                )}
+              >
+                {projects.data.map((project) => (
+                  <ProjectCard key={project.id} project={project} />
+                ))}
+              </ul>
+              <LoadMore
+                query={projects}
+                action="Show more projects"
+                end={`${count(projects.data.length, 'project')} shown, that is all.`}
+              />
+            </>
+          ) : search ? (
+            <NoMatch
+              title="No matching projects"
+              advice="Try another word, or look in another list."
+              action="Show all of this list"
+              onClear={() => find('')}
             />
-          </>
-        ) : search ? (
-          <NoMatch
-            title="No matching projects"
-            advice="Try another word, or look in another list."
-            action="Show all of this list"
-            onClear={() => find('')}
-          />
-        ) : (
-          <NoProjects list={list.value} manages={manages} />
-        )
-      ) : projects.isError ? (
-        <LoadProblem failure={projects.error} retry={projects.refetch} />
-      ) : (
-        <LoadingRows what="Loading projects" />
-      )}
+          ) : (
+            <NoProjects list={list.value} manages={manages} />
+          ))}
+      </Handoff>
       {creating && <NewProjectDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>
   );

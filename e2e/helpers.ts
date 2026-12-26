@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { expect, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 export const password = 'copper lantern over quiet water';
 
@@ -175,6 +175,11 @@ export function createPeople(browser: Browser, organization: string) {
   };
 
   return { problems, open, join, createOrganization };
+}
+
+/** Keeps a button pressed until it is full, for steps that take something away. */
+export async function holdDown(button: Locator) {
+  await button.click({ delay: 1_300 });
 }
 
 /** Starts on the People page. */

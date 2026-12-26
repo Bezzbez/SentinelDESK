@@ -51,12 +51,18 @@ export const list = (
   db: TenantDb,
   organizationId: string,
   caller: Caller,
-  { unread, after, take }: { unread: boolean; after: Place | null; take: number },
+  {
+    unread,
+    archived,
+    after,
+    take,
+  }: { unread: boolean; archived: boolean; after: Place | null; take: number },
 ) =>
   db.notification.findMany({
     where: {
       AND: [
         mine(organizationId, caller),
+        { archivedAt: archived ? { not: null } : null },
         unread ? { readAt: null } : {},
         after ? { ...upTo(after), NOT: { id: after.id } } : {},
       ],
@@ -95,6 +101,15 @@ export const markRead = (
     },
     data: { readAt: new Date() },
   });
+
+/** What its reader did with one of their own. */
+export const change = (
+  db: TenantDb,
+  organizationId: string,
+  caller: Caller,
+  id: string,
+  data: Pick<Prisma.NotificationUncheckedUpdateManyInput, 'readAt' | 'archivedAt'>,
+) => db.notification.updateMany({ where: { ...mine(organizationId, caller), id }, data });
 
 export const create = (db: TenantDb, data: Prisma.NotificationUncheckedCreateInput) =>
   db.notification.create({ data });

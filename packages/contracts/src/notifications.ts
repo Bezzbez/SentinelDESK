@@ -5,6 +5,7 @@ import { Finding } from './findings';
 import { Task } from './work';
 
 const Org = z.strictObject({ org: Slug });
+const One = z.strictObject({ org: Slug, id: Id });
 
 /** A task is due soon from this many days before its end date, until it is late. */
 export const dueSoonDays = 2;
@@ -34,6 +35,8 @@ export const Notification = z.strictObject({
   kind: NotificationKind,
   at: Timestamp,
   read: z.boolean(),
+  /** Put away by its reader. Always read too. */
+  archived: z.boolean(),
   /** Who caused it. Null for reminders. */
   actor: z.string().nullable(),
   /** What it is about, as it is now. One of these two is always there. */
@@ -44,12 +47,16 @@ export type Notification = z.infer<typeof Notification>;
 
 /** Always the caller's own. One about a task or finding they can no longer see is left out. */
 export const notifications = {
-  /** Newest first. */
+  /** Newest first. Without `archived`, those that were put away are left out. */
   list: endpoint({
     method: 'GET',
     path: '/orgs/:org/notifications',
     params: Org,
-    query: z.strictObject({ unread: z.stringbool().optional(), ...Paging }),
+    query: z.strictObject({
+      unread: z.stringbool().optional(),
+      archived: z.stringbool().optional(),
+      ...Paging,
+    }),
     response: z.strictObject({ notifications: z.array(Notification), next: Next }),
   }),
   /** Small, because the web app asks for it every minute, also when nobody is there. */
@@ -67,7 +74,25 @@ export const notifications = {
   read: endpoint({
     method: 'POST',
     path: '/orgs/:org/notifications/:id/read',
-    params: z.strictObject({ org: Slug, id: Id }),
+    params: One,
+  }),
+  /** Also takes it back when it was put away. */
+  unread: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/notifications/:id/unread',
+    params: One,
+  }),
+  /** Marks it read as well. */
+  archive: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/notifications/:id/archive',
+    params: One,
+  }),
+  /** Takes it back into the list. It stays read. */
+  restore: endpoint({
+    method: 'POST',
+    path: '/orgs/:org/notifications/:id/restore',
+    params: One,
   }),
   /** Up to and including the newest one on the screen, so that later ones stay unread. */
   readAll: endpoint({

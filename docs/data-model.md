@@ -51,7 +51,7 @@ erDiagram
 ## Notifications (Milestone 3)
 | Table | Main fields |
 |---|---|
-| `notification` | recipient_id, kind (four about tasks, nine about findings), task_id or finding_id, actor_id, ends_on (reminders only: the end or due date), read_at |
+| `notification` | recipient_id, kind (four about tasks, nine about findings), task_id or finding_id, actor_id, ends_on (reminders only: the end or due date), read_at, archived_at (only what is read) |
 
 ## Security Lab (Milestone 4)
 | Table | Main fields |

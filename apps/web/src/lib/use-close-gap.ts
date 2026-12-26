@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { duration, ease, inCss, isCalm } from './motion';
 
-const glide = { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+const glide = { duration: duration.normal, easing: inCss(ease.glide) };
 
 /**
  * When one entry of a list goes away, the ones below it move up instead of jumping. The entry itself
@@ -25,7 +26,7 @@ export function useCloseGap(list: RefObject<HTMLElement | null>, keys: string[])
     const oneLeft =
       was.length === is.length + 1 &&
       was.slice(place + 1).join('\n') === is.slice(place).join('\n');
-    if (!oneLeft || !list.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!oneLeft || !list.current || isCalm()) return;
     const gap = height.current - list.current.offsetHeight;
     if (gap <= 0) return;
     for (const entry of [...list.current.children].slice(place))

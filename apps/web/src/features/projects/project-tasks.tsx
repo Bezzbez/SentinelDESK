@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { Empty } from '@/components/empty';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { Segments } from '@/components/segments';
 import { Button } from '@/components/ui/button';
@@ -73,31 +73,28 @@ export function ProjectTasks({ project }: { project: ProjectDetails }) {
         </div>
       )}
 
-      {tasks ? (
-        !tasks.length ? (
-          <Empty title="No tasks yet">
-            {project.status !== 'active'
-              ? 'This project ended without tasks.'
-              : role === 'member'
-                ? 'A manager plans the work of this project here.'
-                : 'Use “New task” to plan the first piece of work, with an owner and an end date.'}
-          </Empty>
-        ) : (
-          <div key={view} className="animate-rise min-w-0">
-            {view === 'board' ? (
-              <Board tasks={tasks} />
-            ) : view === 'timeline' ? (
-              <Timeline tasks={tasks} />
-            ) : (
-              <TaskTable tasks={tasks} />
-            )}
-          </div>
-        )
-      ) : isError ? (
-        <LoadProblem failure={error} retry={refetch} />
-      ) : (
-        <LoadingRows what="Loading tasks" />
-      )}
+      <Handoff loading={<LoadingRows what="Loading tasks" />} failure={error} retry={refetch}>
+        {tasks &&
+          (!tasks.length ? (
+            <Empty title="No tasks yet">
+              {project.status !== 'active'
+                ? 'This project ended without tasks.'
+                : role === 'member'
+                  ? 'A manager plans the work of this project here.'
+                  : 'Use “New task” to plan the first piece of work, with an owner and an end date.'}
+            </Empty>
+          ) : (
+            <div key={view} className="animate-rise min-w-0">
+              {view === 'board' ? (
+                <Board tasks={tasks} />
+              ) : view === 'timeline' ? (
+                <Timeline tasks={tasks} />
+              ) : (
+                <TaskTable tasks={tasks} />
+              )}
+            </div>
+          ))}
+      </Handoff>
     </section>
   );
 }

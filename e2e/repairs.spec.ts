@@ -116,7 +116,7 @@ test('what the second judgment found stays repaired', async ({ browser }) => {
     await expect(mara.getByRole('dialog')).toHaveCount(0);
     await shown(mara, 'Actions for Engineering').press('Enter');
     await mara.getByRole('menuitem', { name: 'Delete' }).press('Enter');
-    await shown(mara, 'Delete the team').press('Enter');
+    await shown(mara, 'Delete the team').press('Enter', { delay: 1_300 });
     await expect(mara.getByRole('dialog')).toHaveCount(0);
     await expect(mara.getByRole('heading', { level: 1 })).toBeFocused();
   });

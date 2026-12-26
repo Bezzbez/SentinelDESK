@@ -46,6 +46,29 @@
   --breakpoint-wide: 761px;
 }
 
+/* Light colors (D91). The landing and sign-in pages stay dark, because their pictures are: they say
+   so with `data-dark`. Every pair was calculated: text has at least 4.6 to 1 on every background. */
+@media screen {
+  :root[data-theme='light']:not(:has([data-dark])) {
+    color-scheme: light;
+    --color-bg: #e9eef6;
+    --color-panel: #ffffff;
+    --color-navy: #f3f6fb;
+    --color-line: #d0d9e7;
+    --color-field: #6b7a94;
+    --color-ink: #10192b;
+    --color-soft: #43516a;
+    --color-blue: #0b5f8a;
+    --color-violet: #5b3fc4;
+    --color-critical: #b3202a;
+    --color-high: #983f06;
+    --color-medium: #6f5200;
+    --color-low: #46587a;
+    --paper: url('/brand/paper-light.webp');
+    --paper-edge: rgb(60 80 120 / 0.1);
+  }
+}
+
 /* A table shows columns where it has the room, and labelled rows where it does not. In rem, so that
    a large browser font counts too. */
 @custom-variant columns (@container table (width >= 52rem));
@@ -79,8 +102,12 @@
         rgb(var(--paper-light, 157 176 205) / 0.11),
         transparent
       ),
-      radial-gradient(140vmax 100vmax at 50% 35%, transparent 45%, rgb(0 0 0 / 0.5)),
-      url('/brand/paper.webp') 0 0 / 24rem;
+      radial-gradient(
+        140vmax 100vmax at 50% 35%,
+        transparent 45%,
+        var(--paper-edge, rgb(0 0 0 / 0.5))
+      ),
+      var(--paper, url('/brand/paper.webp')) 0 0 / 24rem;
   }
   body:has([data-area='work'])::before {
     --paper-light: 56 189 248;
@@ -195,6 +222,13 @@
   mask: radial-gradient(closest-side, #000 60%, transparent);
 }
 
+/* Drawn for dark pages: turned around, they keep their colors on light ones. */
+@layer components {
+  :root[data-theme='light'] :is(.empty-art, .folder-art) {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+
 /* components/glass-icon.tsx. The body floats over its base and lifts when someone points at it. */
 @layer components {
   .glass-icon {
@@ -303,6 +337,16 @@
 /* The page has its own arrival, animate-rise. */
 ::view-transition-new(.page-arrives) {
   animation: none;
+}
+/* The circle of lib/theme.ts. The old colors stay below it until it has passed. */
+:root[data-wipe]::view-transition-old(root),
+:root[data-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* The new colors are there at once, and only the circle takes time. */
+:root[data-wipe] :is(*, ::before, ::after) {
+  transition: none !important;
 }
 ::view-transition-group(.glide) {
   animation-duration: var(--transition-duration-slow);
@@ -424,6 +468,32 @@
 /* Appears only when loading takes long enough to notice. */
 @utility animate-late {
   animation: late 0.2s 0.2s both;
+}
+/* The grey shape goes while the content arrives: components/handoff.tsx. */
+@utility animate-leave {
+  animation: leave var(--transition-duration-normal) ease-out both;
+}
+/* A light over grey shapes, for as long as they wait. Only the light moves. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--color-soft) 14%, transparent) 50%,
+      transparent 70%
+    );
+    animation: beam 1.6s ease-in-out infinite both;
+    content: '';
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
 }
 @utility animate-breathe {
   animation: breathe 1.6s ease-in-out infinite;

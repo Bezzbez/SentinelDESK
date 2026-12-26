@@ -3,7 +3,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { PageMissing } from '@/components/page-missing';
 import { PageTitle } from '@/components/page-title';
@@ -44,18 +44,20 @@ export function Organizations() {
         )}
       </header>
 
-      {data ? (
-        <OrganizationList
-          organizations={data}
-          query={organizations}
-          search={search}
-          onSearch={setSearch}
-        />
-      ) : error ? (
-        <LoadProblem failure={error} retry={refetch} />
-      ) : (
-        <LoadingRows what="Loading organizations" />
-      )}
+      <Handoff
+        loading={<LoadingRows what="Loading organizations" />}
+        failure={error}
+        retry={refetch}
+      >
+        {data && (
+          <OrganizationList
+            organizations={data}
+            query={organizations}
+            search={search}
+            onSearch={setSearch}
+          />
+        )}
+      </Handoff>
       {creating && <NewOrganizationDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>
   );

@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { Download } from '@/components/download';
 import { Empty } from '@/components/empty';
 import { LoadMore } from '@/components/load-more';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { PageTitle } from '@/components/page-title';
@@ -52,55 +52,57 @@ export function Tasks() {
               : found && (tasks.hasNextPage ? 'First ' : '') + count(found.length, 'task')}
           </p>
         </Download>
-        {found ? (
-          <div
-            className={cn(
-              'animate-rise grid gap-4 transition-opacity duration-fast',
-              tasks.isPlaceholderData && 'opacity-60',
-            )}
-          >
-            {found.length ? (
-              <>
-                <TaskTable
-                  tasks={found}
-                  withProject
-                  sorting={{
-                    sort: filters.sort,
-                    words: sortWords,
-                    onSort: (sort) => change({ sort }),
-                  }}
+        <Handoff
+          loading={<LoadingRows what="Loading tasks" />}
+          failure={tasks.error}
+          retry={tasks.refetch}
+        >
+          {found && (
+            <div
+              className={cn(
+                'animate-rise grid gap-4 transition-opacity duration-fast',
+                tasks.isPlaceholderData && 'opacity-60',
+              )}
+            >
+              {found.length ? (
+                <>
+                  <TaskTable
+                    tasks={found}
+                    withProject
+                    sorting={{
+                      sort: filters.sort,
+                      words: sortWords,
+                      onSort: (sort) => change({ sort }),
+                    }}
+                  />
+                  <LoadMore
+                    query={tasks}
+                    action="Show more tasks"
+                    end={`All ${count(found.length, 'task')} are shown.`}
+                  />
+                </>
+              ) : toAddress({ ...filters, sort: startFilters.sort }) ? (
+                <NoMatch
+                  title="No matching tasks"
+                  advice="Try another title or fewer filters."
+                  action="Show my unfinished tasks"
+                  onClear={() => show({ ...startFilters, sort: filters.sort })}
                 />
-                <LoadMore
-                  query={tasks}
-                  action="Show more tasks"
-                  end={`All ${count(found.length, 'task')} are shown.`}
-                />
-              </>
-            ) : toAddress({ ...filters, sort: startFilters.sort }) ? (
-              <NoMatch
-                title="No matching tasks"
-                advice="Try another title or fewer filters."
-                action="Show my unfinished tasks"
-                onClear={() => show({ ...startFilters, sort: filters.sort })}
-              />
-            ) : (
-              <Empty
-                title="You have no unfinished tasks"
-                action={
-                  <Button look="quiet" onClick={() => change({ owner: 'everyone' })}>
-                    Show everyone&apos;s tasks
-                  </Button>
-                }
-              >
-                Tasks that you own appear here until they are done.
-              </Empty>
-            )}
-          </div>
-        ) : tasks.isError ? (
-          <LoadProblem failure={tasks.error} retry={tasks.refetch} />
-        ) : (
-          <LoadingRows what="Loading tasks" />
-        )}
+              ) : (
+                <Empty
+                  title="You have no unfinished tasks"
+                  action={
+                    <Button look="quiet" onClick={() => change({ owner: 'everyone' })}>
+                      Show everyone&apos;s tasks
+                    </Button>
+                  }
+                >
+                  Tasks that you own appear here until they are done.
+                </Empty>
+              )}
+            </div>
+          )}
+        </Handoff>
       </div>
     </div>
   );

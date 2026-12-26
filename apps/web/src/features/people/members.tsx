@@ -5,7 +5,7 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { LoadMore } from '@/components/load-more';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { NoMatch } from '@/components/no-match';
 import { AboveTable, SortSelect } from '@/components/sort-select';
@@ -129,43 +129,45 @@ export function Members() {
         </div>
       </AboveTable>
 
-      {found ? (
-        <div
-          className={cn(
-            'animate-rise grid gap-4 transition-opacity duration-fast',
-            members.isPlaceholderData && 'opacity-60',
-          )}
-        >
-          {found.length ? (
-            <>
-              <MembersTable
-                members={found}
-                sorting={sorting}
-                onAction={(member, action, trigger) => {
-                  opener.current = trigger;
-                  setOpen({ id: member.id, action });
-                }}
+      <Handoff
+        loading={<LoadingRows what="Loading people" />}
+        failure={members.error}
+        retry={members.refetch}
+      >
+        {found && (
+          <div
+            className={cn(
+              'animate-rise grid gap-4 transition-opacity duration-fast',
+              members.isPlaceholderData && 'opacity-60',
+            )}
+          >
+            {found.length ? (
+              <>
+                <MembersTable
+                  members={found}
+                  sorting={sorting}
+                  onAction={(member, action, trigger) => {
+                    opener.current = trigger;
+                    setOpen({ id: member.id, action });
+                  }}
+                />
+                <LoadMore
+                  query={members}
+                  action="Show more people"
+                  end={`All ${count(found.length, 'person', 'people')} are shown.`}
+                />
+              </>
+            ) : (
+              <NoMatch
+                title="No matching people"
+                advice="Try another name or fewer filters."
+                action="Show everyone"
+                onClear={() => change({ search: '', role: '', status: '' })}
               />
-              <LoadMore
-                query={members}
-                action="Show more people"
-                end={`All ${count(found.length, 'person', 'people')} are shown.`}
-              />
-            </>
-          ) : (
-            <NoMatch
-              title="No matching people"
-              advice="Try another name or fewer filters."
-              action="Show everyone"
-              onClear={() => change({ search: '', role: '', status: '' })}
-            />
-          )}
-        </div>
-      ) : members.isError ? (
-        <LoadProblem failure={members.error} retry={members.refetch} />
-      ) : (
-        <LoadingRows what="Loading people" />
-      )}
+            )}
+          </div>
+        )}
+      </Handoff>
       {open && chosen && (
         <MemberDialog
           member={chosen}

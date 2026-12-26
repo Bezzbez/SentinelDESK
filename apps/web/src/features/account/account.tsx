@@ -4,6 +4,7 @@ import { Loading } from '@/components/loading';
 import { PageTitle } from '@/components/page-title';
 import { useMe } from '@/lib/session';
 import { AppSection } from './app-section';
+import { ColorsSection } from './colors-section';
 import { EmailSection } from './email-section';
 import { NameSection } from './name-section';
 import { PasswordSection } from './password-section';
@@ -21,6 +22,7 @@ export function Account() {
         <p className="mt-1 text-soft wrap-anywhere">{user.email}</p>
       </div>
       <NameSection name={user.name} />
+      <ColorsSection />
       <EmailSection email={user.email} />
       <PasswordSection email={user.email} />
       <AppSection email={user.email} />

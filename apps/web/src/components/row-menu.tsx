@@ -11,6 +11,8 @@ interface Props<Action extends string> {
   label: string;
   /** Shows the word Actions at every width, not only on phones. */
   spelledOut?: boolean;
+  /** Only the three dots, at every width. */
+  small?: boolean;
   possible: readonly Action[];
   details: Record<Action, { name: string; Icon: LucideIcon }>;
   /** Gets the menu button too, so that a dialog can give focus back to it. */
@@ -21,6 +23,7 @@ interface Props<Action extends string> {
 export function RowMenu<Action extends string>({
   label,
   spelledOut,
+  small,
   possible,
   details,
   onAction,
@@ -31,10 +34,14 @@ export function RowMenu<Action extends string>({
       <MenuTrigger
         ref={trigger}
         aria-label={label}
-        className={cn(buttonStyle({ look: 'quiet' }), spelledOut ? 'px-4' : 'px-3 max-sm:w-full')}
+        className={cn(
+          buttonStyle({ look: small ? 'plain' : 'quiet' }),
+          spelledOut ? 'px-4' : 'px-3',
+          !spelledOut && !small && 'max-sm:w-full',
+        )}
       >
         <Ellipsis aria-hidden="true" className="size-5" />
-        <span className={cn(!spelledOut && 'sm:hidden')}>Actions</span>
+        {!small && <span className={cn(!spelledOut && 'sm:hidden')}>Actions</span>}
       </MenuTrigger>
       <MenuContent align="end">
         {possible.map((action) => {

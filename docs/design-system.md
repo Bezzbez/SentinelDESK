@@ -72,7 +72,13 @@ Reports are printed on white. `globals.css` gives the same color names darker va
 ## Every screen needs
 Loading, empty, error, no-permission and success states. An empty state says what belongs there and offers the next step. `folder` art is for the archive and `panels` for other empty states.
 
+## Light colors
+
+Everyone starts with dark ones (D91). The light values are in `globals.css` under `data-theme`, with a paper of their own. The lowest text contrast is 4.7 to 1 on every background and 4.9 on the darkest fibre of the paper. Never write a color into a component: use the names, so that both themes and print work.
+
 ## Motion
+
+Three durations and two curves, in `globals.css` and `lib/motion.ts`: `fast` 150 ms for a color or a press, `normal` 220 ms for something that moves, `slow` 380 ms for something large. What each interaction does and where it belongs is in `interactions.md`.
 | Tool | Owns |
 |---|---|
 | React Three Fiber | Landing corridor and crystal, loaded after the page |

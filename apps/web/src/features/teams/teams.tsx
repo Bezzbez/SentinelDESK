@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Empty } from '@/components/empty';
-import { LoadProblem } from '@/components/load-problem';
+import { Handoff } from '@/components/handoff';
 import { LoadingRows } from '@/components/loading-rows';
 import { RowMenu } from '@/components/row-menu';
 import { Button } from '@/components/ui/button';
@@ -48,21 +48,18 @@ export function Teams() {
           </Button>
         )}
       </PeopleHeader>
-      {data ? (
-        data.teams.length ? (
-          <TeamTable teams={data.teams} />
-        ) : (
-          <Empty title="No teams yet">
-            {manages
-              ? 'Create a team to give several people access to a project at once.'
-              : 'A team gives several people access to a project at once. Managers create them.'}
-          </Empty>
-        )
-      ) : error ? (
-        <LoadProblem failure={error} retry={refetch} />
-      ) : (
-        <LoadingRows what="Loading teams" />
-      )}
+      <Handoff loading={<LoadingRows what="Loading teams" />} failure={error} retry={refetch}>
+        {data &&
+          (data.teams.length ? (
+            <TeamTable teams={data.teams} />
+          ) : (
+            <Empty title="No teams yet">
+              {manages
+                ? 'Create a team to give several people access to a project at once.'
+                : 'A team gives several people access to a project at once. Managers create them.'}
+            </Empty>
+          ))}
+      </Handoff>
       {creating && <NewTeamDialog opener={newButton} onClose={() => setCreating(false)} />}
     </div>
   );

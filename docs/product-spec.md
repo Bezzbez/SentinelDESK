@@ -84,4 +84,4 @@ Shown in this order, each item once: critical findings; late tasks, with their m
 | Hardening and release | 6 |
 
 ## Not in version 1
-File uploads, single sign-on, real-time updates, a public API, billing, light theme, mobile apps, automated scanning.
+File uploads, single sign-on, real-time updates, a public API, billing, mobile apps, automated scanning.

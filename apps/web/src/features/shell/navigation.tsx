@@ -17,6 +17,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/avatar';
+import { ThemeButton } from '@/components/theme-button';
 import { Hexagon } from '@/components/brand/hexagon';
 import { Logo } from '@/components/brand/logo';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
@@ -175,7 +176,10 @@ export function Sidebar({ me, current, unread, onSearch }: BarProps) {
             </span>
           </span>
         </Link>
-        <SignOutButton className="justify-start px-3" />
+        <div className="flex">
+          <SignOutButton className="flex-1 justify-start px-3" />
+          <ThemeButton />
+        </div>
       </div>
     </header>
   );

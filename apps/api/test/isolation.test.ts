@@ -272,10 +272,13 @@ describe('the database, as the API user', () => {
     await expect(asOrg(b.id, 'delete from finding')).rejects.toThrow(/permission denied/);
   });
 
-  it('changes nothing of a notification but the time it was read', async () => {
+  it('changes nothing of a notification but when it was read and put away', async () => {
     const notice = [idsB.notifications];
     const set = (what: string) => `update notification set ${what} where id = $1`;
     expect((await asOrg(b.id, set('read_at = now()'), notice)).rowCount).toBe(1);
+    expect((await asOrg(b.id, set('read_at = now(), archived_at = now()'), notice)).rowCount).toBe(
+      1,
+    );
     expect((await asOrg(a.id, set('read_at = now()'), notice)).rowCount).toBe(0);
     for (const what of ['recipient_id = recipient_id', 'task_id = task_id', 'kind = kind'])
       await expect(asOrg(b.id, set(what), notice), what).rejects.toThrow(/permission denied/);
@@ -333,6 +336,9 @@ const validBody: Record<string, object | undefined> = {
   'PATCH /orgs/:org/comments/:id': { body: 'Hello', version: 1 },
   'DELETE /orgs/:org/comments/:id': undefined,
   'POST /orgs/:org/notifications/:id/read': undefined,
+  'POST /orgs/:org/notifications/:id/unread': undefined,
+  'POST /orgs/:org/notifications/:id/archive': undefined,
+  'POST /orgs/:org/notifications/:id/restore': undefined,
   'PATCH /orgs/:org/systems/:id': { name: 'New name', version: 1 },
   'GET /orgs/:org/assessments/:id': undefined,
   'PATCH /orgs/:org/assessments/:id': { name: 'New name', version: 1 },
