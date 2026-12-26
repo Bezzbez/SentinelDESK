@@ -54,6 +54,7 @@ describe('adding a finding', () => {
       planned: false,
       task: null,
       daysShort: null,
+      needsSecondPerson: false,
       awaitsConfirmation: false,
       cycle: 1,
       createdAt: expect.any(String),
