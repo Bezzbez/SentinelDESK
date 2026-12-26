@@ -16,6 +16,7 @@ export async function presentFindings(
   rows: FindingRow[],
   today: string,
 ): Promise<Finding[]> {
+  if (!rows.length) return [];
   const organizationId = c.organization.id;
   const assessments = await c.tenant.assessment.findMany({
     where: {

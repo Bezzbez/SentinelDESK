@@ -1,4 +1,10 @@
-import { dueSoonDays, Priority, type TaskSort, type TaskStatus } from '@sentineldesk/contracts';
+import {
+  dueSoonDays,
+  Priority,
+  type TaskNumbers,
+  type TaskSort,
+  type TaskStatus,
+} from '@sentineldesk/contracts';
 import type { Prisma, TenantDb } from '@sentineldesk/database';
 import { addDays, fromDay } from '../../core/dates';
 import { byDate, byId, byRank, byText, type Column, directionOf, orderOf } from '../../core/order';
@@ -136,6 +142,31 @@ export const countTasks = (
   filters: TaskFilters,
   today: string,
 ) => db.task.count({ where: matching(organizationId, visible, filters, today) });
+
+/** Three numbers from one question. The days are those of `late` and `dueSoon` in `matching`. */
+export async function countUnfinished(
+  db: TenantDb,
+  organizationId: string,
+  visible: Prisma.ProjectWhereInput,
+  filters: TaskFilters,
+  today: string,
+): Promise<TaskNumbers> {
+  const days = await db.task.groupBy({
+    by: ['endsOn'],
+    where: matching(organizationId, visible, { ...filters, unfinished: true }, today),
+    _count: { _all: true },
+  });
+  const count = (from: Date | null, until: Date | null) =>
+    days
+      .filter(({ endsOn }) => (!from || endsOn >= from) && (!until || endsOn < until))
+      .reduce((sum, day) => sum + day._count._all, 0);
+  const now = fromDay(today);
+  return {
+    unfinished: count(null, null),
+    late: count(null, now),
+    dueSoon: count(now, fromDay(addDays(today, dueSoonDays + 1))),
+  };
+}
 
 export const findTask = (db: TenantDb, organizationId: string, id: string) =>
   db.task.findUniqueOrThrow({

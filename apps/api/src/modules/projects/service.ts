@@ -8,6 +8,7 @@ import {
   type QueryOf,
   type ResponseOf,
 } from '@sentineldesk/contracts';
+import type { Prisma } from '@sentineldesk/database';
 import { fromDay, toDay, todayIn } from '../../core/dates';
 import { conflict, invalid, notAllowed, stale } from '../../core/errors';
 import { fromCursor, toPage } from '../../core/paging';
@@ -128,21 +129,33 @@ export async function listProjects(
   return { projects: await present(c, page), next };
 }
 
-/** For the home page: active projects, those in trouble first. `now` is today's date. */
+/**
+ * For the home page: active projects, those in trouble first, and how many are in trouble. `now`
+ * is today's date.
+ */
 export async function listByTrouble(c: Context, caller: Caller, now: string, most: number) {
-  const atRisk = isAtRisk(c.tenant, now);
-  const rows: ProjectRow[] = [];
-  for (const health of [isBlocked, atRisk, { NOT: [isBlocked, atRisk] }])
-    if (rows.length < most)
-      rows.push(
-        ...(await repo.listProjects(c.tenant, c.organization.id, visibleTo(caller), {
-          status: 'active',
-          health,
-          after: null,
-          take: most - rows.length,
-        })),
-      );
-  return present(c, rows, now);
+  const organizationId = c.organization.id;
+  const visible = visibleTo(caller);
+  const active = (health: Prisma.ProjectWhereInput, take?: number) =>
+    repo.listActiveIds(c.tenant, organizationId, visible, health, take);
+  const blocked = await active(isBlocked);
+  const atRisk = await active(isAtRisk(c.tenant, now));
+  const first = [...blocked, ...atRisk].slice(0, most);
+  if (first.length < most)
+    first.push(...(await active({ id: { notIn: first } }, most - first.length)));
+
+  const rows = await repo.listProjects(c.tenant, organizationId, visible, {
+    status: 'active',
+    health: { id: { in: first } },
+    after: null,
+    take: most,
+  });
+  rows.sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id));
+  return {
+    blocked: blocked.length,
+    atRisk: atRisk.length,
+    projects: rows.length ? await present(c, rows, now) : [],
+  };
 }
 
 export async function getProject(c: Context, slug: string): Promise<ProjectDetails> {

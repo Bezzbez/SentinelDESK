@@ -17,46 +17,58 @@ export async function openRecords(
 ): Promise<Map<string, Named>> {
   const { tenant } = c;
   const organizationId = c.organization.id;
-  const those = (kind: string) => ({
-    organizationId,
-    id: { in: rows.flatMap((row) => (row.recordType === kind ? row.recordId : [])) },
-  });
+  type These = { organizationId: string; id: { in: string[] } };
+  /** Asks only for the kinds that are among the events. */
+  const find = async <T>(kind: string, ask: (these: These) => Promise<T[]>): Promise<T[]> => {
+    const ids = rows.flatMap((row) => (row.recordType === kind ? row.recordId : []));
+    return ids.length ? ask({ organizationId, id: { in: ids } }) : [];
+  };
   const project = { select: { slug: true, name: true } } as const;
 
-  const projects = await tenant.project.findMany({
-    where: { ...those('project'), ...visibleTo(caller) },
-    select: { id: true, slug: true, name: true },
-  });
-  const tasks = await tenant.task.findMany({
-    where: { ...those('task'), project: visibleTo(caller) },
-    select: { id: true, title: true, project },
-  });
-  const teams = await tenant.team.findMany({
-    where: those('team'),
-    select: { id: true, name: true },
-  });
-  const members = await tenant.membership.findMany({
-    // The list of people hides suspended ones from members too.
-    where: { ...those('member'), ...(!can(caller.role, 'member.details') && { status: 'active' }) },
-    select: { id: true, user: { select: { name: true } } },
-  });
+  const projects = await find('project', (these) =>
+    tenant.project.findMany({
+      where: { ...these, ...visibleTo(caller) },
+      select: { id: true, slug: true, name: true },
+    }),
+  );
+  const tasks = await find('task', (these) =>
+    tenant.task.findMany({
+      where: { ...these, project: visibleTo(caller) },
+      select: { id: true, title: true, project },
+    }),
+  );
+  const teams = await find('team', (these) =>
+    tenant.team.findMany({ where: these, select: { id: true, name: true } }),
+  );
+  const members = await find('member', (these) =>
+    tenant.membership.findMany({
+      // The list of people hides suspended ones from members too.
+      where: { ...these, ...(!can(caller.role, 'member.details') && { status: 'active' }) },
+      select: { id: true, user: { select: { name: true } } },
+    }),
+  );
   const invitations = can(caller.role, 'invitation.manage')
-    ? await tenant.invitation.findMany({
-        where: those('invitation'),
-        select: { id: true, email: true },
-      })
+    ? await find('invitation', (these) =>
+        tenant.invitation.findMany({ where: these, select: { id: true, email: true } }),
+      )
     : [];
 
-  const findings = await tenant.finding.findMany({
-    where: { ...those('finding'), ...findingsVisibleTo(caller) },
-    select: { id: true, title: true, number: true },
-  });
-  const assessments = await tenant.assessment.findMany({
-    where: { ...those('assessment'), ...assessmentsVisibleTo(caller) },
-    select: { id: true, name: true },
-  });
+  const findings = await find('finding', (these) =>
+    tenant.finding.findMany({
+      where: { ...these, ...findingsVisibleTo(caller) },
+      select: { id: true, title: true, number: true },
+    }),
+  );
+  const assessments = await find('assessment', (these) =>
+    tenant.assessment.findMany({
+      where: { ...these, ...assessmentsVisibleTo(caller) },
+      select: { id: true, name: true },
+    }),
+  );
   const systems = can(caller.role, 'system.manage')
-    ? await tenant.system.findMany({ where: those('system'), select: { id: true, name: true } })
+    ? await find('system', (these) =>
+        tenant.system.findMany({ where: these, select: { id: true, name: true } }),
+      )
     : [];
 
   const admin = caller.role === 'admin';
