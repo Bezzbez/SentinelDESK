@@ -89,7 +89,7 @@ Three durations and two curves, in `globals.css` and `lib/motion.ts`: `fast` 150
 | GSAP | Landing sequence: the camera, titles and panels |
 | Lenis | Landing scrolling |
 | React Bits | Landing: rising titles and lit panels, both adapted (`THIRD-PARTY-NOTICES.md`) |
-| CSS | Sign-in pages: the living picture, with a pause button (D36) |
+| CSS | Sign-in pages: the living picture, with a pause button (D36). `transform`, `scale` and `opacity` of whole elements only, so the graphics chip does it alone. Up to 760 px (47.5rem) without the moving lights |
 | CSS | Work pages: opening menus and dialogs, changed numbers, messages, the check of a finished record, arriving pages, the menu marker, icons, beams, progress steps and hover colors, up to 350 ms |
 | Web Animations API | The gap that closes when one entry leaves a list (`lib/use-close-gap.ts`). Map: the moving lights, with a pause button. Transforms only, so the graphics chip moves them |
 | React `ViewTransition` | Work pages: the old page fades out, and what both pages show glides over, such as the title and the chain of a finding, and the mark of the chosen tab (`components/page.tsx`) |
@@ -106,7 +106,9 @@ Two tools never animate the same element. With reduced motion set, nothing moves
 - What is triggered often is a transition, because a transition turns around halfway and an animation starts again.
 - After a step of a task or finding, the next button takes no press for 0.6 seconds, so a double click is one step (`lib/use-one-step.ts`).
 
-**Starting the 3D hall.** The picture comes first. Once it is on the screen and the browser is idle, the hall is loaded, built, compiled and drawn once out of sight, in steps that give the page back in between (`lib/idle.ts`, `scene/stage.ts`, `scene/world.ts`). Something new in the hall belongs in one of these steps. When the hall is slow, it is drawn with fewer pixels after a second, and gives way to the picture if that does not help. Leaving the page gives everything back and stops every loop.
+**Starting the 3D hall.** The picture comes first. Once it is on the screen and the browser is idle, the hall is loaded, built, compiled and drawn once out of sight, in steps that give the page back in between (`lib/idle.ts`, `scene/stage.ts`, `scene/world.ts`). Something new in the hall belongs in one of these steps. When the hall is slow, it is drawn with fewer pixels after a second, and gives way to the picture if that does not help. Leaving the page gives everything back and stops every loop. Only data saving and a network of "2g" hold the hall back, until that changes. Once it was loaded, nothing does. "3g" does not: browsers guess it, and are often wrong for minutes.
+
+**One crystal.** The first picture of the landing page and the one behind the sign-in pages are taken from the 3D scene, so the change to the scene is hardly seen. After changing the scene, take them again with `node scripts/hall-picture.mjs` while the app is running, and check that the lights in `features/door/hall.module.css` still lie on the rings.
 
 **Dragging.** A mouse drags at once, a finger after resting on the card for a third of a second, so that scrolling keeps working. Columns that take the card get a dashed edge and an arrow, the others fade and get a "no" sign. Escape, or letting go anywhere else, puts the card back. With reduced motion the card follows the pointer and nothing else moves: the page does not scroll along at its edges, and cards appear in place. Everything that can be dragged also has a menu.
 

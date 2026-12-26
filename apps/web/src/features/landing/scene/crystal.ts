@@ -1,90 +1,103 @@
 import * as T from 'three';
-import { blue, edges, glass, glow, paleBlue, violet } from './materials';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { blue, edges, glass, glow, lightLine, paleBlue, violet } from './materials';
+import { corners, createCube, half, ringArmor, ringLight, steel } from './metal';
 
-/** A corner of a hexagon with this radius, counted from the top. */
-const corner = (radius: number, i: number) => {
-  const angle = Math.PI / 2 + (i * Math.PI) / 3;
-  return new T.Vector2(Math.cos(angle) * radius, Math.sin(angle) * radius);
-};
+/** Points of glass in the corners of the cube, all pointing away from its middle. */
+function points() {
+  const up = new T.Vector3(0, 1, 0);
+  return mergeGeometries(
+    corners.map((corner) => {
+      const away = corner.clone().normalize();
+      return new T.ConeGeometry(0.4, 0.78, 3)
+        .toNonIndexed()
+        .applyQuaternion(new T.Quaternion().setFromUnitVectors(up, away))
+        .translate(...away.multiplyScalar(1.62).toArray());
+    }),
+  );
+}
 
-/** The brand symbol: six metal corners around a crystal. */
+/** Thin light from the middle to every corner. */
+function spokes() {
+  const shape = new T.BufferGeometry().setFromPoints(
+    corners.flatMap((corner) => [corner.clone().multiplyScalar(0.2), corner.clone()]),
+  );
+  return new T.LineSegments(
+    shape,
+    new T.LineBasicMaterial({
+      color: 0x7fb4ff,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+}
+
+/** The brand symbol: a cube of steel around a crystal. Along its diagonal it is a hexagon. */
 export function createCrystal(softLight: T.Texture) {
   const group = new T.Group();
-  const heart = new T.Group();
+  group.scale.setScalar(1.12);
+  const metal = steel();
 
-  const metal = new T.MeshStandardMaterial({ color: 0x77839a, metalness: 0.55, roughness: 0.38 });
-  const corners = Array.from({ length: 6 }, (_, i) => {
-    const cut = (radius: number, to: number) => corner(radius, i).lerp(corner(radius, to), 0.4);
-    const shape = new T.Shape([
-      cut(2, i - 1),
-      corner(2, i),
-      cut(2, i + 1),
-      cut(1.62, i + 1),
-      corner(1.62, i),
-      cut(1.62, i - 1),
-    ]);
-    const body = new T.ExtrudeGeometry(shape, {
-      depth: 0.5,
-      bevelEnabled: true,
-      bevelSize: 0.04,
-      bevelThickness: 0.05,
-      bevelSegments: 2,
-    });
-    const mesh = new T.Mesh(body, metal);
-    mesh.position.z = -0.25;
-    group.add(mesh);
-    return { mesh, away: corner(1, i) };
-  });
-
-  const seal = new T.Mesh(
-    new T.TorusGeometry(1.57, 0.018, 6, 6),
-    new T.MeshBasicMaterial({ color: blue, transparent: true }),
+  const frame = new T.Group();
+  frame.rotation.set(-Math.atan(Math.SQRT1_2), -Math.PI / 4, 0);
+  const cube = createCube(metal);
+  const pointShape = points();
+  const tips = new T.Group().add(
+    new T.Mesh(pointShape, glass(0x3f8fe8, 0xc4e6ff, 0.14, 0.5)),
+    edges(pointShape, paleBlue, 0.55),
   );
-  seal.rotation.z = Math.PI / 2;
-  group.add(seal);
+  frame.add(cube.mesh, tips, spokes());
+  group.add(frame);
 
-  const shell = new T.IcosahedronGeometry(1.32, 0);
-  heart.add(new T.Mesh(shell, glass(0x1b4f8f, paleBlue, 0.08, 0.5)), edges(shell, paleBlue, 0.75));
-  for (const [i, radius] of [0.92, 0.62, 0.34].entries()) {
+  const heart = new T.Group();
+  const shell = new T.BoxGeometry(half * 1.25, half * 1.25, half * 1.25);
+  const inside = new T.Group().add(
+    new T.Mesh(shell, glass(0x1b4f8f, paleBlue, 0.1, 0.5)),
+    edges(shell, paleBlue, 0.75),
+  );
+  inside.rotation.copy(frame.rotation);
+  heart.add(inside);
+  for (const [i, radius] of [0.78, 0.42].entries()) {
     const shape = new T.OctahedronGeometry(radius, 0);
-    const odd = i % 2 === 1;
     heart.add(
-      new T.Mesh(shape, glass(blue, odd ? violet : 0xd8f4ff, 0.08 + i * 0.12, 0.4)),
-      edges(shape, odd ? violet : 0xbfeaff, 0.8),
+      new T.Mesh(shape, glass(blue, i ? 0xd8f4ff : violet, 0.16 + i * 0.14, 0.45)),
+      edges(shape, i ? 0xdff6ff : violet, 0.85),
     );
   }
   const halo = glow(softLight, 0x4cb8ff, 4.6, 0.5);
   group.add(heart, halo, glow(softLight, 0xdff6ff, 1.1, 0.8));
 
+  const armor = ringArmor();
+  const line = ringLight();
+  const clock = { value: 0 };
   const rings = [
-    { radius: 2.5, x: 1.25, y: 0.25, color: blue, speed: 0.3 },
-    { radius: 2.75, x: 1.7, y: -0.45, color: violet, speed: -0.22 },
-  ].map(({ radius, x, y, color, speed }) => {
-    const ring = new T.Mesh(
-      new T.TorusGeometry(radius, 0.035, 8, 90, Math.PI * 1.45),
-      new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 }),
+    { size: 1, x: -1.22, y: 0.48, start: 2.46, color: blue, speed: 0.3 },
+    { size: 1.07, x: -1.22, y: -0.48, start: 1, color: violet, speed: -0.22 },
+  ].map(({ size, x, y, start, color, speed }) => {
+    const ring = new T.Group().add(
+      new T.Mesh(armor, metal),
+      new T.Mesh(line, lightLine(color, clock)),
     );
-    ring.rotation.set(x, y, 0);
+    ring.rotation.set(x, y, start);
     group.add(ring);
-    return { ring, speed };
+    return { ring, size, start, speed };
   });
 
   return {
     group,
-    /** `open` moves the corners apart, and `seal` lights the line that closes them. Both 0 to 1. */
+    /** `open` moves the corners apart, and `sealed` lets the middle shine. Both 0 to 1. */
     tick(time: number, open: number, sealed: number) {
+      clock.value = time;
       heart.rotation.set(Math.sin(time * 0.3) * 0.2, time * 0.28, 0);
       heart.scale.setScalar(1 + open * 0.16);
-      for (const { ring, speed } of rings) {
-        ring.rotation.z = time * speed;
-        ring.scale.setScalar(1 + open * 0.24);
+      for (const { ring, size, start, speed } of rings) {
+        ring.rotation.z = start + time * speed;
+        ring.scale.setScalar(size * (1 + open * 0.24));
       }
-      for (const { mesh, away } of corners) {
-        mesh.position.x = away.x * open * 0.62;
-        mesh.position.y = away.y * open * 0.62;
-      }
-      seal.material.opacity = 1 - open;
-      seal.scale.setScalar(1 + sealed * 0.03);
+      cube.move(open);
+      tips.scale.setScalar(1 + open * 0.28);
       halo.material.opacity = 0.5 + sealed * 0.4;
       halo.scale.setScalar(4.6 + sealed * 1.6);
       group.rotation.y = Math.sin(time * 0.22) * 0.28;
