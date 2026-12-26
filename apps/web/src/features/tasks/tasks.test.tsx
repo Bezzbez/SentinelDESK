@@ -718,7 +718,7 @@ const ended = Object.fromEntries(
 );
 
 test('a manager adds a task from the list, and nothing typed is lost when the project changes', async () => {
-  const other = project({ slug: 'api', name: 'Reports API', people: [mara, priya] });
+  const other = project({ id: id(101), slug: 'api', name: 'Reports API', people: [mara, priya] });
   const portal = project({ slug: 'portal', name: 'Customer portal', people: [mara, jun] });
   const listed = [portal, other].map(({ members: _m, teams: _t, people: _p, ...row }) => row);
   const { requests } = renderPage(
@@ -736,9 +736,11 @@ test('a manager adds a task from the list, and nothing typed is lost when the pr
     },
   );
   fireEvent.click(await screen.findByRole('button', { name: 'New task' }));
-  const dialog = within(await screen.findByRole('dialog'));
+  // The first dialog says that it is loading, and the form takes its place.
+  await screen.findByLabelText('Title');
+  const dialog = within(screen.getByRole('dialog'));
   const field = (name: string) => dialog.getByLabelText<HTMLInputElement>(name);
-  fireEvent.change(await dialog.findByLabelText('Title'), { target: { value: 'Check exports' } });
+  fireEvent.change(field('Title'), { target: { value: 'Check exports' } });
   fireEvent.change(field('Owner'), { target: { value: jun.id } });
   fireEvent.change(field('Project'), { target: { value: 'api' } });
   // Jun cannot own a task there.

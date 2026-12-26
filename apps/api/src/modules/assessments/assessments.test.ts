@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHarness } from '../../../test/harness';
 import type { Person } from '../organizations/testing';
-import { eventsOf, refusal, replaced } from '../projects/testing';
+import { eventsOf, refusal, replaced, whileLocked } from '../projects/testing';
 import { createLab, day, type Lab } from '../findings/testing';
 
 const h = createHarness();
@@ -265,7 +265,8 @@ describe('systems', () => {
       call(lab.manager, 'patch', `${systems()}/${staging.body.id}`, { ...body, version: 1 });
     expect(refusal(await change({ environment: 'production' }))).toEqual([409, 'NAME_TAKEN']);
     expect((await change({ name: 'PAYMENTS API' })).status).toBe(200);
-    const twins = await lab.allAtOnce([() => add('Search'), () => add('Search')]);
+    const both = [() => add('Search'), () => add('Search')];
+    const twins = await whileLocked(h, lab.org, 'organization', lab.org.id, both);
     expect(twins.map((res) => res.status).sort()).toEqual([200, 409]);
   });
 
