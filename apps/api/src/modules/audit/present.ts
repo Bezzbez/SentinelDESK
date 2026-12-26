@@ -34,6 +34,7 @@ export async function presentEvents(
   caller: Caller,
   rows: Row[],
 ): Promise<HistoryEvent[]> {
+  if (!rows.length) return [];
   const people = await c.tenant.membership.findMany({
     where: {
       organizationId: c.organization.id,
@@ -43,14 +44,17 @@ export async function presentEvents(
   });
   // Someone can see a finding without seeing the project that fixes it, so the names of its tasks
   // are shown only to those who can open them.
-  const tasks = await c.tenant.task.findMany({
-    where: {
-      organizationId: c.organization.id,
-      id: { in: rows.flatMap(tasksIn) },
-      project: visibleTo(caller),
-    },
-    select: { id: true },
-  });
+  const taskIds = rows.flatMap(tasksIn);
+  const tasks = taskIds.length
+    ? await c.tenant.task.findMany({
+        where: {
+          organizationId: c.organization.id,
+          id: { in: taskIds },
+          project: visibleTo(caller),
+        },
+        select: { id: true },
+      })
+    : [];
   const seen = new Set(tasks.map(({ id }) => id));
   const names = new Map(people.map(({ id, user }) => [id, user.name]));
   return rows.map((row) => {

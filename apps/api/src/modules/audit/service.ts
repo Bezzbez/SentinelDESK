@@ -53,12 +53,15 @@ async function days(c: Context, from: string | undefined, to: string | undefined
   };
 }
 
-export async function listEvents(
+export const listEvents = async (c: Context, query: QueryOf<typeof audit.list>) =>
+  eventsFor(c, await currentCaller(c), query);
+
+export async function eventsFor(
   c: Context,
+  caller: Caller,
   { cursor, limit, actor, project, kind, record, from, to }: QueryOf<typeof audit.list>,
 ): Promise<ResponseOf<typeof audit.list>> {
   const after = toPlace(cursor);
-  const caller = await currentCaller(c);
   const wanted: EventFilters = {
     actorId: actor === 'me' ? caller.id : actor,
     about: project ? await findAbout(c, caller, project) : undefined,

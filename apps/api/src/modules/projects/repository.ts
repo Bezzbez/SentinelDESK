@@ -43,6 +43,22 @@ export const listProjects = (
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
     take,
   });
+/** The ids of active projects, in the order of the list. */
+export const listActiveIds = async (
+  db: TenantDb,
+  organizationId: string,
+  visible: Prisma.ProjectWhereInput,
+  health: Prisma.ProjectWhereInput,
+  take?: number,
+): Promise<string[]> => {
+  const rows = await db.project.findMany({
+    where: { organizationId, status: 'active', AND: [visible, health] },
+    select: { id: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    ...(take !== undefined && { take }),
+  });
+  return rows.map(({ id }) => id);
+};
 export type ProjectRow = Awaited<ReturnType<typeof listProjects>>[number];
 export interface Place {
   id: string;

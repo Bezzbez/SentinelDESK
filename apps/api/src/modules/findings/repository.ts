@@ -160,6 +160,23 @@ export const listFindings = (
     take,
   });
 
+/** The same list without what belongs to each finding, which takes seven more questions. */
+export const listFindingIds = async (
+  db: TenantDb,
+  organizationId: string,
+  caller: Caller,
+  filters: FindingFilters,
+  take: number,
+): Promise<string[]> => {
+  const rows = await db.finding.findMany({
+    where: matching(db, organizationId, caller, filters),
+    select: { id: true },
+    orderBy: findingOrder('-severity').orderBy,
+    take,
+  });
+  return rows.map(({ id }) => id);
+};
+
 export const countFindings = (
   db: TenantDb,
   organizationId: string,

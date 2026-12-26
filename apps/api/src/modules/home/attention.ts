@@ -1,28 +1,35 @@
-import type { Attention, Finding, Home, Severity } from '@sentineldesk/contracts';
+import type { Attention, Home, Severity } from '@sentineldesk/contracts';
 import type { Prisma } from '@sentineldesk/database';
 import { fromDay } from '../../core/dates';
 import { can } from '../../core/permissions';
 import * as findings from '../findings/repository';
 import type { FindingFilters } from '../findings/repository';
-import { type FindingRow, withLinks } from '../links/access';
 import { presentFindings } from '../links/present';
 import { type Caller, type Context, visibleTo } from '../projects/access';
-import { countTasks, listTasks } from '../tasks/repository';
+import { countTasks, listTasks, type TaskRow } from '../tasks/repository';
 import { presentTasks } from '../tasks/service';
 
 const most = 10;
 const mostConflicts = 5;
 
+/** A list that is not full holds everything, so only a full one needs a question for its number. */
+const totalOf = async (list: unknown[], limit: number, count: () => Promise<number>) =>
+  list.length < limit ? list.length : count();
+
 /**
+ * What needs attention, the date conflicts, and `next`: these tasks of the caller. The lists are
+ * found first, as ids. Then every finding and task is read once, for all of them together.
+ *
  * "Needs attention today": docs/product-spec.md. The groups never overlap, so every thing appears
  * once and the total is the sum. A late task that a critical finding waits for is told by that
  * finding, and a retest that a late task waits for by that task.
  */
-export async function findAttention(
+export async function findWork(
   c: Context,
   caller: Caller,
+  next: TaskRow[],
   now: string,
-): Promise<Home['attention']> {
+): Promise<Pick<Home, 'attention' | 'conflicts' | 'next'>> {
   const organizationId = c.organization.id;
   const manages = can(caller.role, 'project.manage');
   const visible = visibleTo(caller);
@@ -67,61 +74,69 @@ export async function findAttention(
     },
   ];
 
-  let total = await countTasks(c.tenant, organizationId, visible, lateFilters, now);
-  const found = new Map<string, FindingRow[]>();
-  for (const { why, filters } of groups) {
-    total += await findings.countFindings(c.tenant, organizationId, caller, filters);
-    found.set(why, await findings.listFindings(c.tenant, organizationId, caller, filters, most));
-  }
-  const tasks = await listTasks(c.tenant, organizationId, visible, lateFilters, now, most);
-  const worst = await c.tenant.finding.findMany({
-    where: {
-      organizationId,
-      taskId: { in: tasks.map(({ id }) => id) },
-      status: { not: 'closed' },
-    },
-    include: withLinks,
-    orderBy: [{ taskId: 'asc' }, { severity: 'asc' }, { dueOn: 'asc' }, { number: 'asc' }],
-    distinct: ['taskId'],
-  });
-
-  const shown = new Map<number, Finding>();
-  for (const one of await presentFindings(c, caller, [...found.values(), worst].flat(), now))
-    shown.set(one.number, one);
-  const items = (why: Exclude<Attention['why'], 'late'>): Attention[] =>
-    found.get(why)!.map(({ number }) => ({ why, finding: shown.get(number)! }));
-  const late = (await presentTasks(c, tasks, now)).map((task): Attention => {
-    const finding = worst.find(({ taskId }) => taskId === task.id);
-    return { why: 'late', task, finding: finding ? shown.get(finding.number)! : null };
-  });
-  return {
-    total,
-    items: [
-      ...items('critical'),
-      ...late,
-      ...items('unplanned'),
-      ...items('retest'),
-      ...items('review'),
-    ].slice(0, most),
+  const list = async (filters: FindingFilters, limit: number) => {
+    const ids = await findings.listFindingIds(c.tenant, organizationId, caller, filters, limit);
+    const total = await totalOf(ids, limit, () =>
+      findings.countFindings(c.tenant, organizationId, caller, filters),
+    );
+    return { ids, total };
   };
-}
+  const found = new Map<Attention['why'], Awaited<ReturnType<typeof list>>>();
+  for (const { why, filters } of groups) found.set(why, await list(filters, most));
+  const inConflict = await list({ conflict: true }, mostConflicts);
 
-export async function findConflicts(
-  c: Context,
-  caller: Caller,
-  now: string,
-): Promise<Home['conflicts']> {
-  const filters = { conflict: true };
-  const rows = await findings.listFindings(
-    c.tenant,
-    c.organization.id,
-    caller,
-    filters,
-    mostConflicts,
+  const tasks = await listTasks(c.tenant, organizationId, visible, lateFilters, now, most);
+  const late = await totalOf(tasks, most, () =>
+    countTasks(c.tenant, organizationId, visible, lateFilters, now),
   );
+  const worst = tasks.length
+    ? await c.tenant.finding.findMany({
+        where: {
+          organizationId,
+          taskId: { in: tasks.map(({ id }) => id) },
+          status: { not: 'closed' },
+        },
+        select: { id: true, taskId: true },
+        orderBy: [{ taskId: 'asc' }, { severity: 'asc' }, { dueOn: 'asc' }, { number: 'asc' }],
+        distinct: ['taskId'],
+      })
+    : [];
+
+  const ids = [...found.values(), inConflict].flatMap((of) => of.ids);
+  ids.push(...worst.map(({ id }) => id));
+  const rows = ids.length
+    ? await findings.listFindings(
+        c.tenant,
+        organizationId,
+        caller,
+        { and: { id: { in: ids } } },
+        ids.length,
+      )
+    : [];
+  const presented = await presentFindings(c, caller, rows, now);
+  const shown = new Map(rows.map(({ id }, index) => [id, presented[index]!]));
+  const show = (these: string[]) => these.flatMap((id) => shown.get(id) ?? []);
+  const shownTasks = await presentTasks(c, [...tasks, ...next], now);
+
+  const items = (why: Exclude<Attention['why'], 'late'>): Attention[] =>
+    show(found.get(why)!.ids).map((finding) => ({ why, finding }));
+  const lateItems = shownTasks.slice(0, tasks.length).map((task): Attention => {
+    const id = worst.find(({ taskId }) => taskId === task.id)?.id;
+    return { why: 'late', task, finding: (id && shown.get(id)) || null };
+  });
   return {
-    total: await findings.countFindings(c.tenant, c.organization.id, caller, filters),
-    findings: await presentFindings(c, caller, rows, now),
+    attention: {
+      total: [...found.values()].reduce((sum, { total }) => sum + total, late),
+      items: [
+        ...items('critical'),
+        ...lateItems,
+        ...items('unplanned'),
+        ...items('retest'),
+        ...items('review'),
+      ].slice(0, most),
+    },
+    conflicts: { total: inConflict.total, findings: show(inConflict.ids) },
+    next: shownTasks.slice(tasks.length),
   };
 }
 

@@ -42,6 +42,7 @@ const dayOrNull = (date: Date | null) => date && toDay(date);
 // ---------- Reading ----------
 
 export async function presentTasks(c: Context, rows: TaskRow[], today: string): Promise<Task[]> {
+  if (!rows.length) return [];
   const withAccess = await ownersWithAccess(c.tenant, c.organization.id, rows);
   const findings = await findingsOfTasks(
     c.tenant,
@@ -112,26 +113,19 @@ export async function listTasks(
 }
 
 /** For the home page. The same rules as the list, so a number and the list behind it agree. */
-export async function countTasks(
+export const countTasks = (
   c: Context,
   caller: Caller,
   of: 'me' | 'everyone',
   now: string,
-): Promise<TaskNumbers> {
-  const count = (filter: 'unfinished' | 'late' | 'dueSoon') =>
-    repo.countTasks(
-      c.tenant,
-      c.organization.id,
-      visibleTo(caller),
-      { [filter]: true, ownerId: of === 'me' ? caller.id : undefined },
-      now,
-    );
-  return {
-    unfinished: await count('unfinished'),
-    late: await count('late'),
-    dueSoon: await count('dueSoon'),
-  };
-}
+): Promise<TaskNumbers> =>
+  repo.countUnfinished(
+    c.tenant,
+    c.organization.id,
+    visibleTo(caller),
+    { ownerId: of === 'me' ? caller.id : undefined },
+    now,
+  );
 
 export async function getTask(c: Context, id: string): Promise<TaskDetails> {
   await openTask(c, id, { permission: 'task.read' });
