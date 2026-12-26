@@ -64,7 +64,7 @@ Where there is less than 768 px of room, the outline takes its place: projects, 
 "Search" in the menu, Ctrl+K or Cmd+K, and "/" outside of fields open one dialog on every page of an organization. A finding's number comes first, then a few of each kind in groups, with severity and status in words. The field keeps the focus, the arrow keys choose, and Enter opens the first one if nothing else was chosen. Whoever writes by voice can switch the "/" key off in the dialog (WCAG 2.1.4). It hangs from the top, so it does not jump while its list grows and shrinks.
 
 ## The weeks
-The command center has one small chart below the open findings: opened above the line in `field`, closed below it in `blue`, both on one scale. The two were checked for color blindness and for 3 to 1 against `panel`; blue and violet failed. Position and words say the same as the color. Pointing at a week names its numbers, and a table holds all of them. Below 4 weeks there is a sentence instead of a chart, and below 3 closed findings no number of days.
+The command center has one small chart in a box of its own: opened above the line in `field`, closed below it in `blue`, both on one scale. The two were checked for color blindness and for 3 to 1 against `panel`; blue and violet failed. Position and words say the same as the color. Pointing at a week names its numbers, and a table holds all of them. Below 4 weeks there is a sentence instead of a chart, and below 3 closed findings no number of days.
 
 ## On paper
 Reports are printed on white. `globals.css` gives the same color names darker values for print, and the menus and buttons disappear. Severity still shows its name.

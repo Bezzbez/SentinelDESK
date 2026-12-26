@@ -44,10 +44,12 @@ interface AttentionProps {
   first: boolean;
   /** Draws the dates of a finding that don't fit. */
   gap: (finding: Finding) => ReactNode;
+  /** How wide a card is. */
+  wide: string;
 }
 
-/** One thing that needs someone now. */
-export function AttentionRow({ item, first, gap }: AttentionProps) {
+/** One thing that needs someone now: the first as a stage, the others as cards. */
+export function AttentionCard({ item, first, gap, wide }: AttentionProps) {
   const { slug: org } = useOrganization();
   const { says, Icon } = reasonFor(item);
   const finding = item.finding;
@@ -56,7 +58,10 @@ export function AttentionRow({ item, first, gap }: AttentionProps) {
   if (item.why === 'late') {
     const { task } = item;
     return (
-      <Item why={<Flag Icon={Icon}>{says}</Flag>}>
+      <Card wide={wide}>
+        <Why>
+          <Flag Icon={Icon}>{says}</Flag>
+        </Why>
         <Title href={taskPath(org, task.id)}>{task.title}</Title>
         <p className="text-sm wrap-anywhere text-soft">
           {task.project.name}, owned by {task.owner.name}, ended {dayText(task.endsOn)}
@@ -77,36 +82,28 @@ export function AttentionRow({ item, first, gap }: AttentionProps) {
             </Link>
           </p>
         )}
-      </Item>
+      </Card>
     );
   }
   return (
-    <FindingRow finding={item.finding} why={<Flag Icon={Icon}>{says}</Flag>}>
+    <Card wide={wide}>
+      <AboutFinding finding={item.finding} why={<Flag Icon={Icon}>{says}</Flag>} />
       {gap(item.finding)}
-    </FindingRow>
+    </Card>
   );
 }
 
-interface RowProps {
-  finding: Finding;
-  why?: ReactNode;
-  /** The dates that don't fit, as a picture. */
-  children?: ReactNode;
-}
-
-export function FindingRow({ finding, why, children }: RowProps) {
+/** What someone has to know about a finding to decide whether to open it. */
+export function AboutFinding({ finding, why }: { finding: Finding; why?: ReactNode }) {
   const { slug: org } = useOrganization();
   const { number, title, severity, owner, task, daysShort } = finding;
   const short = task !== null && daysShort !== null;
   return (
-    <Item
-      why={
-        <>
-          <SeverityName severity={severity} />
-          {why}
-        </>
-      }
-    >
+    <>
+      <Why>
+        <SeverityName severity={severity} />
+        {why}
+      </Why>
       <Title href={findingPath(org, number)}>{title}</Title>
       <div className="flex flex-wrap gap-x-1.5 text-sm wrap-anywhere text-soft">
         {sd(number)}, owned by {owner.name}
@@ -122,21 +119,24 @@ export function FindingRow({ finding, why, children }: RowProps) {
           {tooLate(daysShort)}
         </p>
       )}
-      {children}
-    </Item>
+    </>
   );
 }
 
-function Item({ why, children }: { why: ReactNode; children: ReactNode }) {
-  return (
-    <li className="grid grid-cols-1 gap-3 px-5 py-3.5 not-first:border-t not-first:border-line">
-      <div className="grid min-w-0 gap-0.5">
-        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm">{why}</div>
-        {children}
-      </div>
-    </li>
-  );
-}
+const Card = ({ wide, children }: { wide: string; children: ReactNode }) => (
+  <li
+    className={cn(
+      'animate-rise after-40 grid min-w-0 grow content-start gap-0.5 rounded-xl border border-line bg-panel p-4 transition-colors duration-150 hover:border-field',
+      wide,
+    )}
+  >
+    {children}
+  </li>
+);
+
+const Why = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm">{children}</div>
+);
 
 interface TitleProps {
   href: string;
@@ -167,49 +167,60 @@ const Title = ({ href, lead, shared, children }: TitleProps) => (
 );
 
 /** The first thing to do, with everything it belongs to and the way there. */
-function Lead({ item, finding, gap }: Omit<AttentionProps, 'first'> & { finding: Finding }) {
+function Lead({
+  item,
+  finding,
+  gap,
+}: Omit<AttentionProps, 'first' | 'wide'> & { finding: Finding }) {
   const { slug: org } = useOrganization();
   const { says, Icon } = reasonFor(item);
   const { number, task, owner } = finding;
   const late = item.why === 'late' ? item.task : undefined;
   const href = late ? taskPath(org, late.id) : findingPath(org, number);
   return (
-    <li {...usePrepare(findingQuery(org, number))}>
-      <Lantern className="grid grid-cols-1 gap-6 rounded-t-xl p-5 sm:py-6">
-        <div className="grid gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
-            <SeverityName severity={finding.severity} />
-            <Flag Icon={Icon}>{says}</Flag>
-            <span className="flex flex-wrap gap-x-1.5 text-soft">
-              {sd(number)}, due <Due finding={finding} />
-            </span>
-          </div>
-          <Title href={href} lead shared={late ? undefined : `title-${number}`}>
-            {late ? late.title : finding.title}
-          </Title>
-          <p className="wrap-anywhere text-soft">
-            {late
-              ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
-              : `Owned by ${owner.name}`}
-            {!late && task && `. “${task.title}” ${ending(task)}`}
-          </p>
-          {!late && gap(finding)}
-          {!(late?.owner ?? owner).active && (
-            <p className="text-sm">
-              <NoAccess />
+    <li
+      className="@container animate-rise lit min-w-0 basis-full rounded-xl"
+      {...usePrepare(findingQuery(org, number))}
+    >
+      <Lantern className="grid grid-cols-1 items-center gap-x-10 gap-y-7 rounded-xl p-5 sm:p-7 @5xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div className="grid gap-5">
+          <div className="grid gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
+              <SeverityName severity={finding.severity} />
+              <Flag Icon={Icon}>{says}</Flag>
+              <span className="flex flex-wrap gap-x-1.5 text-soft">
+                {sd(number)}, due <Due finding={finding} />
+              </span>
+            </div>
+            <Title href={href} lead shared={late ? undefined : `title-${number}`}>
+              {late ? late.title : finding.title}
+            </Title>
+            <p className="wrap-anywhere text-soft">
+              {late
+                ? `${late.project.name}, owned by ${late.owner.name}, ended ${dayText(late.endsOn)}`
+                : `Owned by ${owner.name}`}
+              {!late && task && `. “${task.title}” ${ending(task)}`}
             </p>
-          )}
-        </div>
-        <Chain finding={finding} big />
-        <div className="flex flex-wrap gap-3">
-          <Link href={href} className={buttonStyle({})}>
-            {late ? 'Open task' : 'Open finding'}
-          </Link>
-          {finding.status !== 'closed' && (
-            <Link href={mapPath(org, number)} className={buttonStyle({ look: 'quiet' })}>
-              See it on the map
+            {!late && gap(finding)}
+            {!(late?.owner ?? owner).active && (
+              <p className="text-sm">
+                <NoAccess />
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href={href} className={buttonStyle({})}>
+              {late ? 'Open task' : 'Open finding'}
             </Link>
-          )}
+            {finding.status !== 'closed' && (
+              <Link href={mapPath(org, number)} className={buttonStyle({ look: 'quiet' })}>
+                See it on the map
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className="stage">
+          <Chain finding={finding} big />
         </div>
       </Lantern>
     </li>

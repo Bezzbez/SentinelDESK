@@ -29,7 +29,7 @@ export function Chain({ finding, here, big }: Props) {
       <div className="@container">
         <ol
           aria-label="Where it belongs"
-          className="grid grid-cols-1 gap-4 @2xl:grid-cols-4 @2xl:gap-6"
+          className="grid grid-cols-1 gap-4 @xl:grid-cols-4 @xl:gap-6"
         >
           {task ? (
             <>
@@ -121,12 +121,16 @@ function Node({
   return (
     <li
       className={cn(
-        'group relative flex min-w-0 items-center gap-4 leading-snug @2xl:flex-col @2xl:items-start @2xl:gap-2',
-        wide && '@2xl:col-span-2',
+        'group relative flex min-w-0 items-center gap-4 leading-snug @xl:flex-col @xl:items-start @xl:gap-2',
+        wide && '@xl:col-span-2',
       )}
     >
       <span className={cn('animate-land', arrives[at], faint ? 'text-soft opacity-70' : color)}>
-        <GlassIcon shape={shape} urgent={urgent} className={cn(big && '@2xl:size-20')} />
+        <GlassIcon
+          shape={shape}
+          urgent={urgent}
+          className={cn(big && '@xl:size-26 @2xl:size-32')}
+        />
       </span>
       {to && <Beam to={to} big={big} at={at} />}
       <span className="min-w-0">
@@ -155,20 +159,20 @@ function Beam({ to, big, at }: { to: string; big?: boolean; at: number }) {
     <span
       aria-hidden="true"
       className={cn(
-        'absolute top-full left-7 h-4 w-0.5 -translate-x-1/2 @2xl:top-7 @2xl:-right-5 @2xl:h-0.5 @2xl:w-auto @2xl:translate-x-0',
-        big ? '@2xl:top-10 @2xl:left-22' : '@2xl:left-16',
+        'absolute top-full left-7 h-4 w-0.5 -translate-x-1/2 @xl:top-7 @xl:-right-5 @xl:h-0.5 @xl:w-auto @xl:translate-x-0',
+        big ? '@xl:top-13 @xl:left-28 @2xl:top-16 @2xl:left-33' : '@xl:left-16',
         to,
       )}
     >
-      <span className="absolute inset-0 overflow-hidden rounded-full bg-linear-to-b from-blue/30 to-current @2xl:bg-linear-to-r">
+      <span className="absolute inset-0 overflow-hidden rounded-full bg-linear-to-b from-blue/30 to-current @xl:bg-linear-to-r">
         <span
           className={cn(
-            'animate-beam-down @2xl:animate-beam @2xl:group-hover:animate-beam-again absolute inset-0 bg-linear-to-b from-transparent via-ink to-transparent motion-reduce:hidden @2xl:bg-linear-to-r print:hidden',
+            'animate-beam-down @xl:animate-beam @xl:group-hover:animate-beam-again absolute inset-0 bg-linear-to-b from-transparent via-ink to-transparent motion-reduce:hidden @xl:bg-linear-to-r print:hidden',
             delay,
           )}
         />
       </span>
-      <span className="absolute top-1/2 -right-px hidden size-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2 border-current @2xl:block" />
+      <span className="absolute top-1/2 -right-px hidden size-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2 border-current @xl:block" />
     </span>
   );
 }

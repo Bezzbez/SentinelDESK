@@ -62,7 +62,7 @@ The project owner saw it and asked for the improvements. On 26 December 2026:
 | F-01 | Fixed: after one step the buttons rest for 0.6 s, so a double click moves one step |
 | F-02, F-03, F-04, F-05, F-07, F-09, F-11, F-12, F-16 | Fixed (`e2e/repairs.spec.ts` repeats the main ones) |
 | F-06 | Fixed: links that stand alone are at least 44 px tall for a finger. With a mouse they may be lower, and links inside a sentence keep the height of their line |
-| F-08 | Partly: the command center says everything once and has the work first. It is still longer than one screen |
+| F-08 | Fixed on a computer: everything is said once, the page uses the whole width and is a third shorter (D89). On a phone it is still long |
 | F-10 | Fixed: the audit trail keeps the organization's time zone, and shows the reader's own time below when it differs (D88) |
 | F-13 | Partly: the API answers the command center with about half as many questions to the database. On a busy computer, median of 40: 235 ms instead of 396 for an admin, 147 instead of 375 in a very small organization. The work in the browser at the start is as before |
 | F-14 | Partly: `e2e/speed.spec.ts` stops a page whose scripts grow over a limit. The size is as before: most of it is React, Next and the checks of the forms |

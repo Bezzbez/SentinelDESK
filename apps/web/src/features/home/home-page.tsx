@@ -7,19 +7,19 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Empty } from '@/components/empty';
 import { LoadProblem } from '@/components/load-problem';
-import { LoadingRows } from '@/components/loading-rows';
 import { PageTitle } from '@/components/page-title';
 import { buttonStyle } from '@/components/ui/button';
 import { findingsPath, projectsPath, tasksPath } from '@/lib/paths';
 import { useOrganization } from '@/lib/organization';
 import { useToday } from '@/queries/organization';
 import { startFilters, toAddress } from '../tasks/filters';
-import { AttentionRow, FindingRow } from './attention';
+import { AboutFinding, AttentionCard } from './attention';
+import { ActiveProjects, OpenFindings, People, YourTasks } from './boxes';
+import { boxStyle } from './box';
 import { DateGap, isPlanned, scaleOf } from './date-gap';
 import { Recent } from './recent';
-import { Side } from './side';
 import { homeQuery } from './queries';
-import { TaskRows } from './task-rows';
+import { Trend } from './trend';
 
 /** docs/decisions.md, D34. */
 const about: Record<Role, string> = {
@@ -48,11 +48,27 @@ export function HomePage() {
       ) : home.isError ? (
         <LoadProblem failure={home.error} retry={home.refetch} />
       ) : (
-        <LoadingRows what="Loading your home page" />
+        <LoadingHome />
       )}
     </div>
   );
 }
+
+/** The shape of the page, so that nothing jumps when it arrives. */
+const LoadingHome = () => (
+  <div role="status" className="animate-late">
+    <span className="sr-only">Loading your home page</span>
+    <div aria-hidden="true" className="animate-breathe grid gap-4">
+      <div className="h-72 rounded-xl border border-line bg-panel" />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4 *:h-44 *:rounded-xl *:border *:border-line *:bg-panel">
+        <div />
+        <div />
+        <div />
+        <div />
+      </div>
+    </div>
+  </div>
+);
 
 function LoadedHome({ home }: { home: Home }) {
   const { slug: org } = useOrganization();
@@ -63,9 +79,10 @@ function LoadedHome({ home }: { home: Home }) {
   const at = scaleOf([...above, ...others], useToday());
   const gap = (finding: Finding) =>
     isPlanned(finding) && finding.daysShort !== null && <DateGap finding={finding} at={at} />;
+  const empty = home.projects?.active === 0 && !attention.total;
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr]">
-      {home.projects?.active === 0 && !home.attention.total ? (
+    <>
+      {empty ? (
         <Empty
           title="No active projects"
           action={
@@ -78,22 +95,47 @@ function LoadedHome({ home }: { home: Home }) {
           findings show up here.
         </Empty>
       ) : (
-        <div className="grid grid-cols-1 gap-8">
-          <AttentionList attention={attention} gap={gap} />
-          <Conflicts
-            findings={others}
-            left={conflicts.total - conflicts.findings.length + others.length}
-            total={conflicts.total}
-            gap={gap}
-          />
-          <NextTasks home={home} />
-        </div>
+        <AttentionList attention={attention} gap={gap} />
       )}
-      <Side home={home} />
+      {/* As many columns as fit, and all end at the same line. */}
+      <div className="animate-rise after-80 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-4">
+        <Column>
+          <YourTasks home={home} withList={!empty} />
+          {!empty && (
+            <Conflicts
+              findings={others}
+              left={conflicts.total - conflicts.findings.length + others.length}
+              total={conflicts.total}
+              gap={gap}
+            />
+          )}
+        </Column>
+        {(home.projects || home.progress.length > 0) && (
+          <Column>
+            <ActiveProjects home={home} />
+          </Column>
+        )}
+        <Column>
+          <OpenFindings home={home} />
+          <Trend />
+          <People home={home} />
+        </Column>
+      </div>
       {home.recent.length > 0 && <Recent events={home.recent} />}
-    </div>
+    </>
   );
 }
+
+/** The boxes share the room that is left. */
+const Column = ({ children }: { children: ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-4 *:grow">{children}</div>
+);
+
+/** How wide each card is, so that no row holds a single one. Those of the last row fill it. */
+const wideFor = (cards: number) =>
+  cards % 4 === 0 || cards === 7
+    ? 'basis-full @md:basis-[calc(50%-1rem)] @5xl:basis-[calc(25%-1rem)]'
+    : 'basis-full @md:basis-[calc(50%-1rem)] @3xl:basis-[calc(33.3%-1rem)]';
 
 type Gap = (finding: Finding) => ReactNode;
 
@@ -114,19 +156,21 @@ function AttentionList({
     );
   const owner = role === 'member' ? 'me' : 'everyone';
   return (
-    <div className="lit animate-rise rounded-xl">
-      <ul aria-label="Needs attention today">
+    <div className="@container grid grid-cols-1 gap-4">
+      {/* The first one has the whole width, the others stand beside each other below it. */}
+      <ul aria-label="Needs attention today" className="flex flex-wrap gap-4">
         {items.map((item, index) => (
-          <AttentionRow
+          <AttentionCard
             key={item.why === 'late' ? item.task.id : item.finding.number}
             item={item}
             first={index === 0}
             gap={gap}
+            wide={wideFor(items.length - 1)}
           />
         ))}
       </ul>
       {total > items.length && (
-        <p className="flex min-h-13 flex-wrap items-center gap-x-5 border-t border-line px-5 text-soft">
+        <p className="flex flex-wrap items-center gap-x-5 text-soft">
           {total - items.length} more.
           <Link
             href={tasksPath(org) + toAddress({ ...startFilters, owner, late: 'true' })}
@@ -160,63 +204,30 @@ function Conflicts({ findings, left, total, gap }: ConflictsProps) {
   const { slug: org } = useOrganization();
   if (!left) return null;
   return (
-    <section aria-labelledby="conflicts" className="animate-rise after-40 grid grid-cols-1 gap-4">
-      <div>
-        <h2 id="conflicts" className="text-xl">
-          Dates that don&apos;t fit
-        </h2>
-        <p className="mt-0.5 text-soft">
-          {left === 1 ? 'This finding is' : 'These findings are'} due before the task that fixes{' '}
-          {left === 1 ? 'it' : 'them'} ends.
-        </p>
-      </div>
-      <div className="rounded-xl border border-line bg-panel">
-        <ul aria-label="Dates that don't fit" className="empty:hidden">
-          {findings.map((finding) => (
-            <FindingRow key={finding.number} finding={finding}>
-              {gap(finding)}
-            </FindingRow>
-          ))}
-        </ul>
-        {left > findings.length && (
-          <Link
-            href={`${findingsPath(org)}?plan=conflict`}
-            className="flex min-h-13 items-center px-5 font-medium text-blue not-first:border-t not-first:border-line hover:underline"
-          >
-            See all {total} of them
-          </Link>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function NextTasks({ home: { next, mine } }: { home: Home }) {
-  const { slug: org } = useOrganization();
-  return (
-    <section aria-labelledby="next" className="animate-rise after-80 grid grid-cols-1 gap-4">
-      <h2 id="next" className="text-xl">
-        Your next tasks
+    <section aria-labelledby="conflicts" className={boxStyle}>
+      <h2 id="conflicts" className="px-3 pt-2 text-xl">
+        Dates that don&apos;t fit
       </h2>
-      <div className="rounded-xl border border-line bg-panel">
-        {next.length ? (
-          <TaskRows label="Your next tasks" tasks={next} />
-        ) : mine.unfinished ? (
-          <p className="px-5 py-4 text-soft">All your unfinished tasks are late.</p>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
-            <p className="text-soft">
-              You have no unfinished tasks. Tasks that you own appear here until they are done.
-            </p>
-            <Link
-              href={tasksPath(org) + toAddress({ ...startFilters, owner: 'everyone' })}
-              className={buttonStyle({ look: 'quiet' })}
-            >
-              Show everyone&apos;s tasks
-            </Link>
-          </div>
-        )}
-      </div>
+      <p className="px-3 pt-0.5 pb-1 text-sm text-soft">
+        {left === 1 ? 'This finding is' : 'These findings are'} due before the task that fixes{' '}
+        {left === 1 ? 'it' : 'them'} ends.
+      </p>
+      <ul aria-label="Dates that don't fit" className="empty:hidden">
+        {findings.map((finding) => (
+          <li key={finding.number} className="grid gap-0.5 px-3 py-2.5">
+            <AboutFinding finding={finding} />
+            {gap(finding)}
+          </li>
+        ))}
+      </ul>
+      {left > findings.length && (
+        <Link
+          href={`${findingsPath(org)}?plan=conflict`}
+          className="flex min-h-11 items-center px-3 font-medium text-blue hover:underline"
+        >
+          See all {total} of them
+        </Link>
+      )}
     </section>
   );
 }

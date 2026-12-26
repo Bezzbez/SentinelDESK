@@ -70,6 +70,7 @@ const numbers = () =>
     if (!group) return [];
     return within(group)
       .getAllByRole('listitem')
+      .filter((item) => /^\d/.test(item.textContent))
       .map((item) => [
         item.textContent,
         within(item).queryByRole('link')?.getAttribute('href') ?? null,
@@ -170,7 +171,7 @@ test('a finding whose dates do not fit is on the page once', async () => {
   expect(screen.queryByRole('heading', { name: "Dates that don't fit" })).toBeNull();
 });
 
-test('the side shows how projects go and what changed, and each leads there', async () => {
+test('the boxes show how projects go and what changed, and each leads there', async () => {
   const event = {
     id: id(900),
     at: '2026-12-10T10:00:00.000Z',
@@ -196,8 +197,8 @@ test('the side shows how projects go and what changed, and each leads there', as
   const recent = within(screen.getByRole('region', { name: 'Recent changes' }));
   recent.getByText(/confirmed the fix, and the finding is closed/);
   expect(recent.getAllByRole('link').map((one) => one.getAttribute('href'))).toEqual([
-    '/o/halden/findings/6',
     '/o/halden/audit',
+    '/o/halden/findings/6',
   ]);
 });
 
@@ -362,7 +363,7 @@ describe('opened and closed', () => {
     render('member', json(home()), trend(weeks));
     const trendPanel = await panel();
     await trendPanel.findByText('1 opened, 3 closed');
-    const chart = document.querySelector('svg:has(g)')!;
+    const chart = document.querySelector('#trend')!.parentElement!.querySelector('svg:has(g)')!;
     fireEvent.pointerEnter(chart.querySelector('rect')!);
     trendPanel.getByText('4 opened, 0 closed');
     trendPanel.getByText(/^Week of 30 Nov/);

@@ -160,6 +160,18 @@
   }
 }
 
+/* The light that the objects of the first alert stand in. */
+@utility stage {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: -1.5rem -1rem;
+    background: radial-gradient(50% 42% at 50% 46%, rgb(56 189 248 / 0.16), transparent);
+    content: '';
+  }
+}
 @utility empty-art {
   background: url('/brand/panels.webp') center / cover;
   mask: radial-gradient(closest-side, #000 60%, transparent);

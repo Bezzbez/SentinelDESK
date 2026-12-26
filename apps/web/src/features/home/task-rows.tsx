@@ -18,14 +18,11 @@ export function TaskRows({ label, tasks, withOwner }: Props) {
   return (
     <ul aria-label={label}>
       {tasks.map((task) => (
-        <li
-          key={task.id}
-          className="grid gap-x-6 gap-y-1 px-5 py-2.5 not-first:border-t not-first:border-line sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-        >
-          <div className="min-w-0">
+        <li key={task.id} className="flex flex-wrap items-center gap-x-6 gap-y-0.5 px-3 py-2">
+          <div className="min-w-0 flex-[1_1_9rem]">
             <Link
               href={taskPath(org, task.id)}
-              className="flex min-h-11 items-center font-medium wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
+              className="flex min-h-11 items-center font-medium pointer-fine:min-h-7 wrap-anywhere transition-colors duration-150 hover:text-blue hover:underline"
             >
               {task.title}
             </Link>
