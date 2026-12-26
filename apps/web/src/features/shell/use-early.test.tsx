@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, test, vi } from 'vitest';
+import { useSearchKeys } from '@/features/search/shortcuts';
 import { rememberEarly } from './early';
 import { useEarly } from './use-early';
 
@@ -87,6 +88,38 @@ test('it waits for what is around the page, such as Next following the address',
 
   await act(async () => void hydrateRoot(box, <Around />));
   expect(chosen).toHaveBeenCalledExactlyOnceWith(true);
+});
+
+test('Ctrl+K before the page is ready opens the search as soon as it is, once', async () => {
+  const search = vi.fn();
+  function Searchable() {
+    useEarly();
+    useSearchKeys(search);
+    return <p>People</p>;
+  }
+  const box = document.body.appendChild(document.createElement('div'));
+  box.innerHTML = renderToString(<Searchable />);
+  new Function(rememberEarly)();
+  const press = (key: string, more = {}) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      ...more,
+    });
+    document.body.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  // The browser keeps its own keys, and does not open its own search.
+  expect(press('c')).toBe(false);
+  expect(press('k', { shiftKey: true })).toBe(false);
+  expect(press('k')).toBe(true);
+
+  await act(async () => void hydrateRoot(box, <Searchable />));
+  expect(search).toHaveBeenCalledOnce();
+  act(() => void press('k'));
+  expect(search).toHaveBeenCalledTimes(2);
 });
 
 test('a page that the browser drew itself has nothing to catch up on', () => {

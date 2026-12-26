@@ -21,6 +21,8 @@ export function useEarly() {
         field.dispatchEvent(new Event('change', { bubbles: true }));
       }
       if (early.pressed?.isConnected) early.pressed.click();
+      // The keys of the search. The event itself was already refused to the browser.
+      if (early.search) document.dispatchEvent(new KeyboardEvent('keydown', early.search));
     });
   }, []);
 }
