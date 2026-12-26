@@ -22,7 +22,7 @@ export function BellLink({ org, unread, spelledOut }: Props) {
       aria-current={usePathname() === href ? 'page' : undefined}
       className={cn(
         'group relative flex min-h-11 shrink-0 items-center rounded-lg font-medium text-soft transition-colors duration-fast hover:text-ink aria-[current]:bg-line aria-[current]:text-ink',
-        spelledOut ? 'gap-3 px-3' : 'size-11 justify-center',
+        spelledOut ? 'gap-3 px-3' : 'size-11 justify-center tight:size-touch tight:min-h-touch',
       )}
     >
       <Bell
@@ -35,7 +35,7 @@ export function BellLink({ org, unread, spelledOut }: Props) {
         <span
           className={cn(
             'min-w-5 rounded-full bg-blue px-1.5 text-center text-xs font-semibold text-bg tabular-nums',
-            spelledOut ? 'ml-auto' : 'absolute top-0.5 left-6',
+            spelledOut ? 'ml-auto' : 'absolute top-0.5 left-6 tight:top-0 tight:left-1/2',
           )}
         >
           {unread! > 99 ? '99+' : unread}

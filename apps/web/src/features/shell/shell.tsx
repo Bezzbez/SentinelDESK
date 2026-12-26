@@ -76,7 +76,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
   return (
     <div
       data-area={areaOf(usePathname())}
-      className="min-h-dvh pb-20 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0"
+      className="min-h-dvh pb-20 tight:pb-14 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0 print:block print:p-0"
     >
       <a
         href="#content"
@@ -90,7 +90,7 @@ function Frame({ me, children }: { me: Me; children: ReactNode }) {
       <main
         id="content"
         tabIndex={-1}
-        className="*:not-[.animate-late]:animate-rise min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 md:px-9 print:p-0"
+        className="*:not-[.animate-late]:animate-rise min-w-0 px-4 pt-6 pb-12 outline-none sm:px-6 print:p-0"
       >
         {children}
       </main>

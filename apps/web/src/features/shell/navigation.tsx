@@ -102,7 +102,7 @@ function PlaceLink({ place, short, className }: PlaceLinkProps) {
         strokeWidth={1.75}
         className="size-5 shrink-0 transition-colors duration-fast group-aria-[current]:text-blue"
       />
-      {(short && place.short) || place.name}
+      <span className={cn(short && 'tight:sr-only')}>{(short && place.short) || place.name}</span>
     </Link>
   );
 }
@@ -188,10 +188,10 @@ export function Sidebar({ me, current, unread, onSearch }: BarProps) {
 /** Phones and small tablets: who and where above, places below. */
 export function TopBar({ me, current, unread, onSearch }: BarProps) {
   return (
-    <header className="flex flex-wrap items-center gap-x-1 border-b border-line bg-panel px-4 py-2 md:hidden print:hidden">
+    <header className="flex flex-wrap items-center gap-x-1 border-b border-line bg-panel px-4 py-2 tight:px-2 tight:py-1 md:hidden print:hidden">
       {/* The name of the organization takes the place of ours. */}
-      {current && <Hexagon />}
-      <div className="min-w-0 flex-[1_1_3.5rem]">
+      {current && <Hexagon className="tight:hidden" />}
+      <div className="min-w-0 flex-[1_1_3.5rem] tight:basis-[4.5rem]">
         {current ? <OrganizationSwitcher current={current} all={me.organizations} /> : <Logo />}
       </div>
       {/* With large text they go below the name, instead of out of the window. */}
@@ -202,7 +202,7 @@ export function TopBar({ me, current, unread, onSearch }: BarProps) {
           href="/account"
           aria-label="Account"
           aria-current={usePathname() === '/account' ? 'page' : undefined}
-          className="grid size-11 shrink-0 place-items-center rounded-lg text-soft transition-colors duration-fast hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
+          className="grid size-11 shrink-0 place-items-center tight:size-touch rounded-lg text-soft transition-colors duration-fast hover:text-ink aria-[current]:bg-line aria-[current]:text-ink"
         >
           <CircleUserRound aria-hidden="true" strokeWidth={1.75} className="size-5" />
         </Link>
@@ -215,7 +215,9 @@ export function TopBar({ me, current, unread, onSearch }: BarProps) {
 
 /** What fits next to each other on the narrowest phone without cutting a name. */
 const mostInBar = 5;
-const inBarStyle = 'min-h-13 flex-1 flex-col justify-center gap-0.5 text-xs';
+/** Next to very large text there is only room for the icons. The names stay for screen readers. */
+const inBarStyle =
+  'min-h-13 flex-1 flex-col justify-center gap-0.5 text-xs tight:min-h-touch tight:min-w-touch';
 
 export function BottomBar(props: Props) {
   const places = placesFor(props);
@@ -247,7 +249,7 @@ function MorePlaces({ places }: { places: Place[] }) {
           strokeWidth={1.75}
           className="size-5 shrink-0 group-aria-[current]:text-blue"
         />
-        More
+        <span className="tight:sr-only">More</span>
       </MenuTrigger>
       <MenuContent side="top" align="end">
         {places.map((place) => (

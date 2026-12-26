@@ -23,7 +23,7 @@ export function SearchButton({ onSearch, spelledOut }: Props) {
         'flex min-h-11 shrink-0 items-center rounded-lg font-medium text-soft transition-colors duration-fast hover:text-ink',
         spelledOut
           ? 'gap-3 border border-field bg-bg px-3 hover:border-blue'
-          : 'size-11 justify-center',
+          : 'size-11 justify-center tight:size-touch tight:min-h-touch',
       )}
     >
       <SearchIcon aria-hidden="true" strokeWidth={1.75} className="size-5 shrink-0" />

@@ -41,9 +41,13 @@
   --radius-lg: 8px;
   --radius-xl: 14px;
 
-  /* The sidebar becomes a bottom bar at 860 px and below. */
-  --breakpoint-md: 861px;
-  --breakpoint-wide: 761px;
+  /* In rem like the others, so that they follow the font size of the browser. With the usual 16 px,
+     the sidebar becomes a bottom bar at 860 px and below. */
+  --breakpoint-md: 53.8125rem;
+  --breakpoint-wide: 47.5625rem;
+
+  /* The smallest target for a finger, where large text leaves no room for more. */
+  --spacing-touch: max(44px, 1.5rem);
 }
 
 /* Light colors (D91). The landing and sign-in pages stay dark, because their pictures are: they say
@@ -76,6 +80,9 @@
    a large browser font counts too. */
 @custom-variant columns (@container table (width >= 52rem));
 @custom-variant rows (@container table (width < 52rem));
+
+/* A phone with very large text: the names in the bar at the bottom would need a second line. */
+@custom-variant tight (@media (width < 15rem));
 
 /* People who open like a fan: components/avatar-stack.tsx. */
 @custom-variant fan {
