@@ -34,8 +34,11 @@ export function BellLink({ org, unread, spelledOut }: Props) {
       {Boolean(unread) && (
         <span
           className={cn(
+            // A dot next to very large text. The link says the number.
             'min-w-5 rounded-full bg-blue px-1.5 text-center text-xs font-semibold text-bg tabular-nums',
-            spelledOut ? 'ml-auto' : 'absolute top-0.5 left-6 tight:top-0 tight:left-1/2',
+            spelledOut
+              ? 'ml-auto'
+              : 'absolute top-0.5 left-6 tight:right-0 tight:left-auto tight:size-2.5 tight:min-w-0 tight:overflow-hidden tight:px-0 tight:text-transparent',
           )}
         >
           {unread! > 99 ? '99+' : unread}

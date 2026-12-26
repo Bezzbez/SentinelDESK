@@ -191,7 +191,7 @@ export function TopBar({ me, current, unread, onSearch }: BarProps) {
     <header className="flex flex-wrap items-center gap-x-1 border-b border-line bg-panel px-4 py-2 tight:px-2 tight:py-1 md:hidden print:hidden">
       {/* The name of the organization takes the place of ours. */}
       {current && <Hexagon className="tight:hidden" />}
-      <div className="min-w-0 flex-[1_1_3.5rem] tight:basis-[4.5rem]">
+      <div className="min-w-0 flex-[1_1_7rem] tight:basis-[4.5rem]">
         {current ? <OrganizationSwitcher current={current} all={me.organizations} /> : <Logo />}
       </div>
       {/* With large text they go below the name, instead of out of the window. */}
