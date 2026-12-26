@@ -186,6 +186,39 @@ test('long dialogs keep their title and buttons in view', async ({ browserName }
   });
 });
 
+test('the keyboard of a phone hides no button', async ({}, info) => {
+  await mara.setViewportSize({ width: 390, height: 780 });
+  await mara.goto(task);
+  // This makes the page end above the keyboard on Android. The smaller window below stands for it.
+  await expect(mara.locator('meta[name=viewport]')).toHaveAttribute(
+    'content',
+    /interactive-widget=resizes-content/,
+  );
+  const bar = mara.getByRole('navigation', { name: 'Main' });
+  await expect(bar).toBeVisible();
+  await press(mara, 'Edit the task');
+  const dialog = mara.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Description' }).click();
+  await mara.setViewportSize({ width: 390, height: 430 });
+  expect(await measure(mara)).toMatchObject({ title: true, send: true, inside: true });
+  await mara.screenshot({ path: info.outputPath('keyboard-dialog.png') });
+  // A small phone: the whole dialog scrolls, down to its buttons.
+  await mara.setViewportSize({ width: 360, height: 300 });
+  await dialog.getByRole('button', { name: 'Save the task' }).scrollIntoViewIfNeeded();
+  expect((await measure(mara)).send).toBe(true);
+  await press(dialog, 'Cancel');
+
+  // On the page itself, the bar at the bottom makes room for what is typed.
+  await mara.setViewportSize({ width: 390, height: 780 });
+  await comment(mara).click();
+  await expect(bar).toBeVisible();
+  await mara.setViewportSize({ width: 390, height: 430 });
+  await expect(bar).toBeHidden();
+  await mara.screenshot({ path: info.outputPath('keyboard-comment.png') });
+  await comment(mara).blur();
+  await expect(bar).toBeVisible();
+});
+
 // The last one: Mara signs out in it.
 test('a comment that is not sent waits for its writer, and for nobody else', async () => {
   await test.step('it is there again after another page', async () => {

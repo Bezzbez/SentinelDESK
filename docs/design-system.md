@@ -89,7 +89,7 @@ Three durations and two curves, in `globals.css` and `lib/motion.ts`: `fast` 150
 | GSAP | Landing sequence: the camera, titles and panels |
 | Lenis | Landing scrolling |
 | React Bits | Landing: rising titles and lit panels, both adapted (`THIRD-PARTY-NOTICES.md`) |
-| CSS | Sign-in pages: the living picture, with a pause button (D36). `transform`, `scale` and `opacity` of whole elements only, so the graphics chip does it alone. Up to 760 px (47.5rem) without the moving lights |
+| CSS | Sign-in pages: the living picture, with a pause button (D36). `transform`, `scale` and `opacity` of whole elements only, so the graphics chip does it alone. On phones the crystal stands free between the logo and the title, and turns (D102) |
 | CSS | Work pages: opening menus and dialogs, changed numbers, messages, the check of a finished record, arriving pages, the menu marker, icons, beams, progress steps and hover colors, up to 350 ms |
 | Web Animations API | The gap that closes when one entry leaves a list (`lib/use-close-gap.ts`). Map: the moving lights, with a pause button. Transforms only, so the graphics chip moves them |
 | React `ViewTransition` | Work pages: the old page fades out, and what both pages show glides over, such as the title and the chain of a finding, and the mark of the chosen tab (`components/page.tsx`) |

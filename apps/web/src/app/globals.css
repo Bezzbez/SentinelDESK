@@ -88,6 +88,15 @@
 /* A phone with very large text: the names in the bar at the bottom would need a second line. */
 @custom-variant tight (@media (width < 15rem));
 
+/* A low screen while something is typed: the keyboard of a phone is open, and takes half of it. */
+@custom-variant typing {
+  @media (height < 34rem) {
+    :root:has(input:not([type='checkbox'], [type='radio']):focus, textarea:focus) & {
+      @slot;
+    }
+  }
+}
+
 /* People who open like a fan: components/avatar-stack.tsx. */
 @custom-variant fan {
   .group:is(:hover, :focus-within, [open]) & {

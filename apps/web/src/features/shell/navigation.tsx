@@ -226,7 +226,7 @@ export function BottomBar(props: Props) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap gap-1 border-t border-line bg-panel px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] typing:hidden md:hidden print:hidden"
     >
       {shown.map((place) => (
         <PlaceLink key={place.href} place={place} short className={inBarStyle} />

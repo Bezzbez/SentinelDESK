@@ -12,31 +12,40 @@
   animation: appear 0.9s ease-out backwards;
 }
 
-/* The paper of the other pages, which keeps the text readable. It lies above everything that moves. */
+/*
+ * The paper of the other pages, which keeps the text readable. It lies above everything that moves.
+ * On phones it leaves the crystal free, between the logo and the title.
+ */
 .hall::after {
   content: '';
   position: absolute;
   inset: 0;
   background: url('/brand/paper.webp') 0 0 / 24rem;
-  mask: linear-gradient(rgb(0 0 0 / 0.35), #000 21rem);
+  mask: linear-gradient(
+    rgb(0 0 0 / 0.68) 3.75rem,
+    transparent 6.5rem 9rem,
+    rgb(0 0 0 / 0.75) 14rem,
+    #000 20rem
+  );
 }
 
 /*
- * The crystal stands at --x and --y of the picture, and grows from there. On phones the picture is
- * larger than the window, so that the crystal fills it.
+ * The crystal stands at --x and --y of the picture, and moves around that point. On phones the picture
+ * is larger than the window, so that the crystal fills it, and it turns from side to side: a slow
+ * drift alone cannot be seen on a small screen.
  */
 .picture {
   --x: 50%;
   --y: 42%;
   position: absolute;
-  top: 0;
+  top: -1.25rem;
   left: 50%;
-  width: max(160cqw, 36rem);
+  width: max(145cqw, 34rem);
   aspect-ratio: 900 / 744;
   translate: -50%;
   transform-origin: var(--x) var(--y);
   container-type: size;
-  animation: drift 16s ease-in-out infinite alternate;
+  animation: sway 7s ease-in-out infinite alternate;
 }
 
 .image {
@@ -57,6 +66,7 @@
     width: max(100cqw, 100cqh * 2);
     aspect-ratio: 2;
     translate: -71% -50%;
+    animation: drift 16s ease-in-out infinite alternate;
   }
   .image {
     background-image: url('/brand/crystal-hall.webp');
@@ -107,7 +117,7 @@
  * What moves is a <div>: the browser draws a moving SVG with the processor, picture by picture.
  */
 .lights {
-  display: none;
+  display: contents;
 }
 .ring {
   position: absolute;
@@ -186,13 +196,6 @@
   animation-delay: 3.7s;
 }
 
-/* Small devices do without them. In rem, so that very large text counts as a small window. */
-@media (width > 47.5rem) {
-  .lights {
-    display: contents;
-  }
-}
-
 .paused,
 .paused * {
   animation-play-state: paused !important;
@@ -209,6 +212,14 @@
   }
   to {
     scale: 1.05;
+  }
+}
+@keyframes sway {
+  from {
+    transform: perspective(50rem) rotateY(-13deg) rotateX(3deg) scale(1.08);
+  }
+  to {
+    transform: perspective(50rem) rotateY(13deg) rotateX(-3deg) scale(1.16);
   }
 }
 @keyframes breathe {

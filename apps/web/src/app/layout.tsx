@@ -16,7 +16,12 @@ export const metadata: Metadata = {
 const keptTheme = async () => toTheme((await cookies()).get(themeCookie)?.value);
 
 export async function generateViewport(): Promise<Viewport> {
-  return { themeColor: barColor[await keptTheme()] };
+  return {
+    themeColor: barColor[await keptTheme()],
+    // The page ends above the keyboard of a phone, so the buttons of a dialog are never behind it.
+    // Safari does not know this yet.
+    interactiveWidget: 'resizes-content',
+  };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

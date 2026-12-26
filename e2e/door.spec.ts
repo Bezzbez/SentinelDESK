@@ -1,5 +1,36 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { cutTextOf } from './helpers';
+
+/** How much the crystal above the title changes within three seconds: the mean per color, of 255. */
+async function changeOnPhone(page: Page) {
+  const clip = { x: 40, y: 80, width: 310, height: 140 };
+  const shot = async () => (await page.screenshot({ clip })).toString('base64');
+  // Three moments, because it may be on its way back to where it was.
+  const shots = [await shot()];
+  for (let i = 0; i < 2; i++) {
+    await page.waitForTimeout(1500);
+    shots.push(await shot());
+  }
+  // On an empty page, because the policy of the app does not let it read them.
+  const other = await page.context().newPage();
+  const change = await other.evaluate(async (pictures) => {
+    const [a, b, c] = await Promise.all(
+      pictures.map(async (picture) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${picture}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+        canvas.drawImage(image, 0, 0);
+        return canvas.getImageData(0, 0, image.width, image.height).data;
+      }),
+    );
+    const between = (one: Uint8ClampedArray, two: Uint8ClampedArray) =>
+      one.reduce((sum, value, at) => sum + Math.abs(value - two[at]!), 0) / (one.length * 0.75);
+    return Math.max(between(a!, b!), between(b!, c!), between(a!, c!));
+  }, shots);
+  await other.close();
+  return change;
+}
 
 test('the sign-in page moves, can be paused, and is still for people who want that', async ({
   page,
@@ -44,22 +75,16 @@ test('the sign-in page moves, can be paused, and is still for people who want th
     expect(extra, `scrolls sideways at ${width} px`).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath(`sign-in-${width}.png`) });
   }
-  // Small devices do without the lights. The picture still moves a little, and can be paused too.
-  const [atLeast, atMost] = [
-    { 320: 1, 1440: 11 },
-    { 320: 4, 1440: 99 },
-  ];
-  for (const width of [320, 1440] as const) {
+  for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    const some = async () => {
-      const count = await moving();
-      return count >= atLeast[width] && count <= atMost[width];
-    };
-    await expect.poll(some).toBe(true);
+    await expect.poll(moving).toBeGreaterThan(10);
     await page.getByRole('button', { name: 'Pause the animation' }).click();
     await expect.poll(moving).toBe(0);
+    if (width === 390) expect(await changeOnPhone(page)).toBeLessThan(0.1);
     await page.getByRole('button', { name: 'Play the animation' }).click();
-    await expect.poll(some).toBe(true);
+    await expect.poll(moving).toBeGreaterThan(10);
+    // Something that runs is not enough. It was 4 at most when nobody could see it on a real phone.
+    if (width === 390) expect(await changeOnPhone(page)).toBeGreaterThan(6);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
