@@ -55,6 +55,8 @@ Spacing in steps of 4 px. Corners: 8 px for controls, 14 px for panels. Controls
 ## Widths to support
 1440, 1366, 1200, 860 and 390 px. No sideways page scrolling at any of them. Lists come before decoration. On phones, the filters of a list wait behind one button that says how many are in use, tables become labelled rows and the map becomes an outline.
 
+Breakpoints are in `rem`, so they follow the font size of the browser. With letters twice as large, a wide screen gets the layout of a small one, and nothing crosses the edge of its card. Where the names in the bar at the bottom of a phone would need a second line (`tight:` in `globals.css`), the bar shows its icons only. The names stay for screen readers, and every target stays at least 44 px. At twice the size, both bars together take at most a quarter of a phone of 390 by 844 px.
+
 ## The map
 Four columns: projects, tasks, findings, systems. Every open finding has its own row, at most 100 of them. Every entry has its glass icon, its name and one fact. Lines have the color of what they lead to. Choosing an entry lights everything it belongs to and names it above the map, with the way to its page. A dashed line and a calendar icon mean that the finding is due before its task ends. A grey task icon means that there is no task, or none the reader can see. A light moves along the lines of a finding that someone is fixing or testing. It has a pause button, and there is none with reduced motion.
 
@@ -71,6 +73,8 @@ Reports are printed on white. `globals.css` gives the same color names darker va
 
 ## Every screen needs
 Loading, empty, error, no-permission and success states. An empty state says what belongs there and offers the next step. `folder` art is for the archive and `panels` for other empty states.
+
+Without a connection the app stays. A message at the bottom says so, and the page someone chose opens when the connection is back (`components/no-connection.tsx`). A change is never sent again by itself.
 
 ## Light colors
 

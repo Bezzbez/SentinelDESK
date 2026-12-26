@@ -23,9 +23,9 @@ export function OrganizationSwitcher({
 
   return (
     <Menu>
-      <MenuTrigger className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-field bg-bg px-3 text-left font-medium hover:border-blue">
+      <MenuTrigger className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-field bg-bg px-3 py-1.5 text-left tight:min-h-touch tight:gap-1 tight:px-1.5 font-medium hover:border-blue">
         <span className="sr-only">Organization: </span>
-        <span className="line-clamp-2 min-w-0 flex-1 py-1.5 leading-tight wrap-anywhere">
+        <span className="line-clamp-2 min-w-0 flex-1 leading-tight wrap-anywhere">
           {current.name}
         </span>
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-soft" />

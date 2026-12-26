@@ -61,7 +61,7 @@ export function Modal({ title, children, onClose, opener, hanging }: Props) {
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-20 bg-bg/80" />
-        {/* Measured by `tight:`. It lets clicks through to what is behind it. */}
+        {/* Measured by `cramped:`. It lets clicks through to what is behind it. */}
         <div className="pointer-events-none fixed inset-0 z-30 [container:dialog/size]">
           <Dialog.Content
             ref={content}
@@ -156,14 +156,14 @@ export function ModalFields({ children }: { children: ReactNode }) {
     return () => watcher.disconnect();
   }, []);
   const edge =
-    'pointer-events-none absolute inset-x-0 h-8 from-panel to-transparent opacity-0 transition-opacity duration-fast data-more:opacity-100 tight:hidden';
+    'pointer-events-none absolute inset-x-0 h-8 from-panel to-transparent opacity-0 transition-opacity duration-fast data-more:opacity-100 cramped:hidden';
   return (
     // As wide as the dialog, so that the focus ring of a field is not cut off.
-    <div className="relative -mx-6 -my-1 flex min-h-0 flex-col tight:shrink-0">
+    <div className="relative -mx-6 -my-1 flex min-h-0 flex-col cramped:shrink-0">
       <div
         ref={box}
         onScroll={look}
-        className="min-h-0 scroll-py-10 overflow-y-auto overscroll-contain px-6 py-1 tight:overflow-visible"
+        className="min-h-0 scroll-py-10 overflow-y-auto overscroll-contain px-6 py-1 cramped:overflow-visible"
       >
         <div className="grid gap-4">{children}</div>
       </div>

@@ -207,6 +207,8 @@ Milestone 1 confirms that they build together before anything is built on them.
 
 **D93. A button shows its work for at least 0.7 seconds** (26 December 2026, asked for by the owner). A quick answer went from the word to the check at once, and nobody saw the bar. The answer itself is not held back: a refusal shows at once, and the check never comes before the server has answered. Loading shapes are made of glass, like the icons. Their light needs one second to cross, and they are gone in 0.15 seconds once the data is there: slower ones looked as if the app was lagging.
 
+**D94. Text someone typed is not lost, and the way out stays in view** (26 December 2026). A comment that was not sent waits in the memory of the browser tab, for this person and this task only. It is never written to the disk of the computer, because a comment can describe a security hole; closing or reloading the tab makes the browser ask first. The title and the buttons of a dialog stay in view and only its fields scroll.
+
 **D95. What was critical keeps its second person** (26 December 2026, the owner can change it; extends R11 and D58). An admin could lower a critical finding and then close it with a single retest. Now the database remembers that it was critical, until the finding is opened again after closing. *The price:* a finding that was critical only by mistake needs the second person too. Closing it as a false alarm is still possible for an admin.
 
 **D96. An organization hears when someone moves their account** (26 December 2026). The other active admins get an email with the old and the new address. *Why not in the audit trail:* an account can belong to several organizations and is changed in its own transaction, so the change and its events could not be saved together. The sealed account events have it.
@@ -214,3 +216,7 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D97. Downloads say what was in them** (26 December 2026, changes D75). Downloads of tasks are recorded as well, and all three kinds with their filters. An id is only written as "one chosen".
 
 **D98. Small gaps of the third audit** (26 December 2026). Two systems cannot have the same name in the same environment; the same name in another environment is fine. Managers can add a task on the Tasks page. "All findings" leads back to the filters of before, which are kept only in memory. A page without the rights to see it still answers 200 with "We couldn't find this page" (A2): the API's 404 decides what is shown, and the web server does not know it yet when it starts to answer.
+
+**D99. Without a connection the app stays** (26 December 2026). We use the setting `useOffline` of Next, which is still an experiment there: it holds the next page back until the server answers. *Instead of:* a service worker, which would keep pages of an organization on the computer. *Check at every update of Next:* `e2e/reach.spec.ts`. Next would send Server Actions again by itself, so think again before adding any; we have none. *What stays:* an error page of the proxy (502) still takes the place of the app.
+
+**D100. Breakpoints follow the size of the letters** (26 December 2026). They are in `rem`. On a phone with very large letters the bar at the bottom shows icons only, and the names stay for screen readers.

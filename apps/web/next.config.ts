@@ -9,7 +9,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   // The project has its own instructions in CLAUDE.md.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Without a connection the app stays and waits, instead of giving way to the browser's error page.
+    useOffline: true,
+  },
   // Where the web server asks for the first page: always the same place as the rewrite.
   env: { API_ORIGIN: apiOrigin },
   // One origin for the browser: docs/decisions.md, D5.

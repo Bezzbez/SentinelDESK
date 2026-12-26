@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from '@/lib/cn';
+import { NoConnection } from './no-connection';
 
 const Announce = createContext<(text: string) => void>(() => undefined);
 
@@ -45,13 +46,13 @@ export function Announcer({ children }: { children: ReactNode }) {
   return (
     <Announce value={announce}>
       {children}
-      <div
-        role="status"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-40 grid items-end justify-items-center md:bottom-8 print:hidden"
-      >
-        {messages.map((message, index) => (
-          <Toast key={message.id} message={message} index={index} onOver={drop} />
-        ))}
+      <div className="pointer-events-none fixed inset-x-4 bottom-24 z-40 grid gap-3 tight:bottom-18 md:bottom-8 print:hidden">
+        <div role="status" className="grid items-end justify-items-center">
+          {messages.map((message, index) => (
+            <Toast key={message.id} message={message} index={index} onOver={drop} />
+          ))}
+        </div>
+        <NoConnection />
       </div>
     </Announce>
   );

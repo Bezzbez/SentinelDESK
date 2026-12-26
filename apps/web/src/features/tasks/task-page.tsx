@@ -113,7 +113,7 @@ function LoadedTask({ task }: { task: TaskDetails }) {
           <h2 id="details" className="text-xl">
             Details
           </h2>
-          <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-4 rounded-xl border border-line bg-panel p-5 sm:max-lg:grid-cols-4">
             <Fact name="Owner">
               <Owner owner={owner} />
             </Fact>
