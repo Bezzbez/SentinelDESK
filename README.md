@@ -2,7 +2,7 @@
 
 A workspace that links project tasks to the security findings they fix.
 
-**Status:** in development, version 1 is being prepared (`docs/milestones/6-release.md`). Not published.
+**Status:** in development, version 1 is being prepared (`docs/milestones/6-release.md`). The code is public to read. The app itself is not online: it runs on your own computer, with sample data.
 
 ![The command center with sample data](docs/images/command-center.webp)
 
