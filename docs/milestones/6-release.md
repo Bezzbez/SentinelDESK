@@ -51,7 +51,7 @@ Q4 is answered.
 | Tests pass, and a clean clone builds | Yes, also as images (`deployment.md`) |
 | A backup was restored | Yes, next to the database in use and in its place. A damaged backup is refused |
 | No secrets or inspiration images in Git | Yes, checked with gitleaks over the whole history |
-| The owner approves publication | Open. Q4 (license and hosting) comes first |
+| The owner approves publication | Open. The license is chosen (D103), and the app is not hosted for now (Q4). The owner's name in `LICENSE` comes first |
 
 Tried by the owner on their Android phone with Chrome, over a cable, on 27 December 2026 with sample data: signing in with the emailed link and an authenticator app, and the work pages. Three things were wrong and are fixed: the keyboard covered the buttons of dialogs, the picture behind the sign-in pages looked still (D102), and the sample account had no notifications to look at. The owner tried it again and found it good.
 

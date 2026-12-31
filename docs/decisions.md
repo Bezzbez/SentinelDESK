@@ -3,8 +3,8 @@
 Newest last. To change one, add a new entry that replaces it.
 
 ## Open questions for the project owner
-**Q4. License and hosting.** On 25 December 2026 the owner decided not to host the app for now: first they look for a company to propose it to. The license is open.
-*Needed before:* anything is published.
+**Q4. Hosting.** On 25 December 2026 the owner decided not to host the app for now: first they look for a company to propose it to. The license is decided in D103.
+*Needed before:* the app goes online.
 
 ## Decided
 **D1. ADMIN runs one organization.** A separate platform-admin flag manages organizations but cannot read their data. *Why:* the person who runs the service should not see customers' vulnerabilities.
@@ -224,3 +224,5 @@ Milestone 1 confirms that they build together before anything is built on them.
 **D101. The first picture is taken from the 3D scene** (26 December 2026). The landing page and the sign-in pages show the crystal of the brand, and the picture before the scene is its first moment. After a change to the scene, `scripts/hall-picture.mjs` takes both pictures again. *Why:* the audit saw one object turn into another one. On a computer whose graphics card is very busy the picture can stay for ten seconds or more: the page waits for the shaders without standing still, and does not force them.
 
 **D102. What a real phone showed** (27 December 2026, the owner's Android phone with Chrome). The page now ends above the keyboard (`interactive-widget=resizes-content`), and the bar at the bottom gives way while something is typed on a low screen. *Why:* the keyboard covered the buttons of dialogs, which no test in a computer's browser can see. Safari on iPhones does not know this setting, and was not tried. On phones the crystal behind the sign-in pages turns and has its moving lights again (changes the end of D36). *Why:* it moved so little under the paper that it looked still, and a test now measures what changes on the screen, not only what runs.
+
+**D103. All rights reserved** (31 December 2026, the owner's choice; answers the license part of Q4). Others may read the code, but need written permission to use it. *Why:* the project is to be proposed to a company, and what is given away under an open license cannot be taken back. It can still be opened later. `LICENSE` says "The SentinelDesk author" until the owner puts their full name there. Code from others keeps its own license.

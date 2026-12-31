@@ -2,7 +2,7 @@
 
 A workspace that links project tasks to the security findings they fix.
 
-**Status:** in development, version 1 is being prepared (`docs/milestones/6-release.md`). Not published. No license has been chosen yet, so nobody else may use this code for now.
+**Status:** in development, version 1 is being prepared (`docs/milestones/6-release.md`). Not published.
 
 ![The command center with sample data](docs/images/command-center.webp)
 
@@ -87,7 +87,9 @@ Set `E2E_CALM=1` to run them as someone who turned motion off.
 | `docs`               | Product rules, permissions, architecture, threats, decisions |
 | `design`             | Brand images and the clickable prototype                     |
 
-## Code from others
+## License
+
+All rights reserved (`LICENSE`). You may read the code. To use it, ask for written permission first.
 
 `THIRD-PARTY-NOTICES.md` names the code that was copied into this repository, with its license.
 

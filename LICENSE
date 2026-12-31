@@ -1,0 +1,21 @@
+Copyright (c) 2026 The SentinelDesk author. All rights reserved.
+
+This repository is not open source. You may read it. Without written permission
+from the copyright holder, you may not use, run, copy, change, publish,
+distribute, sublicense or sell the software, its documentation or its design,
+in whole or in part.
+
+Rights that the law, or the terms of the service that hosts this repository,
+give you in any case are not affected.
+
+Work of other people in this repository stays under its own license:
+- the code named in THIRD-PARTY-NOTICES.md
+- the folders in .claude/skills that have a LICENSE file of their own
+- packages installed by the package manager
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
