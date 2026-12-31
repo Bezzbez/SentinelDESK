@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { fetch-depth: 0, persist-credentials: false }
@@ -31,7 +31,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox
       - run: pnpm test:e2e
       # A second engine for the pages that everyone uses.
-      - run: pnpm test:e2e door repairs work
+      # With the folder, because "work" alone is also in the path of every file on GitHub.
+      - run: pnpm test:e2e e2e/door e2e/repairs e2e/work
         env: { E2E_BROWSER: firefox }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
