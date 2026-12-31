@@ -47,7 +47,7 @@ Q4 is answered.
 | Done when | State |
 |---|---|
 | Gaps of part A have tests and left the lists | Yes. What remains is in `threat-model.md`, "Known limits" |
-| No critical or high security finding is open | None known in our own code. A ZAP scan found nothing real (`threat-model.md`). The finished Caddy program has 8 known holes rated high that wait for a newer Caddy (`asvs.md`, V15.2.1); look again before going online. The security review of part A was done by the assistant that also built it; its requests through Burp Suite found nothing either (`threat-model.md`), and the owner's own test is still to come |
+| No critical or high security finding is open | None known in our own code. A ZAP scan found nothing real (`threat-model.md`). The finished Caddy program has 8 known holes rated high that wait for a newer Caddy (`asvs.md`, V15.2.1); look again before going online. The security review of part A was done by the assistant that also built it; its requests through Burp Suite found nothing either, and neither did the owner's own test by hand (`threat-model.md`) |
 | Tests pass, and a clean clone builds | Yes, also as images (`deployment.md`) |
 | A backup was restored | Yes, next to the database in use and in its place. A damaged backup is refused |
 | No secrets or inspiration images in Git | Yes, checked with gitleaks over the whole history |
@@ -55,4 +55,6 @@ Q4 is answered.
 
 Tried by the owner on their Android phone with Chrome, over a cable, on 27 December 2026 with sample data: signing in with the emailed link and an authenticator app, and the work pages. Three things were wrong and are fixed: the keyboard covered the buttons of dialogs, the picture behind the sign-in pages looked still (D102), and the sample account had no notifications to look at. The owner tried it again and found it good.
 
-Still to do with the owner: an iPhone and Safari, a screen reader, and their own test with Burp Suite.
+The owner did their own test with Burp Suite on 31 December 2026 and found nothing wrong (`threat-model.md`).
+
+Still to do with the owner: an iPhone and Safari, a screen reader, and attack 14 of the Burp Suite guide once more.
