@@ -110,6 +110,38 @@ test('going on writing returns to the field and to the place in it', async () =>
   expect(field.selectionStart).toBe(6);
 });
 
+test('Escape right after the question appears goes on writing as well', async () => {
+  render(<Example />);
+  const field = text();
+  write('A long description');
+  field.focus();
+
+  // `act` would finish the work that a very quick key comes in the middle of.
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+  try {
+    const press = () =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    const pressed = new Promise<void>((done) =>
+      document.addEventListener('focusin', function quick({ target }) {
+        if ((target as Element).textContent !== 'Go on writing') return;
+        document.removeEventListener('focusin', quick);
+        queueMicrotask(() => {
+          press();
+          done();
+        });
+      }),
+    );
+    press();
+    await pressed;
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await vi.waitFor(() => expect(document.activeElement).toBe(field));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('only the fields scroll, and a fading edge says that there are more', () => {
   let measure: () => void = () => undefined;
   vi.stubGlobal(

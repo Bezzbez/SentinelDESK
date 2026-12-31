@@ -72,7 +72,8 @@ export function Modal({ title, children, onClose, opener, hanging }: Props) {
             onEscapeKeyDown={(event) => {
               if (!unsaved()) return;
               event.preventDefault();
-              setAsking(document.activeElement);
+              // For a moment after the question appears, Escape still arrives here. It means the same.
+              setAsking(asking ? null : document.activeElement);
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
