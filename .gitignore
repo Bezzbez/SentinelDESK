@@ -9,6 +9,10 @@ design/inspiration/
 *.key
 .claude/settings.local.json
 
+# Database backups: they hold every finding and piece of evidence in readable form
+*.dump
+*.dump.part
+
 # Dependencies and build output
 node_modules/
 .next*/
@@ -22,8 +26,11 @@ playwright-report*/
 test-results*/
 *.log
 
-# System files
+# System and editor files
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
+
 # Made by pnpm db:generate
 packages/database/src/generated/
